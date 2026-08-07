@@ -7,6 +7,7 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Rmsramos\Activitylog\Actions\ActivityLogTimelineTableAction;
 
 class UsersTable
 {
@@ -37,6 +38,8 @@ class UsersTable
             ])
             ->recordActions([
                 EditAction::make(),
+                ActivityLogTimelineTableAction::make('Activities')
+                ->color('success'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
