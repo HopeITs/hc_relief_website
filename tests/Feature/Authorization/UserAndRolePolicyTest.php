@@ -78,6 +78,21 @@ test('matching permissions allow managing users and roles', function () {
         ->and(app(RolePolicy::class)->update($user, $role))->toBeTrue();
 });
 
+test('last super admin user cannot be deleted', function () {
+    $user = mockAuthUser();
+
+    /** @var User&MockInterface $targetUser */
+    $targetUser = Mockery::mock(User::class)->makePartial();
+
+    $targetUser->shouldReceive('isLastSuperAdmin')
+        ->once()
+        ->andReturnTrue();
+
+    $user->shouldNotReceive('can');
+
+    expect(app(UserPolicy::class)->delete($user, $targetUser))->toBeFalse();
+});
+
 test('laravel can resolve user and role policies', function () {
     expect(Gate::getPolicyFor(User::class))->toBeInstanceOf(UserPolicy::class)
         ->and(Gate::getPolicyFor(Role::class))->toBeInstanceOf(RolePolicy::class);

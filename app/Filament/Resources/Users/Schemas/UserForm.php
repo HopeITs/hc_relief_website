@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Schemas;
 
+use App\Models\User;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -21,6 +22,18 @@ class UserForm
                     ->label('Email address')
                     ->email()
                     ->required(),
+                Select::make('status')
+                    ->options([
+                        'active' => 'Active',
+                        'inactive' => 'Inactive',
+                        'suspended' => 'Suspended',
+                    ])
+                    ->default('active')
+                    ->required()
+                    ->disabled(fn (?User $record): bool => $record?->isLastSuperAdmin() ?? false)
+                    ->helperText(fn (?User $record): ?string => $record?->isLastSuperAdmin()
+                        ? 'The last super admin must stay active.'
+                        : null),
                 Select::make('roles')
                     ->relationship(
                         name: 'roles',
@@ -28,9 +41,28 @@ class UserForm
                         modifyQueryUsing: fn (Builder $query): Builder => $query
                             ->where('name', '!=', config('filament-shield.super_admin.name', 'super_admin')),
                     )
+                    ->saveRelationshipsUsing(function (Select $component): void {
+                        $record = $component->getRecord();
+
+                        if ($record instanceof User && $record->isLastSuperAdmin()) {
+                            return;
+                        }
+
+                        $wasSuperAdmin = $record instanceof User && $record->isSuperAdmin();
+
+                        $component->saveStateToRelationship();
+
+                        if ($wasSuperAdmin && ! $record->hasRole(config('filament-shield.super_admin.name', 'super_admin'))) {
+                            $record->assignRole(config('filament-shield.super_admin.name', 'super_admin'));
+                        }
+                    })
                     ->preload()
                     ->searchable()
-                    ->required(),
+                    ->required()
+                    ->disabled(fn (?User $record): bool => $record?->isLastSuperAdmin() ?? false)
+                    ->helperText(fn (?User $record): ?string => $record?->isLastSuperAdmin()
+                        ? 'The last super admin role cannot be changed.'
+                        : null),
                 TextInput::make('password')
                     ->label(fn (string $operation): string => $operation === 'edit' ? 'New password' : 'Password')
                     ->password()
