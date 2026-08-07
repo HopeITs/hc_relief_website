@@ -7,13 +7,16 @@ use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Auth\Notifications\ResetPassword as ResetPasswordNotification;
+use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Auth\Events\PasswordResetLinkSent;
+use Illuminate\Support\Facades\Notification as NotificationFacade;
 use Illuminate\Support\Facades\Password;
 use Rmsramos\Activitylog\Actions\ActivityLogTimelineTableAction;
-use STS\FilamentImpersonate\Actions\Impersonate;
 
 class UsersTable
 {
@@ -73,15 +76,23 @@ class UsersTable
             ])
             ->recordActions([
                 EditAction::make(),
-                Impersonate::make(),
                 Action::make('sendPasswordResetLink')
                     ->label('Send reset link')
                     ->icon('heroicon-o-key')
                     ->requiresConfirmation()
                     ->action(function (User $record): void {
-                        $status = Password::sendResetLink([
-                            'email' => $record->email,
-                        ]);
+                        $status = Password::broker(Filament::getAuthPasswordBroker())
+                            ->sendResetLink(
+                                ['email' => $record->email],
+                                function (User $user, string $token): void {
+                                    $notification = app(ResetPasswordNotification::class, ['token' => $token]);
+                                    $notification->url = Filament::getResetPasswordUrl($token, $user);
+
+                                    NotificationFacade::sendNow($user, $notification);
+
+                                    event(new PasswordResetLinkSent($user));
+                                },
+                            );
 
                         if ($status === Password::RESET_LINK_SENT) {
                             Notification::make()

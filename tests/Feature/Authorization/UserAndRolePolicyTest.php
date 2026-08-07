@@ -81,12 +81,13 @@ test('matching permissions allow managing users and roles', function () {
 test('last super admin user cannot be deleted', function () {
     $user = mockAuthUser();
 
-    /** @var User&MockInterface $targetUser */
-    $targetUser = Mockery::mock(User::class)->makePartial();
-
-    $targetUser->shouldReceive('isLastSuperAdmin')
-        ->once()
-        ->andReturnTrue();
+    $targetUser = new class extends User
+    {
+        public function isLastSuperAdmin(): bool
+        {
+            return true;
+        }
+    };
 
     $user->shouldNotReceive('can');
 

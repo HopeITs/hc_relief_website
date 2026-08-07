@@ -17,8 +17,8 @@ use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Rmsramos\Activitylog\ActivitylogPlugin;
 
@@ -31,6 +31,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            ->passwordReset()
             ->colors([
                 'primary' => Color::Amber,
             ])
@@ -60,11 +61,11 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->plugins([
                 FilamentShieldPlugin::make()
-                ->navigationGroup('Users Management'),
+                    ->navigationGroup('Users Management'),
                 ActivitylogPlugin::make()
-                ->navigationIcon('heroicon-o-clock')
-                ->navigationGroup('Users Management')
-                ->authorize(fn (): bool => Gate::check('ViewAny:Activity')),
+                    ->navigationIcon('heroicon-o-clock')
+                    ->navigationGroup('Users Management')
+                    ->authorize(fn (): bool => Gate::check('ViewAny:Activity')),
             ]);
     }
 }
