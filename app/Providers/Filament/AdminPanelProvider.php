@@ -17,6 +17,7 @@ use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Rmsramos\Activitylog\ActivitylogPlugin;
@@ -62,7 +63,8 @@ class AdminPanelProvider extends PanelProvider
                 ->navigationGroup('Users Management'),
                 ActivitylogPlugin::make()
                 ->navigationIcon('heroicon-o-clock')
-                ->navigationGroup('Users Management'),
+                ->navigationGroup('Users Management')
+                ->authorize(fn (): bool => Gate::check('ViewAny:Activity')),
             ]);
     }
 }

@@ -13,6 +13,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Password;
 use Rmsramos\Activitylog\Actions\ActivityLogTimelineTableAction;
+use STS\FilamentImpersonate\Actions\Impersonate;
 
 class UsersTable
 {
@@ -72,6 +73,7 @@ class UsersTable
             ])
             ->recordActions([
                 EditAction::make(),
+                Impersonate::make(),
                 Action::make('sendPasswordResetLink')
                     ->label('Send reset link')
                     ->icon('heroicon-o-key')
