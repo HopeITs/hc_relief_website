@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
+use CraftForge\FilamentLanguageSwitcher\FilamentLanguageSwitcherPlugin;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -66,6 +67,11 @@ class AdminPanelProvider extends PanelProvider
                     ->navigationIcon('heroicon-o-clock')
                     ->navigationGroup('Users Management')
                     ->authorize(fn (): bool => Gate::check('ViewAny:Activity')),
+                FilamentLanguageSwitcherPlugin::make()
+                ->locales([
+                    ['code' => 'en', 'name' => 'English', 'flag' => 'us'],
+                    ['code' => 'ar', 'name' => 'Arabic', 'flag' => 'sy'],
+                ]),
             ]);
     }
 }
