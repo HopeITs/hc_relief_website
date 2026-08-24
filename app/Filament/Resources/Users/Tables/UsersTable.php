@@ -25,15 +25,17 @@ class UsersTable
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->label('الاسم')
                     ->searchable(),
                 TextColumn::make('email')
-                    ->label('Email address')
+                    ->label('البريد الإلكتروني')
                     ->searchable(),
                 TextColumn::make('roles.name')
-                    ->label('Roles')
+                    ->label('الأدوار')
                     ->badge()
                     ->searchable(),
                 TextColumn::make('status')
+                    ->label('الحالة')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'active' => 'success',
@@ -41,43 +43,52 @@ class UsersTable
                         'suspended' => 'danger',
                         default => 'warning',
                     })
-                    ->formatStateUsing(fn (string $state): string => ucfirst($state))
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'active' => 'فعّال',
+                        'inactive' => 'غير فعّال',
+                        'suspended' => 'موقوف',
+                        default => $state,
+                    })
                     ->sortable(),
                 TextColumn::make('last_login_at')
+                    ->label('آخر دخول')
                     ->dateTime()
                     ->sortable()
-                    ->placeholder('Never'),
+                    ->placeholder('لم يسجّل الدخول بعد'),
                 TextColumn::make('last_login_ip')
-                    ->label('Last login IP')
-                    ->placeholder('Unknown')
+                    ->label('عنوان IP لآخر دخول')
+                    ->placeholder('غير معروف')
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('last_login_user_agent')
-                    ->label('Last device')
+                    ->label('آخر جهاز')
                     ->limit(40)
-                    ->placeholder('Unknown')
+                    ->placeholder('غير معروف')
                     ->tooltip(fn (?string $state): ?string => $state)
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')
+                    ->label('تاريخ الإنشاء')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
+                    ->label('تاريخ التحديث')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('status')
+                    ->label('الحالة')
                     ->options([
-                        'active' => 'Active',
-                        'inactive' => 'Inactive',
-                        'suspended' => 'Suspended',
+                        'active' => 'فعّال',
+                        'inactive' => 'غير فعّال',
+                        'suspended' => 'موقوف',
                     ]),
             ])
             ->recordActions([
                 EditAction::make(),
                 Action::make('sendPasswordResetLink')
-                    ->label('Send reset link')
+                    ->label('إرسال رابط إعادة التعيين')
                     ->icon('heroicon-o-key')
                     ->requiresConfirmation()
                     ->action(function (User $record): void {
@@ -96,7 +107,7 @@ class UsersTable
 
                         if ($status === Password::RESET_LINK_SENT) {
                             Notification::make()
-                                ->title('Password reset link sent')
+                                ->title('تم إرسال رابط إعادة تعيين كلمة المرور')
                                 ->success()
                                 ->send();
 
@@ -104,12 +115,12 @@ class UsersTable
                         }
 
                         Notification::make()
-                            ->title('Could not send reset link')
+                            ->title('تعذّر إرسال رابط إعادة التعيين')
                             ->body(__($status))
                             ->danger()
                             ->send();
                     }),
-                ActivityLogTimelineTableAction::make('Activities')
+                ActivityLogTimelineTableAction::make('النشاطات')
                     ->color('success'),
             ])
             ->toolbarActions([

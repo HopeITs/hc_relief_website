@@ -21,9 +21,24 @@ class UserResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::UserGroup;
     
-    protected static string | UnitEnum | null $navigationGroup = 'Users Management';
+    protected static string | UnitEnum | null $navigationGroup = 'إدارة المستخدمين';
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    public static function getModelLabel(): string
+    {
+        return 'مستخدم';
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return 'المستخدمون';
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return 'المستخدمون';
+    }
 
     public static function form(Schema $schema): Schema
     {

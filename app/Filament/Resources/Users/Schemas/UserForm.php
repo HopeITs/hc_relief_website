@@ -17,22 +17,24 @@ class UserForm
         return $schema
             ->components([
                 TextInput::make('name')
+                    ->label('الاسم')
                     ->required(),
                 TextInput::make('email')
-                    ->label('Email address')
+                    ->label('البريد الإلكتروني')
                     ->email()
                     ->required(),
                 Select::make('status')
+                    ->label('الحالة')
                     ->options([
-                        'active' => 'Active',
-                        'inactive' => 'Inactive',
-                        'suspended' => 'Suspended',
+                        'active' => 'فعّال',
+                        'inactive' => 'غير فعّال',
+                        'suspended' => 'موقوف',
                     ])
                     ->default('active')
                     ->required()
                     ->disabled(fn (?User $record): bool => $record?->isLastSuperAdmin() ?? false)
                     ->helperText(fn (?User $record): ?string => $record?->isLastSuperAdmin()
-                        ? 'The last super admin must stay active.'
+                        ? 'يجب أن يبقى آخر مدير عام مفعّلاً.'
                         : null),
                 Select::make('roles')
                     ->relationship(
@@ -59,15 +61,16 @@ class UserForm
                     ->preload()
                     ->searchable()
                     ->required()
+                    ->label('الأدوار')
                     ->disabled(fn (?User $record): bool => $record?->isLastSuperAdmin() ?? false)
                     ->helperText(fn (?User $record): ?string => $record?->isLastSuperAdmin()
-                        ? 'The last super admin role cannot be changed.'
+                        ? 'لا يمكن تغيير دور آخر مدير عام.'
                         : null),
                 TextInput::make('password')
-                    ->label(fn (string $operation): string => $operation === 'edit' ? 'New password' : 'Password')
+                    ->label(fn (string $operation): string => $operation === 'edit' ? 'كلمة مرور جديدة' : 'كلمة المرور')
                     ->password()
                     ->autocomplete('new-password')
-                    ->helperText(fn (string $operation): ?string => $operation === 'edit' ? 'Leave blank to keep the current password.' : null)
+                    ->helperText(fn (string $operation): ?string => $operation === 'edit' ? 'اتركها فارغة للإبقاء على كلمة المرور الحالية.' : null)
                     ->required(fn (string $operation): bool => $operation === 'create')
                     ->dehydrated(fn (#[SensitiveParameter] $state): bool => filled($state))
                     ->dehydrateStateUsing(fn (#[SensitiveParameter] $state): string => Hash::make($state)),

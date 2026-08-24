@@ -13,7 +13,7 @@ class UsersRelationManager extends RelationManager
 {
     protected static string $relationship = 'users';
 
-    protected static ?string $title = 'Users';
+    protected static ?string $title = 'المستخدمون';
 
     public function table(Table $table): Table
     {
@@ -21,11 +21,13 @@ class UsersRelationManager extends RelationManager
             ->recordTitleAttribute('name')
             ->columns([
                 TextColumn::make('name')
+                    ->label('الاسم')
                     ->searchable(),
                 TextColumn::make('email')
-                    ->label('Email address')
+                    ->label('البريد الإلكتروني')
                     ->searchable(),
                 TextColumn::make('status')
+                    ->label('الحالة')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'active' => 'success',
@@ -33,15 +35,21 @@ class UsersRelationManager extends RelationManager
                         'suspended' => 'danger',
                         default => 'warning',
                     })
-                    ->formatStateUsing(fn (string $state): string => ucfirst($state)),
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'active' => 'فعّال',
+                        'inactive' => 'غير فعّال',
+                        'suspended' => 'موقوف',
+                        default => $state,
+                    }),
                 TextColumn::make('last_login_at')
+                    ->label('آخر دخول')
                     ->dateTime()
                     ->sortable()
-                    ->placeholder('Never'),
+                    ->placeholder('لم يسجّل الدخول بعد'),
             ])
             ->recordActions([
                 Action::make('editUser')
-                    ->label('Edit user')
+                    ->label('تعديل المستخدم')
                     ->icon('heroicon-o-pencil-square')
                     ->url(fn (User $record): string => UserResource::getUrl('edit', ['record' => $record])),
             ]);
