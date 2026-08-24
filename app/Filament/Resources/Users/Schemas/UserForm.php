@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Users\Schemas;
 
 use App\Models\User;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -16,6 +17,16 @@ class UserForm
     {
         return $schema
             ->components([
+                FileUpload::make('avatar_url')
+                    ->label('الصورة')
+                    ->avatar()
+                    ->image()
+                    ->imageEditor()
+                    ->disk('public_uploads')
+                    ->directory('avatars')
+                    ->visibility('public')
+                    ->fetchFileInformation(false)
+                    ->maxSize(2048),
                 TextInput::make('name')
                     ->label('الاسم')
                     ->required(),
@@ -60,7 +71,9 @@ class UserForm
                     })
                     ->preload()
                     ->searchable()
-                    ->required()
+                    // A super admin's role is excluded from the options (and re-applied on
+                    // save), so don't force "required" on them — only on everyone else.
+                    ->required(fn (?User $record): bool => ! ($record?->isSuperAdmin() ?? false))
                     ->label('الأدوار')
                     ->disabled(fn (?User $record): bool => $record?->isLastSuperAdmin() ?? false)
                     ->helperText(fn (?User $record): ?string => $record?->isLastSuperAdmin()

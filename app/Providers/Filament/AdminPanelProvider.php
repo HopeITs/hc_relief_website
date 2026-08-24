@@ -62,7 +62,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
-            ->profile()
+            ->profile(\App\Filament\Pages\Auth\EditProfile::class)
             ->passwordReset()
             ->darkMode(false)
             ->colors([

@@ -19,6 +19,7 @@ return new class extends Migration
                 ->constrained(table: 'families')
                 ->cascadeOnUpdate()
                 ->cascadeOnDelete();
+            $table->text('note')->nullable();
             $table->timestamps();
             $table->unique(['family_id', 'related_family_id'], 'family_living_relations_family_id_related_family_id_unique');
             $table->index(['related_family_id', 'family_id'], 'family_living_relations_related_family_id_family_id_index');

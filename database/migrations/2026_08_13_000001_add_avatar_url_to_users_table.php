@@ -8,15 +8,15 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('family_living_relations', function (Blueprint $table) {
-            $table->text('note')->nullable()->after('related_family_id');
+        Schema::table('users', function (Blueprint $table) {
+            $table->string('avatar_url')->nullable()->after('email');
         });
     }
 
     public function down(): void
     {
-        Schema::table('family_living_relations', function (Blueprint $table) {
-            $table->dropColumn('note');
+        Schema::table('users', function (Blueprint $table) {
+            $table->dropColumn('avatar_url');
         });
     }
 };

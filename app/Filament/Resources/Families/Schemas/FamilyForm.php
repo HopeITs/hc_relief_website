@@ -22,6 +22,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
 
 class FamilyForm
 {
@@ -40,37 +41,56 @@ class FamilyForm
                             ->required()
                             ->maxLength(5)
                             ->unique(ignoreRecord: true),
+                        // Checking this stamps today's date + the current user, disabled.
                         Toggle::make('is_approved')
                             ->label('مدققة بالكامل')
                             ->inline(false)
-                            ->live(),
+                            ->live()
+                            ->afterStateUpdated(function (bool $state, callable $set): void {
+                                $set('approval_date', $state ? now()->toDateString() : null);
+                                $set('approved_by', $state ? mb_substr((string) Auth::user()?->name, 0, 10) : null);
+                            }),
                         Toggle::make('is_in_evaluation')
                             ->label('تظهر في التقييم')
                             ->inline(false)
-                            ->live(),
-                        // تاريخ التدقيق + دُقّقت بواسطة on one line.
+                            ->live()
+                            ->afterStateUpdated(function (bool $state, callable $set): void {
+                                $set('evaluation_date', $state ? now()->toDateString() : null);
+                                $set('in_evaluation_by', $state ? mb_substr((string) Auth::user()?->name, 0, 20) : null);
+                            }),
+                        // تاريخ التدقيق + دُقّقت بواسطة — auto-filled, disabled, on one line.
                         Grid::make(2)
                             ->columnSpanFull()
                             ->visible(fn (callable $get): bool => (bool) $get('is_approved'))
                             ->schema([
                                 DatePicker::make('approval_date')
                                     ->label('تاريخ تدقيق البيانات')
-                                    ->native(false),
+                                    ->native(false)
+                                    ->displayFormat('Y-m-d')
+                                    ->disabled()
+                                    ->dehydrated(),
                                 TextInput::make('approved_by')
                                     ->label('دُقّقت بواسطة')
-                                    ->maxLength(10),
+                                    ->maxLength(10)
+                                    ->disabled()
+                                    ->dehydrated(),
                             ]),
-                        // تاريخ التقييم + التقييم بواسطة on one line.
+                        // تاريخ التقييم + التقييم بواسطة — auto-filled, disabled, on one line.
                         Grid::make(2)
                             ->columnSpanFull()
                             ->visible(fn (callable $get): bool => (bool) $get('is_in_evaluation'))
                             ->schema([
                                 DatePicker::make('evaluation_date')
                                     ->label('تاريخ التقييم')
-                                    ->native(false),
+                                    ->native(false)
+                                    ->displayFormat('Y-m-d')
+                                    ->disabled()
+                                    ->dehydrated(),
                                 TextInput::make('in_evaluation_by')
                                     ->label('التقييم بواسطة')
-                                    ->maxLength(20),
+                                    ->maxLength(20)
+                                    ->disabled()
+                                    ->dehydrated(),
                             ]),
                     ]),
 
