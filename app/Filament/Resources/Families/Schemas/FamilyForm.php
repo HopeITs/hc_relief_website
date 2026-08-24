@@ -7,7 +7,6 @@ use App\Models\Donor;
 use App\Models\Family;
 use App\Models\Partner;
 use App\Models\PartnerDonor;
-use App\Models\PartnerGroup;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Placeholder;
@@ -114,41 +113,12 @@ class FamilyForm
                                     ->label('الممول')
                                     ->options(fn (): array => Donor::query()->orderBy('name')->pluck('name', 'id')->all())
                                     ->searchable()
-                                    ->required()
-                                    // Add a new funder inline.
-                                    ->createOptionForm([
-                                        TextInput::make('name')
-                                            ->label('الاسم (بالعربية)')
-                                            ->required()
-                                            ->maxLength(100),
-                                        TextInput::make('name_en')
-                                            ->label('الاسم (بالإنجليزية)')
-                                            ->maxLength(100),
-                                    ])
-                                    ->createOptionUsing(fn (array $data): int => Donor::create($data)->getKey())
-                                    ->createOptionModalHeading('إضافة ممول'),
+                                    ->required(),
                                 Select::make('partner_id')
                                     ->label('الشريك')
                                     ->options(fn (): array => Partner::query()->orderBy('name')->pluck('name', 'id')->all())
                                     ->searchable()
-                                    ->required()
-                                    // Add a new partner inline (group required).
-                                    ->createOptionForm([
-                                        TextInput::make('name')
-                                            ->label('الاسم (بالعربية)')
-                                            ->required()
-                                            ->maxLength(100),
-                                        TextInput::make('name_en')
-                                            ->label('الاسم (بالإنجليزية)')
-                                            ->maxLength(100),
-                                        Select::make('partner_group_id')
-                                            ->label('المجموعة')
-                                            ->options(fn (): array => PartnerGroup::query()->orderBy('name')->pluck('name', 'id')->all())
-                                            ->searchable()
-                                            ->required(),
-                                    ])
-                                    ->createOptionUsing(fn (array $data): int => Partner::create($data)->getKey())
-                                    ->createOptionModalHeading('إضافة شريك'),
+                                    ->required(),
                                 Select::make('is_active')
                                     ->label('الحالة')
                                     ->options([
@@ -177,28 +147,7 @@ class FamilyForm
                             ->relationship('parish', 'name')
                             ->searchable()
                             ->preload()
-                            ->required()
-                            // UX: add a new parish inline via the + button.
-                            ->createOptionForm([
-                                TextInput::make('name')
-                                    ->label('الاسم (بالعربية)')
-                                    ->required()
-                                    ->maxLength(255),
-                                TextInput::make('name_en')
-                                    ->label('الاسم (بالإنجليزية)')
-                                    ->maxLength(255),
-                            ])
-                            ->createOptionModalHeading('إضافة طائفة')
-                            ->editOptionForm([
-                                TextInput::make('name')
-                                    ->label('الاسم (بالعربية)')
-                                    ->required()
-                                    ->maxLength(255),
-                                TextInput::make('name_en')
-                                    ->label('الاسم (بالإنجليزية)')
-                                    ->maxLength(255),
-                            ])
-                            ->editOptionModalHeading('تعديل الطائفة'),
+                            ->required(),
                         TextInput::make('landline')
                             ->label('هاتف')
                             ->tel()
@@ -211,28 +160,7 @@ class FamilyForm
                             ->label('المنطقة')
                             ->relationship('street', 'name')
                             ->searchable()
-                            ->preload()
-                            // UX: add a new region/street inline via the + button.
-                            ->createOptionForm([
-                                TextInput::make('name')
-                                    ->label('الاسم (بالعربية)')
-                                    ->required()
-                                    ->maxLength(255),
-                                TextInput::make('name_en')
-                                    ->label('الاسم (بالإنجليزية)')
-                                    ->maxLength(255),
-                            ])
-                            ->createOptionModalHeading('إضافة منطقة')
-                            ->editOptionForm([
-                                TextInput::make('name')
-                                    ->label('الاسم (بالعربية)')
-                                    ->required()
-                                    ->maxLength(255),
-                                TextInput::make('name_en')
-                                    ->label('الاسم (بالإنجليزية)')
-                                    ->maxLength(255),
-                            ])
-                            ->editOptionModalHeading('تعديل المنطقة'),
+                            ->preload(),
                         Textarea::make('address')
                             ->label('العنوان')
                             ->rows(2)
