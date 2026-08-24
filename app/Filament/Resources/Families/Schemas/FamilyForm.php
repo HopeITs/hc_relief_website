@@ -113,12 +113,30 @@ class FamilyForm
                                     ->label('الممول')
                                     ->options(fn (): array => Donor::query()->orderBy('name')->pluck('name', 'id')->all())
                                     ->searchable()
-                                    ->required(),
+                                    ->required()
+                                    ->live()
+                                    // Changing the funder resets the partner (its options depend on it).
+                                    ->afterStateUpdated(fn (callable $set): mixed => $set('partner_id', null)),
                                 Select::make('partner_id')
                                     ->label('الشريك')
-                                    ->options(fn (): array => Partner::query()->orderBy('name')->pluck('name', 'id')->all())
+                                    // Only partners linked to the chosen funder (via partner_donors).
+                                    ->options(function (callable $get): array {
+                                        $donorId = $get('donor_id');
+
+                                        if (blank($donorId)) {
+                                            return [];
+                                        }
+
+                                        return Partner::query()
+                                            ->whereHas('donors', fn (Builder $query): Builder => $query->whereKey($donorId))
+                                            ->orderBy('name')
+                                            ->pluck('name', 'id')
+                                            ->all();
+                                    })
                                     ->searchable()
-                                    ->required(),
+                                    ->required()
+                                    ->disabled(fn (callable $get): bool => blank($get('donor_id')))
+                                    ->placeholder('اختر الممول أولاً'),
                                 Select::make('is_active')
                                     ->label('الحالة')
                                     ->options([
