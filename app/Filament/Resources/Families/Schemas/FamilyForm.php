@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Families\Schemas;
 
-use App\Filament\Resources\Families\FamilyResource;
 use App\Models\Donor;
 use App\Models\Family;
 use App\Models\Partner;
@@ -204,19 +203,90 @@ class FamilyForm
                                     ->icon(Heroicon::Eye)
                                     ->color('gray')
                                     ->tooltip(__('Go to family'))
-                                    ->requiresConfirmation()
-                                    ->modalHeading(__('Go to the family?'))
-                                    ->modalSubmitActionLabel(__('Yes'))
-                                    ->modalCancelActionLabel(__('No'))
-                                    ->action(function (array $arguments, Repeater $component, $livewire): void {
+                                    ->modalHeading(__('Family details'))
+                                    ->modalWidth('5xl')
+                                    ->modalSubmitAction(false)
+                                    ->modalCancelActionLabel(__('Close'))
+                                    ->schema(function (array $arguments, Repeater $component): array {
                                         $state = $component->getRawItemState($arguments['item']);
                                         $relatedId = $state['related_family_id'] ?? null;
+                                        $family = $relatedId
+                                            ? Family::query()
+                                                ->with([
+                                                    'parish',
+                                                    'street',
+                                                    'memberships.person',
+                                                    'partnerAssignments.partnerDonor.donor',
+                                                    'partnerAssignments.partnerDonor.partner',
+                                                ])
+                                                ->find($relatedId)
+                                            : null;
 
-                                        if ($relatedId) {
-                                            $livewire->redirect(
-                                                FamilyResource::getUrl('edit', ['record' => $relatedId]),
-                                            );
-                                        }
+                                        return [
+                                            Section::make(__('Verification & status'))
+                                                ->columns(3)
+                                                ->schema([
+                                                    TextEntry::make('code')
+                                                        ->label(__('Family code'))
+                                                        ->state($family?->code ?? '-'),
+                                                    TextEntry::make('is_approved')
+                                                        ->label(__('Fully verified'))
+                                                        ->state(self::yesNo($family?->is_approved)),
+                                                    TextEntry::make('is_in_evaluation')
+                                                        ->label(__('Shown in evaluation'))
+                                                        ->state(self::yesNo($family?->is_in_evaluation)),
+                                                    TextEntry::make('approval_date')
+                                                        ->label(__('Data verification date'))
+                                                        ->state($family?->approval_date?->format('Y-m-d') ?? '-'),
+                                                    TextEntry::make('approved_by')
+                                                        ->label(__('Verified by'))
+                                                        ->state($family?->approved_by ?? '-'),
+                                                    TextEntry::make('evaluation_date')
+                                                        ->label(__('Evaluation date'))
+                                                        ->state($family?->evaluation_date?->format('Y-m-d') ?? '-'),
+                                                    TextEntry::make('in_evaluation_by')
+                                                        ->label(__('Evaluated by'))
+                                                        ->state($family?->in_evaluation_by ?? '-'),
+                                                ]),
+                                            Section::make(__('Partners'))
+                                                ->schema([
+                                                    TextEntry::make('partners')
+                                                        ->hiddenLabel()
+                                                        ->state(self::partnerAssignmentSummary($family))
+                                                        ->listWithLineBreaks(),
+                                                ]),
+                                            Section::make(__('General information'))
+                                                ->columns(3)
+                                                ->schema([
+                                                    TextEntry::make('family_number')
+                                                        ->label(__('Family book number'))
+                                                        ->state($family?->family_number ?? '-'),
+                                                    TextEntry::make('members_count')
+                                                        ->label(__('Number of family members'))
+                                                        ->state((string) ($family?->members_count ?? 0)),
+                                                    TextEntry::make('parish')
+                                                        ->label(__('Parish'))
+                                                        ->state($family?->parish?->name ?? '-'),
+                                                    TextEntry::make('street')
+                                                        ->label(__('Region'))
+                                                        ->state($family?->street?->name ?? '-'),
+                                                    TextEntry::make('landline')
+                                                        ->label(__('Landline'))
+                                                        ->state($family?->landline ?? '-'),
+                                                    TextEntry::make('mobile')
+                                                        ->label(__('Mobile'))
+                                                        ->state($family?->mobile ?? '-'),
+                                                    TextEntry::make('address')
+                                                        ->label(__('Address'))
+                                                        ->state($family?->address ?? '-'),
+                                                    TextEntry::make('building_number')
+                                                        ->label(__('Building number'))
+                                                        ->state($family?->building_number ?? '-'),
+                                                    TextEntry::make('floor')
+                                                        ->label(__('Floor'))
+                                                        ->state($family?->floor ?? '-'),
+                                                ]),
+                                        ];
                                     }),
                             ])
                             ->schema([
@@ -305,5 +375,28 @@ class FamilyForm
         }
 
         return false;
+    }
+    protected static function yesNo(?bool $state): string
+    {
+        return $state ? __('Yes') : __('No');
+    }
+    protected static function partnerAssignmentSummary(?Family $family): array
+    {
+        if (! $family || $family->partnerAssignments->isEmpty()) {
+            return ['-'];
+        }
+
+        return $family->partnerAssignments
+            ->map(function ($assignment): string {
+                $partnerDonor = $assignment->partnerDonor;
+                $name = trim(implode(' - ', array_filter([
+                    $partnerDonor?->donor?->name,
+                    $partnerDonor?->partner?->name,
+                ])));
+                $status = $assignment->is_active ? __('Active') : __('Inactive');
+
+                return ($name !== '' ? $name : '-') . " ({$status})";
+            })
+            ->all();
     }
 }

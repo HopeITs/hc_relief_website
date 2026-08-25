@@ -56,6 +56,8 @@
     "If the other family is registered in the program, add it from the families list (click Add family). Otherwise, write its details in the note field.": "إذا كانت العائلة الأخرى مسجّلة في البرنامج فأضِفها من قائمة العائلات (اضغط على إضافة عائلة). وإن لم تكن مسجّلة فاكتب تفاصيلها في حقل الملاحظة.",
     "If the family is not registered in the program, write its details here.": "إن لم تكن العائلة مسجّلة في البرنامج فاكتب تفاصيلها هنا.",
     "Add one family or write a note.": "أضف عائلة واحدة أو اكتب ملاحظة.",
+    "Family details": "تفاصيل العائلة",
+    "Close": "إغلاق",
     "Go to family": "الذهاب إلى العائلة",
     "Go to the family?": "الذهاب إلى العائلة؟",
     "Recipient": "المستلم",

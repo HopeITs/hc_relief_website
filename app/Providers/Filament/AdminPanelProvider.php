@@ -65,6 +65,8 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             ->profile(EditProfile::class)
             ->passwordReset()
+            ->unsavedChangesAlerts()
+            ->spa()
             ->darkMode(false)
             ->colors([
                 'primary' => self::BRAND_RED,
