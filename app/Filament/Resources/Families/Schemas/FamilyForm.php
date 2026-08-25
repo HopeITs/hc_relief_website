@@ -196,6 +196,7 @@ class FamilyForm
                             ->addActionLabel(__('Add family'))
                             ->defaultItems(0)
                             ->columns(3)
+                            ->live()
                             ->visible(fn (callable $get): bool => (bool) $get('living_with_family'))
                             ->defaultItems(0)
                             ->extraItemActions([
@@ -240,6 +241,10 @@ class FamilyForm
                             ->label(__('Note'))
                             ->helperText(__('If the family is not registered in the program, write its details here.'))
                             ->rows(2)
+                            ->required(fn (callable $get): bool => (bool) $get('living_with_family') && ! self::hasLivingRelation($get('livingRelations')))
+                            ->validationMessages([
+                                'required' => __('Add one family or write a note.'),
+                            ])
                             ->visible(fn (callable $get): bool => (bool) $get('living_with_family')),
                     ]),
                 Section::make(__('General notes'))
@@ -286,5 +291,19 @@ class FamilyForm
         }
 
         return $data;
+    }
+    protected static function hasLivingRelation(mixed $relations): bool
+    {
+        if (! is_array($relations)) {
+            return false;
+        }
+
+        foreach ($relations as $relation) {
+            if (filled(data_get($relation, 'related_family_id'))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
