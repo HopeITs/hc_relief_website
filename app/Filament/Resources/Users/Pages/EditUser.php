@@ -13,9 +13,6 @@ class EditUser extends EditRecord
 {
     protected static string $resource = UserResource::class;
 
-    /**
-     * @var array<int, string>
-     */
     protected array $rolesBeforeSave = [];
 
     protected function getHeaderActions(): array
@@ -38,10 +35,6 @@ class EditUser extends EditRecord
             ->all();
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
     protected function mutateFormDataBeforeSave(array $data): array
     {
         if ($this->record->isLastSuperAdmin()) {

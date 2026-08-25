@@ -71,8 +71,6 @@ class UserForm
                     })
                     ->preload()
                     ->searchable()
-                    // A super admin's role is excluded from the options (and re-applied on
-                    // save), so don't force "required" on them — only on everyone else.
                     ->required(fn (?User $record): bool => ! ($record?->isSuperAdmin() ?? false))
                     ->label(__('Roles'))
                     ->disabled(fn (?User $record): bool => $record?->isLastSuperAdmin() ?? false)

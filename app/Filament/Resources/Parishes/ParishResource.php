@@ -86,7 +86,6 @@ class ParishResource extends Resource
                     ->color('gray')
                     ->sortable(),
             ])
-            // Clicking a row opens the parish view, which lists its families.
             ->recordUrl(fn (Model $record): string => ParishResource::getUrl('view', ['record' => $record]))
             ->recordActions([
                 ViewAction::make(),

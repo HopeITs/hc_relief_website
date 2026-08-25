@@ -74,7 +74,6 @@ class PartnerResource extends Resource
                     ->searchable()
                     ->preload()
                     ->required()
-                    // Add a partner group inline via the + button.
                     ->createOptionForm([
                         TextInput::make('name')
                             ->label(__('Name (Arabic)'))

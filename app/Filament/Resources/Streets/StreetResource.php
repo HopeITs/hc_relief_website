@@ -86,7 +86,6 @@ class StreetResource extends Resource
                     ->color('gray')
                     ->sortable(),
             ])
-            // Clicking a row opens the region view, which lists its families.
             ->recordUrl(fn (Model $record): string => StreetResource::getUrl('view', ['record' => $record]))
             ->recordActions([
                 ViewAction::make(),
