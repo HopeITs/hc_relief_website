@@ -33,7 +33,7 @@ Update `.env` with your database settings:
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_DATABASE=f2f_web
+DB_DATABASE=hc_relief
 DB_USERNAME=root
 DB_PASSWORD=
 ```
