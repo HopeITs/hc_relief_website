@@ -5,7 +5,6 @@ namespace App\Filament\Resources\Families;
 use App\Filament\Resources\Families\Pages\CreateFamily;
 use App\Filament\Resources\Families\Pages\EditFamily;
 use App\Filament\Resources\Families\Pages\ListFamilies;
-use App\Filament\Resources\Families\Pages\ViewFamily;
 use App\Filament\Resources\Families\RelationManagers\MembersRelationManager;
 use App\Filament\Resources\Families\RelationManagers\VisitsRelationManager;
 use App\Filament\Resources\Families\Schemas\FamilyForm;
@@ -72,7 +71,6 @@ class FamilyResource extends Resource
             'index' => ListFamilies::route('/'),
             'create' => CreateFamily::route('/create'),
             'edit' => EditFamily::route('/{record}/edit'),
-            'view' => ViewFamily::route('/{record}'),
         ];
     }
 }

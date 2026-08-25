@@ -2,10 +2,10 @@
 
 namespace App\Filament\Resources\Families\Tables;
 
+use App\Filament\Resources\Families\FamilyResource;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -77,8 +77,8 @@ class FamiliesTable
                 TernaryFilter::make('living_with_family')
                     ->label(__('Lives with another family')),
             ])
+            ->recordUrl(fn ($record): string => FamilyResource::getUrl('edit', ['record' => $record]))
             ->recordActions([
-                ViewAction::make(),
                 EditAction::make(),
             ])
             ->toolbarActions([
