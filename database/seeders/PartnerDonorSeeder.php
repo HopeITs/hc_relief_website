@@ -5,26 +5,12 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Seeds the funder (donor) and partners the family screen needs, with fixed ids
- * so the partner_donors pivot (PartnerDonorPivotSeeder) resolves cleanly:
- *   - donor id 1  = F2F
- *   - partners ids 1..12 (8 known churches + placeholders for 9..12)
- *
- * Uses insertOrIgnore, so existing rows are never overwritten — on a database
- * that already has the real partners/donors, this is a no-op; on a fresh one it
- * creates the ids the pivot references. Rename any placeholder in the Partners
- * screen. Safe to re-run.
- *
- * Run: php artisan db:seed --class=PartnerDonorSeeder
- */
 class PartnerDonorSeeder extends Seeder
 {
     public function run(): void
     {
         $now = now();
 
-        // Funder / الممول — id 1 (referenced by the pivot as donor_id = 1).
         DB::table('donors')->insertOrIgnore([
             'id' => 1,
             'name' => 'F2F',
@@ -34,14 +20,28 @@ class PartnerDonorSeeder extends Seeder
             'updated_at' => $now,
         ]);
 
-        // A group to hold the partner churches / الكنائس الشريكة.
-        $groupId = DB::table('partner_groups')->where('name', 'الكنائس الشريكة')->value('id')
-            ?? DB::table('partner_groups')->insertGetId([
-                'name' => 'الكنائس الشريكة',
-                'name_en' => 'Partner Churches',
-            ]);
+        DB::table('partner_groups')->upsert(
+            [
+                ['id' => 1, 'name' => 'A', 'name_en' => ''],
+                ['id' => 2, 'name' => 'B', 'name_en' => ''],
+                ['id' => 3, 'name' => 'C', 'name_en' => ''],
+                ['id' => 4, 'name' => 'D', 'name_en' => ''],
+                ['id' => 5, 'name' => 'E', 'name_en' => ''],
+                ['id' => 6, 'name' => 'F', 'name_en' => ''],
+                ['id' => 7, 'name' => 'G', 'name_en' => ''],
+                ['id' => 8, 'name' => 'H', 'name_en' => ''],
+                ['id' => 9, 'name' => 'J', 'name_en' => ''],
+                ['id' => 10, 'name' => 'K', 'name_en' => ''],
+                ['id' => 11, 'name' => 'L', 'name_en' => ''],
+                ['id' => 12, 'name' => 'M', 'name_en' => null],
+                ['id' => 13, 'name' => 'N', 'name_en' => null],
+            ],
+            uniqueBy: ['id'],
+            update: ['name', 'name_en'],
+        );
 
-        // Partners / الشركاء with fixed ids 1..12. [id => [ar, en|null]]
+        $groupId = 1;
+
         $partners = [
             1 => ['الروم الأرثوذكس', 'Greek Orthodox'],
             2 => ['السريان الأرثوذكس - مار أفرام', 'Syriac Orthodox - Mar Aphram'],
