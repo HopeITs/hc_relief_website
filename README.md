@@ -9,6 +9,13 @@
 
 ## Quick Install
 
+Clone the project:
+
+```bash
+git clone git@gitlab.com:hope_newapps2026/hc_relief.git
+cd hc_relief
+```
+
 Install dependencies:
 
 ```bash
