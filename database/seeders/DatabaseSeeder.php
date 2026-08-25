@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
             StreetSeeder::class,
             PartnerDonorSeeder::class,
             PartnerDonorPivotSeeder::class,
+            legacyFamilySeeder::class,
         ]);
     }
 }
