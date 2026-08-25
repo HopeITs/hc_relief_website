@@ -18,7 +18,7 @@ class UserForm
         return $schema
             ->components([
                 FileUpload::make('avatar_url')
-                    ->label('الصورة')
+                    ->label(__('Photo'))
                     ->avatar()
                     ->image()
                     ->imageEditor()
@@ -28,24 +28,24 @@ class UserForm
                     ->fetchFileInformation(false)
                     ->maxSize(2048),
                 TextInput::make('name')
-                    ->label('الاسم')
+                    ->label(__('Name'))
                     ->required(),
                 TextInput::make('email')
-                    ->label('البريد الإلكتروني')
+                    ->label(__('Email address'))
                     ->email()
                     ->required(),
                 Select::make('status')
-                    ->label('الحالة')
+                    ->label(__('Status'))
                     ->options([
-                        'active' => 'فعّال',
-                        'inactive' => 'غير فعّال',
-                        'suspended' => 'موقوف',
+                        'active' => __('Active'),
+                        'inactive' => __('Inactive'),
+                        'suspended' => __('Suspended'),
                     ])
                     ->default('active')
                     ->required()
                     ->disabled(fn (?User $record): bool => $record?->isLastSuperAdmin() ?? false)
                     ->helperText(fn (?User $record): ?string => $record?->isLastSuperAdmin()
-                        ? 'يجب أن يبقى آخر مدير عام مفعّلاً.'
+                        ? __('The last super admin must stay active.')
                         : null),
                 Select::make('roles')
                     ->relationship(
@@ -74,16 +74,16 @@ class UserForm
                     // A super admin's role is excluded from the options (and re-applied on
                     // save), so don't force "required" on them — only on everyone else.
                     ->required(fn (?User $record): bool => ! ($record?->isSuperAdmin() ?? false))
-                    ->label('الأدوار')
+                    ->label(__('Roles'))
                     ->disabled(fn (?User $record): bool => $record?->isLastSuperAdmin() ?? false)
                     ->helperText(fn (?User $record): ?string => $record?->isLastSuperAdmin()
-                        ? 'لا يمكن تغيير دور آخر مدير عام.'
+                        ? __('The last super admin role cannot be changed.')
                         : null),
                 TextInput::make('password')
-                    ->label(fn (string $operation): string => $operation === 'edit' ? 'كلمة مرور جديدة' : 'كلمة المرور')
+                    ->label(fn (string $operation): string => $operation === 'edit' ? __('New password') : __('Password'))
                     ->password()
                     ->autocomplete('new-password')
-                    ->helperText(fn (string $operation): ?string => $operation === 'edit' ? 'اتركها فارغة للإبقاء على كلمة المرور الحالية.' : null)
+                    ->helperText(fn (string $operation): ?string => $operation === 'edit' ? __('Leave blank to keep the current password.') : null)
                     ->required(fn (string $operation): bool => $operation === 'create')
                     ->dehydrated(fn (#[SensitiveParameter] $state): bool => filled($state))
                     ->dehydrateStateUsing(fn (#[SensitiveParameter] $state): string => Hash::make($state)),

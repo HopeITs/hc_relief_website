@@ -14,39 +14,43 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class VisitsRelationManager extends RelationManager
 {
     protected static string $relationship = 'visits';
 
-    protected static ?string $title = 'الزيارات (مراقبة وتقييم)';
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('filament.relation_managers.visits.title');
+    }
 
     public function form(Schema $schema): Schema
     {
         return $schema
             ->components([
                 Select::make('visit_definition_id')
-                    ->label('الزيارة')
+                    ->label(__('Visit'))
                     ->relationship('definition', 'name')
                     ->searchable()
                     ->preload()
                     ->required(),
                 Select::make('visit_state_id')
-                    ->label('حالة الزيارة')
+                    ->label(__('Visit status'))
                     ->relationship('state', 'name')
                     ->searchable()
                     ->preload(),
                 DatePicker::make('scheduled_visit_date')
-                    ->label('تاريخ جدولة الزيارة')
+                    ->label(__('Scheduled visit date'))
                     ->native(false),
                 DatePicker::make('visit_date')
-                    ->label('تاريخ الزيارة')
+                    ->label(__('Visit date'))
                     ->native(false),
                 TextInput::make('canceled_reason')
-                    ->label('السبب')
+                    ->label(__('Reason'))
                     ->maxLength(100),
                 Textarea::make('story')
-                    ->label('تفاصيل الزيارة')
+                    ->label(__('Visit details'))
                     ->rows(3)
                     ->columnSpanFull(),
             ]);
@@ -58,25 +62,25 @@ class VisitsRelationManager extends RelationManager
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['definition', 'state']))
             ->columns([
                 TextColumn::make('definition.name')
-                    ->label('الزيارة'),
+                    ->label(__('Visit')),
                 TextColumn::make('scheduled_visit_date')
-                    ->label('تاريخ جدولة الزيارة')
+                    ->label(__('Scheduled visit date'))
                     ->date(),
                 TextColumn::make('visit_date')
-                    ->label('تاريخ الزيارة')
+                    ->label(__('Visit date'))
                     ->date()
                     ->placeholder('—'),
                 TextColumn::make('state.name')
-                    ->label('حالة الزيارة')
+                    ->label(__('Visit status'))
                     ->badge()
                     ->color('gray')
                     ->placeholder('—'),
                 TextColumn::make('canceled_reason')
-                    ->label('السبب')
+                    ->label(__('Reason'))
                     ->placeholder('—'),
             ])
             ->headerActions([
-                CreateAction::make()->label('إضافة زيارة'),
+                CreateAction::make()->label(__('Add visit')),
             ])
             ->recordActions([
                 EditAction::make(),

@@ -8,12 +8,16 @@ use Filament\Actions\Action;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class UsersRelationManager extends RelationManager
 {
     protected static string $relationship = 'users';
 
-    protected static ?string $title = 'المستخدمون';
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('filament.resources.user.plural_label');
+    }
 
     public function table(Table $table): Table
     {
@@ -21,13 +25,13 @@ class UsersRelationManager extends RelationManager
             ->recordTitleAttribute('name')
             ->columns([
                 TextColumn::make('name')
-                    ->label('الاسم')
+                    ->label(__('Name'))
                     ->searchable(),
                 TextColumn::make('email')
-                    ->label('البريد الإلكتروني')
+                    ->label(__('Email address'))
                     ->searchable(),
                 TextColumn::make('status')
-                    ->label('الحالة')
+                    ->label(__('Status'))
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'active' => 'success',
@@ -36,20 +40,20 @@ class UsersRelationManager extends RelationManager
                         default => 'warning',
                     })
                     ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'active' => 'فعّال',
-                        'inactive' => 'غير فعّال',
-                        'suspended' => 'موقوف',
+                        'active' => __('Active'),
+                        'inactive' => __('Inactive'),
+                        'suspended' => __('Suspended'),
                         default => $state,
                     }),
                 TextColumn::make('last_login_at')
-                    ->label('آخر دخول')
+                    ->label(__('Last login'))
                     ->dateTime()
                     ->sortable()
-                    ->placeholder('لم يسجّل الدخول بعد'),
+                    ->placeholder(__('Never logged in')),
             ])
             ->recordActions([
                 Action::make('editUser')
-                    ->label('تعديل المستخدم')
+                    ->label(__('Edit user'))
                     ->icon('heroicon-o-pencil-square')
                     ->url(fn (User $record): string => UserResource::getUrl('edit', ['record' => $record])),
             ]);

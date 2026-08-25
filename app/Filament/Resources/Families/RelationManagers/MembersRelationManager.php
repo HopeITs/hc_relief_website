@@ -15,32 +15,36 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class MembersRelationManager extends RelationManager
 {
     protected static string $relationship = 'memberships';
 
-    protected static ?string $title = 'أفراد العائلة';
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('filament.relation_managers.members.title');
+    }
 
     public function form(Schema $schema): Schema
     {
         return $schema
             ->components([
                 Select::make('person_id')
-                    ->label('الشخص')
+                    ->label(__('Person'))
                     ->relationship('person', 'first_name')
                     ->getOptionLabelFromRecordUsing(fn (Person $record): string => $record->full_name)
                     ->searchable(['first_name', 'father_name', 'last_name'])
                     ->preload()
                     ->required(),
                 TextInput::make('relation_id')
-                    ->label('صلة القرابة')
+                    ->label(__('Relation'))
                     ->numeric()
                     ->required(),
                 Toggle::make('is_receiver')
-                    ->label('المستلم')
+                    ->label(__('Recipient'))
                     ->inline(false)
-                    ->helperText('مستلم واحد فقط لكل عائلة'),
+                    ->helperText(__('Only one recipient per family')),
             ]);
     }
 
@@ -51,19 +55,19 @@ class MembersRelationManager extends RelationManager
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('person'))
             ->columns([
                 TextColumn::make('person.first_name')
-                    ->label('الاسم'),
+                    ->label(__('First name')),
                 TextColumn::make('person.father_name')
-                    ->label('اسم الأب'),
+                    ->label(__('Father name')),
                 TextColumn::make('person.last_name')
-                    ->label('الكنية'),
+                    ->label(__('Last name')),
                 IconColumn::make('is_receiver')
-                    ->label('المستلم')
+                    ->label(__('Recipient'))
                     ->boolean()
                     ->trueColor('primary')
                     ->falseColor('gray'),
             ])
             ->headerActions([
-                CreateAction::make()->label('إضافة شخص'),
+                CreateAction::make()->label(__('Add person')),
             ])
             ->recordActions([
                 EditAction::make(),

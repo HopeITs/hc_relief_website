@@ -10,6 +10,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Lists the families linked to the owner record (a Parish or a Street).
@@ -19,7 +20,10 @@ class FamiliesRelationManager extends RelationManager
 {
     protected static string $relationship = 'families';
 
-    protected static ?string $title = 'العائلات';
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('filament.resources.family.plural_label');
+    }
 
     public function table(Table $table): Table
     {
@@ -28,31 +32,31 @@ class FamiliesRelationManager extends RelationManager
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->withCount('memberships'))
             ->columns([
                 TextColumn::make('code')
-                    ->label('رمز العائلة')
+                    ->label(__('Family code'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('family_number')
-                    ->label('رقم دفتر العائلة')
+                    ->label(__('Family book number'))
                     ->searchable()
                     ->toggleable(),
                 TextColumn::make('mobile')
-                    ->label('موبايل')
+                    ->label(__('Mobile'))
                     ->searchable()
                     ->toggleable(),
                 TextColumn::make('memberships_count')
-                    ->label('عدد الأفراد')
+                    ->label(__('Members'))
                     ->badge()
                     ->color('gray')
                     ->sortable(),
                 IconColumn::make('is_approved')
-                    ->label('مدققة')
+                    ->label(__('Verified'))
                     ->boolean()
                     ->trueColor('primary')
                     ->falseColor('gray'),
             ])
             ->recordActions([
                 Action::make('open')
-                    ->label('فتح العائلة')
+                    ->label(__('Open family'))
                     ->icon('heroicon-o-arrow-top-right-on-square')
                     ->url(fn (Family $record): string => FamilyResource::getUrl('edit', ['record' => $record])),
             ])

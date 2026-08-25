@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Auth\EditProfile;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use CraftForge\FilamentLanguageSwitcher\FilamentLanguageSwitcherPlugin;
 use Filament\Http\Middleware\Authenticate;
@@ -11,6 +12,7 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -20,7 +22,6 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use Filament\View\PanelsRenderHook;
 use Rmsramos\Activitylog\ActivitylogPlugin;
 
 class AdminPanelProvider extends PanelProvider
@@ -62,7 +63,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
-            ->profile(\App\Filament\Pages\Auth\EditProfile::class)
+            ->profile(EditProfile::class)
             ->passwordReset()
             ->darkMode(false)
             ->colors([
@@ -103,18 +104,18 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->plugins([
                 FilamentShieldPlugin::make()
-                    ->navigationGroup('إدارة المستخدمين'),
+                    ->navigationGroup(fn (): string => __('filament.navigation.users_management')),
                 ActivitylogPlugin::make()
-                    ->label('سجل النشاطات')
-                    ->pluralLabel('سجل النشاطات')
+                    ->label(fn (): string => __('filament.plugins.activity_log.label'))
+                    ->pluralLabel(fn (): string => __('filament.plugins.activity_log.plural_label'))
                     ->navigationIcon('heroicon-o-clock')
-                    ->navigationGroup('إدارة المستخدمين')
+                    ->navigationGroup(fn (): string => __('filament.navigation.users_management'))
                     ->authorize(fn (): bool => Gate::check('ViewAny:Activity')),
                 FilamentLanguageSwitcherPlugin::make()
-                ->locales([
-                    ['code' => 'en', 'name' => 'English', 'flag' => 'us'],
-                    ['code' => 'ar', 'name' => 'Arabic', 'flag' => 'sy'],
-                ]),
+                    ->locales([
+                        ['code' => 'en', 'name' => 'English', 'flag' => 'us'],
+                        ['code' => 'ar', 'name' => 'Arabic', 'flag' => 'sy'],
+                    ])->showFlags(false),
             ]);
     }
 }

@@ -29,25 +29,28 @@ class StreetResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::MapPin;
 
-    protected static string|UnitEnum|null $navigationGroup = 'البيانات المرجعية';
-
     protected static ?string $recordTitleAttribute = 'name';
 
     protected static ?int $navigationSort = 2;
 
+    public static function getNavigationGroup(): string|UnitEnum|null
+    {
+        return __('filament.navigation.reference_data');
+    }
+
     public static function getModelLabel(): string
     {
-        return 'منطقة';
+        return __('filament.resources.street.label');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return 'المناطق';
+        return __('filament.resources.street.plural_label');
     }
 
     public static function getNavigationLabel(): string
     {
-        return 'المناطق';
+        return __('filament.resources.street.navigation_label');
     }
 
     public static function form(Schema $schema): Schema
@@ -55,11 +58,11 @@ class StreetResource extends Resource
         return $schema
             ->components([
                 TextInput::make('name')
-                    ->label('الاسم (بالعربية)')
+                    ->label(__('Name (Arabic)'))
                     ->required()
                     ->maxLength(255),
                 TextInput::make('name_en')
-                    ->label('الاسم (بالإنجليزية)')
+                    ->label(__('Name (English)'))
                     ->maxLength(255),
             ]);
     }
@@ -70,15 +73,15 @@ class StreetResource extends Resource
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->withCount('families'))
             ->columns([
                 TextColumn::make('name')
-                    ->label('الاسم (بالعربية)')
+                    ->label(__('Name (Arabic)'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('name_en')
-                    ->label('الاسم (بالإنجليزية)')
+                    ->label(__('Name (English)'))
                     ->searchable()
                     ->placeholder('—'),
                 TextColumn::make('families_count')
-                    ->label('عدد العائلات')
+                    ->label(__('Number of families'))
                     ->badge()
                     ->color('gray')
                     ->sortable(),

@@ -32,25 +32,28 @@ class PartnerResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::BuildingOffice2;
 
-    protected static string|UnitEnum|null $navigationGroup = 'البيانات المرجعية';
-
     protected static ?string $recordTitleAttribute = 'name';
 
     protected static ?int $navigationSort = 4;
 
+    public static function getNavigationGroup(): string|UnitEnum|null
+    {
+        return __('filament.navigation.reference_data');
+    }
+
     public static function getModelLabel(): string
     {
-        return 'شريك';
+        return __('filament.resources.partner.label');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return 'الشركاء';
+        return __('filament.resources.partner.plural_label');
     }
 
     public static function getNavigationLabel(): string
     {
-        return 'الشركاء';
+        return __('filament.resources.partner.navigation_label');
     }
 
     public static function form(Schema $schema): Schema
@@ -58,15 +61,15 @@ class PartnerResource extends Resource
         return $schema
             ->components([
                 TextInput::make('name')
-                    ->label('الاسم (بالعربية)')
+                    ->label(__('Name (Arabic)'))
                     ->required()
                     ->maxLength(100)
                     ->unique(ignoreRecord: true),
                 TextInput::make('name_en')
-                    ->label('الاسم (بالإنجليزية)')
+                    ->label(__('Name (English)'))
                     ->maxLength(100),
                 Select::make('partner_group_id')
-                    ->label('المجموعة')
+                    ->label(__('Group'))
                     ->relationship('group', 'name')
                     ->searchable()
                     ->preload()
@@ -74,21 +77,21 @@ class PartnerResource extends Resource
                     // Add a partner group inline via the + button.
                     ->createOptionForm([
                         TextInput::make('name')
-                            ->label('الاسم (بالعربية)')
+                            ->label(__('Name (Arabic)'))
                             ->required()
                             ->maxLength(50),
                         TextInput::make('name_en')
-                            ->label('الاسم (بالإنجليزية)')
+                            ->label(__('Name (English)'))
                             ->maxLength(50),
                     ])
-                    ->createOptionModalHeading('إضافة مجموعة'),
+                    ->createOptionModalHeading(__('Add group')),
                 FileUpload::make('logo_path')
-                    ->label('الشعار')
+                    ->label(__('Logo'))
                     ->image()
                     ->directory('partner-logos')
                     ->maxSize(2048),
                 Toggle::make('is_active')
-                    ->label('فعّال')
+                    ->label(__('Active'))
                     ->default(true),
             ]);
     }
@@ -99,35 +102,35 @@ class PartnerResource extends Resource
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('group'))
             ->columns([
                 ImageColumn::make('logo_path')
-                    ->label('الشعار')
+                    ->label(__('Logo'))
                     ->circular()
                     ->toggleable(),
                 TextColumn::make('name')
-                    ->label('الاسم (بالعربية)')
+                    ->label(__('Name (Arabic)'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('name_en')
-                    ->label('الاسم (بالإنجليزية)')
+                    ->label(__('Name (English)'))
                     ->searchable()
                     ->placeholder('—'),
                 TextColumn::make('group.name')
-                    ->label('المجموعة')
+                    ->label(__('Group'))
                     ->badge()
                     ->color('gray'),
                 IconColumn::make('is_active')
-                    ->label('فعّال')
+                    ->label(__('Active'))
                     ->boolean()
                     ->trueColor('primary')
                     ->falseColor('gray'),
             ])
             ->filters([
                 SelectFilter::make('partner_group_id')
-                    ->label('المجموعة')
+                    ->label(__('Group'))
                     ->relationship('group', 'name')
                     ->searchable()
                     ->preload(),
                 TernaryFilter::make('is_active')
-                    ->label('فعّال'),
+                    ->label(__('Active')),
             ])
             ->recordActions([
                 EditAction::make(),

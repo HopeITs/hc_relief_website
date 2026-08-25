@@ -17,17 +17,17 @@ class UsersTable
         return $table
             ->columns([
                 TextColumn::make('name')
-                    ->label('الاسم')
+                    ->label(__('Name'))
                     ->searchable(),
                 TextColumn::make('email')
-                    ->label('البريد الإلكتروني')
+                    ->label(__('Email address'))
                     ->searchable(),
                 TextColumn::make('roles.name')
-                    ->label('الأدوار')
+                    ->label(__('Roles'))
                     ->badge()
                     ->searchable(),
                 TextColumn::make('status')
-                    ->label('الحالة')
+                    ->label(__('Status'))
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'active' => 'success',
@@ -36,50 +36,50 @@ class UsersTable
                         default => 'warning',
                     })
                     ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'active' => 'فعّال',
-                        'inactive' => 'غير فعّال',
-                        'suspended' => 'موقوف',
+                        'active' => __('Active'),
+                        'inactive' => __('Inactive'),
+                        'suspended' => __('Suspended'),
                         default => $state,
                     })
                     ->sortable(),
                 TextColumn::make('last_login_at')
-                    ->label('آخر دخول')
+                    ->label(__('Last login'))
                     ->dateTime()
                     ->sortable()
-                    ->placeholder('لم يسجّل الدخول بعد'),
+                    ->placeholder(__('Never logged in')),
                 TextColumn::make('last_login_ip')
-                    ->label('عنوان IP لآخر دخول')
-                    ->placeholder('غير معروف')
+                    ->label(__('Last login IP'))
+                    ->placeholder(__('Unknown'))
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('last_login_user_agent')
-                    ->label('آخر جهاز')
+                    ->label(__('Last device'))
                     ->limit(40)
-                    ->placeholder('غير معروف')
+                    ->placeholder(__('Unknown'))
                     ->tooltip(fn (?string $state): ?string => $state)
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')
-                    ->label('تاريخ الإنشاء')
+                    ->label(__('Created at'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
-                    ->label('تاريخ التحديث')
+                    ->label(__('Updated at'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('status')
-                    ->label('الحالة')
+                    ->label(__('Status'))
                     ->options([
-                        'active' => 'فعّال',
-                        'inactive' => 'غير فعّال',
-                        'suspended' => 'موقوف',
+                        'active' => __('Active'),
+                        'inactive' => __('Inactive'),
+                        'suspended' => __('Suspended'),
                     ]),
             ])
             ->recordActions([
                 EditAction::make(),
-                ActivityLogTimelineTableAction::make('النشاطات')
+                ActivityLogTimelineTableAction::make(__('Activities'))
                     ->color('success'),
             ])
             ->toolbarActions([

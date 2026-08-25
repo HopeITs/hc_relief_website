@@ -27,25 +27,28 @@ class DonorResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::Banknotes;
 
-    protected static string|UnitEnum|null $navigationGroup = 'البيانات المرجعية';
-
     protected static ?string $recordTitleAttribute = 'name';
 
     protected static ?int $navigationSort = 3;
 
+    public static function getNavigationGroup(): string|UnitEnum|null
+    {
+        return __('filament.navigation.reference_data');
+    }
+
     public static function getModelLabel(): string
     {
-        return 'ممول';
+        return __('filament.resources.donor.label');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return 'الممولون';
+        return __('filament.resources.donor.plural_label');
     }
 
     public static function getNavigationLabel(): string
     {
-        return 'الممولون';
+        return __('filament.resources.donor.navigation_label');
     }
 
     public static function form(Schema $schema): Schema
@@ -53,14 +56,14 @@ class DonorResource extends Resource
         return $schema
             ->components([
                 TextInput::make('name')
-                    ->label('الاسم (بالعربية)')
+                    ->label(__('Name (Arabic)'))
                     ->required()
                     ->maxLength(100),
                 TextInput::make('name_en')
-                    ->label('الاسم (بالإنجليزية)')
+                    ->label(__('Name (English)'))
                     ->maxLength(100),
                 Toggle::make('is_active')
-                    ->label('فعّال')
+                    ->label(__('Active'))
                     ->default(true),
             ]);
     }
@@ -70,22 +73,22 @@ class DonorResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')
-                    ->label('الاسم (بالعربية)')
+                    ->label(__('Name (Arabic)'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('name_en')
-                    ->label('الاسم (بالإنجليزية)')
+                    ->label(__('Name (English)'))
                     ->searchable()
                     ->placeholder('—'),
                 IconColumn::make('is_active')
-                    ->label('فعّال')
+                    ->label(__('Active'))
                     ->boolean()
                     ->trueColor('primary')
                     ->falseColor('gray'),
             ])
             ->filters([
                 TernaryFilter::make('is_active')
-                    ->label('فعّال'),
+                    ->label(__('Active')),
             ])
             ->recordActions([
                 EditAction::make(),

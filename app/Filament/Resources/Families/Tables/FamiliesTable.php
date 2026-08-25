@@ -23,59 +23,59 @@ class FamiliesTable
                 ->withCount('memberships'))
             ->columns([
                 TextColumn::make('code')
-                    ->label('رمز العائلة')
+                    ->label(__('Family code'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('parish.name')
-                    ->label('الطائفة')
+                    ->label(__('Parish'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('family_number')
-                    ->label('رقم دفتر العائلة')
+                    ->label(__('Family book number'))
                     ->searchable()
                     ->toggleable(),
                 TextColumn::make('mobile')
-                    ->label('موبايل')
+                    ->label(__('Mobile'))
                     ->searchable()
                     ->toggleable(),
                 TextColumn::make('memberships_count')
-                    ->label('عدد الأفراد')
+                    ->label(__('Members'))
                     ->badge()
                     ->color('gray')
                     ->sortable(),
                 TextColumn::make('street.name')
-                    ->label('المنطقة')
+                    ->label(__('Region'))
                     ->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('is_approved')
-                    ->label('مدققة')
+                    ->label(__('Verified'))
                     ->boolean()
                     ->trueColor('primary')
                     ->falseColor('gray')
                     ->sortable(),
                 IconColumn::make('is_in_evaluation')
-                    ->label('قيد التقييم')
+                    ->label(__('In evaluation'))
                     ->boolean()
                     ->trueColor('primary')
                     ->falseColor('gray')
                     ->toggleable(),
                 TextColumn::make('created_at')
-                    ->label('أُنشئت في')
+                    ->label(__('Created at'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('parish_id')
-                    ->label('الطائفة')
+                    ->label(__('Parish'))
                     ->relationship('parish', 'name')
                     ->searchable()
                     ->preload(),
                 TernaryFilter::make('is_approved')
-                    ->label('مدققة بالكامل'),
+                    ->label(__('Fully verified')),
                 TernaryFilter::make('is_in_evaluation')
-                    ->label('قيد التقييم'),
+                    ->label(__('In evaluation')),
                 TernaryFilter::make('living_with_family')
-                    ->label('تسكن مع عائلة أخرى'),
+                    ->label(__('Lives with another family')),
             ])
             ->recordActions([
                 ViewAction::make(),

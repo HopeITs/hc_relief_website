@@ -19,7 +19,7 @@ class EditProfile extends BaseEditProfile
         return $schema
             ->components([
                 FileUpload::make('avatar_url')
-                    ->label('الصورة')
+                    ->label(__('Photo'))
                     ->avatar()
                     ->image()
                     ->imageEditor()

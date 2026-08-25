@@ -24,25 +24,28 @@ class FamilyResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::HomeModern;
 
-    protected static string|UnitEnum|null $navigationGroup = 'إدارة العائلات';
-
     protected static ?string $recordTitleAttribute = 'code';
 
     protected static ?int $navigationSort = 1;
 
+    public static function getNavigationGroup(): string|UnitEnum|null
+    {
+        return __('filament.navigation.families_management');
+    }
+
     public static function getModelLabel(): string
     {
-        return 'عائلة';
+        return __('filament.resources.family.label');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return 'العائلات';
+        return __('filament.resources.family.plural_label');
     }
 
     public static function getNavigationLabel(): string
     {
-        return 'العائلات';
+        return __('filament.resources.family.navigation_label');
     }
 
     public static function form(Schema $schema): Schema

@@ -20,24 +20,27 @@ class UserResource extends Resource
     protected static ?string $model = User::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::UserGroup;
-    
-    protected static string | UnitEnum | null $navigationGroup = 'إدارة المستخدمين';
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    public static function getNavigationGroup(): string|UnitEnum|null
+    {
+        return __('filament.navigation.users_management');
+    }
+
     public static function getModelLabel(): string
     {
-        return 'مستخدم';
+        return __('filament.resources.user.label');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return 'المستخدمون';
+        return __('filament.resources.user.plural_label');
     }
 
     public static function getNavigationLabel(): string
     {
-        return 'المستخدمون';
+        return __('filament.resources.user.navigation_label');
     }
 
     public static function form(Schema $schema): Schema
