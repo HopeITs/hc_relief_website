@@ -1,7 +1,7 @@
 <style>
     @font-face {
         font-family: 'Somar Sans';
-        src: url('/fonts/somar-sans/SomarSans-Regular.otf') format('woff2');
+        src: url('/fonts/somar-sans/SomarSans-Regular.woff2') format('woff2');
         font-weight: 400;
         font-style: normal;
         font-display: swap;
@@ -9,7 +9,7 @@
 
     @font-face {
         font-family: 'Somar Sans';
-        src: url('/fonts/somar-sans/SomarSans-Medium.otf') format('woff2');
+        src: url('/fonts/somar-sans/SomarSans-Medium.woff2') format('woff2');
         font-weight: 500;
         font-style: normal;
         font-display: swap;
@@ -17,7 +17,7 @@
 
     @font-face {
         font-family: 'Somar Sans';
-        src: url('/fonts/somar-sans/SomarSans-SemiBold.otf') format('woff2');
+        src: url('/fonts/somar-sans/SomarSans-SemiBold.woff2') format('woff2');
         font-weight: 600;
         font-style: normal;
         font-display: swap;
@@ -25,7 +25,7 @@
 
     @font-face {
         font-family: 'Somar Sans';
-        src: url('/fonts/somar-sans/SomarSans-Bold.otf') format('woff2');
+        src: url('/fonts/somar-sans/SomarSans-Bold.woff2') format('woff2');
         font-weight: 700;
         font-style: normal;
         font-display: swap;
