@@ -156,11 +156,11 @@ class FamilyForm
                         TextInput::make('landline')
                             ->label(__('Landline'))
                             ->tel()
-                            ->maxLength(20),
+                            ->maxLength(10),
                         TextInput::make('mobile')
                             ->label(__('Mobile'))
                             ->tel()
-                            ->maxLength(21),
+                            ->maxLength(10),
                         Select::make('street_id')
                             ->label(__('Region'))
                             ->relationship('street', 'name')
@@ -169,7 +169,7 @@ class FamilyForm
 
                         TextInput::make('address')
                             ->label(__('Address'))
-                            ->maxLength(122),
+                            ->maxLength(250),
                         TextInput::make('building_number')
                             ->label(__('Building number'))
                             ->numeric()->columnSpan(1),
