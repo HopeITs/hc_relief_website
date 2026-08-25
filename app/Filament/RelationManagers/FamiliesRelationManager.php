@@ -12,10 +12,6 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
-/**
- * Lists the families linked to the owner record (a Parish or a Street).
- * Reused by both resources: both models expose a `families` hasMany relation.
- */
 class FamiliesRelationManager extends RelationManager
 {
     protected static string $relationship = 'families';

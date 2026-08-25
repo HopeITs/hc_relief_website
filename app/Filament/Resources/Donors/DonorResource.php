@@ -5,19 +5,13 @@ namespace App\Filament\Resources\Donors;
 use App\Filament\Resources\Donors\Pages\CreateDonor;
 use App\Filament\Resources\Donors\Pages\EditDonor;
 use App\Filament\Resources\Donors\Pages\ListDonors;
+use App\Filament\Resources\Donors\Schemas\DonorForm;
+use App\Filament\Resources\Donors\Tables\DonorsTable;
 use App\Models\Donor;
 use BackedEnum;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use UnitEnum;
 
@@ -53,52 +47,12 @@ class DonorResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
-        return $schema
-            ->components([
-                TextInput::make('name')
-                    ->label(__('Name (Arabic)'))
-                    ->required()
-                    ->maxLength(100),
-                TextInput::make('name_en')
-                    ->label(__('Name (English)'))
-                    ->maxLength(100),
-                Toggle::make('is_active')
-                    ->label(__('Active'))
-                    ->default(true),
-            ]);
+        return DonorForm::configure($schema);
     }
 
     public static function table(Table $table): Table
     {
-        return $table
-            ->columns([
-                TextColumn::make('name')
-                    ->label(__('Name (Arabic)'))
-                    ->searchable()
-                    ->sortable(),
-                TextColumn::make('name_en')
-                    ->label(__('Name (English)'))
-                    ->searchable()
-                    ->placeholder('—'),
-                IconColumn::make('is_active')
-                    ->label(__('Active'))
-                    ->boolean()
-                    ->trueColor('primary')
-                    ->falseColor('gray'),
-            ])
-            ->filters([
-                TernaryFilter::make('is_active')
-                    ->label(__('Active')),
-            ])
-            ->recordActions([
-                EditAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
-            ])
-            ->defaultSort('name');
+        return DonorsTable::configure($table);
     }
 
     public static function getPages(): array

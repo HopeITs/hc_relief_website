@@ -7,20 +7,14 @@ use App\Filament\Resources\Streets\Pages\CreateStreet;
 use App\Filament\Resources\Streets\Pages\EditStreet;
 use App\Filament\Resources\Streets\Pages\ListStreets;
 use App\Filament\Resources\Streets\Pages\ViewStreet;
+use App\Filament\Resources\Streets\Schemas\StreetForm;
+use App\Filament\Resources\Streets\Tables\StreetsTable;
 use App\Models\Street;
 use BackedEnum;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
-use Filament\Actions\ViewAction;
-use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 class StreetResource extends Resource
@@ -55,48 +49,12 @@ class StreetResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
-        return $schema
-            ->components([
-                TextInput::make('name')
-                    ->label(__('Name (Arabic)'))
-                    ->required()
-                    ->maxLength(255),
-                TextInput::make('name_en')
-                    ->label(__('Name (English)'))
-                    ->maxLength(255),
-            ]);
+        return StreetForm::configure($schema);
     }
 
     public static function table(Table $table): Table
     {
-        return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->withCount('families'))
-            ->columns([
-                TextColumn::make('name')
-                    ->label(__('Name (Arabic)'))
-                    ->searchable()
-                    ->sortable(),
-                TextColumn::make('name_en')
-                    ->label(__('Name (English)'))
-                    ->searchable()
-                    ->placeholder('—'),
-                TextColumn::make('families_count')
-                    ->label(__('Number of families'))
-                    ->badge()
-                    ->color('gray')
-                    ->sortable(),
-            ])
-            ->recordUrl(fn (Model $record): string => StreetResource::getUrl('view', ['record' => $record]))
-            ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
-            ])
-            ->defaultSort('name');
+        return StreetsTable::configure($table);
     }
 
     public static function getRelations(): array
