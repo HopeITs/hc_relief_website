@@ -11,14 +11,28 @@ class PartnerDonorSeeder extends Seeder
     {
         $now = now();
 
-        DB::table('donors')->insertOrIgnore([
-            'id' => 1,
-            'name' => 'F2F',
-            'name_en' => 'F2F',
-            'is_active' => true,
-            'created_at' => $now,
-            'updated_at' => $now,
-        ]);
+        DB::table('donors')->upsert(
+            [
+                [
+                    'id' => 1,
+                    'name' => 'F2F',
+                    'name_en' => 'F2F',
+                    'is_active' => true,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ],
+                [
+                    'id' => 2,
+                    'name' => 'Donor #2',
+                    'name_en' => null,
+                    'is_active' => true,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ],
+            ],
+            uniqueBy: ['id'],
+            update: ['name', 'name_en', 'is_active', 'updated_at'],
+        );
 
         DB::table('partner_groups')->upsert(
             [
@@ -57,6 +71,9 @@ class PartnerDonorSeeder extends Seeder
             12 => ['شريك #12', null],
         ];
 
+        $partners[13] = ['Partner #13', null];
+        $partners[14] = ['Partner #14', null];
+
         $rows = [];
 
         foreach ($partners as $id => [$name, $nameEn]) {
@@ -71,6 +88,10 @@ class PartnerDonorSeeder extends Seeder
             ];
         }
 
-        DB::table('partners')->insertOrIgnore($rows);
+        DB::table('partners')->upsert(
+            $rows,
+            uniqueBy: ['id'],
+            update: ['name', 'name_en', 'partner_group_id', 'is_active', 'updated_at'],
+        );
     }
 }
