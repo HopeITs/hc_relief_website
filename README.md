@@ -21,13 +21,22 @@ Create the environment file:
 On Windows PowerShell:
 
 ```powershell
-Copy-Item .env.example .env
+cp .env.example .env
 php artisan key:generate
 ```
 
 Create the MySQL database:
 
 Update `.env` with your database settings:
+
+```
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=f2f_web
+DB_USERNAME=root
+DB_PASSWORD=
+```
 
 Run migrations and seed the required reference data:
 
@@ -39,8 +48,8 @@ Generate permissions, create an admin user, and assign super admin:
 
 ```bash
 php artisan shield:generate --all --panel=admin
-php artisan make:filament-user --panel=admin
-php artisan shield:super-admin --user=1 --panel=admin
+php artisan make:filament-user
+php artisan shield:super-admin
 ```
 
 If your admin user is not ID `1`, replace `1` with the correct user ID.
@@ -54,7 +63,7 @@ npm run build
 Start the app:
 
 ```bash
-composer run dev
+php artisan serve
 ```
 
 Open the admin panel:
