@@ -60,7 +60,7 @@ class FamilyForm
                         // تاريخ التدقيق + دُقّقت بواسطة — auto-filled, disabled, on one line.
                         Grid::make(2)
                             ->columnSpanFull()
-                            ->visible(fn (callable $get): bool => (bool) $get('is_approved'))
+                            ->visible(fn(callable $get): bool => (bool) $get('is_approved'))
                             ->schema([
                                 DatePicker::make('approval_date')
                                     ->label('تاريخ تدقيق البيانات')
@@ -77,7 +77,7 @@ class FamilyForm
                         // تاريخ التقييم + التقييم بواسطة — auto-filled, disabled, on one line.
                         Grid::make(2)
                             ->columnSpanFull()
-                            ->visible(fn (callable $get): bool => (bool) $get('is_in_evaluation'))
+                            ->visible(fn(callable $get): bool => (bool) $get('is_in_evaluation'))
                             ->schema([
                                 DatePicker::make('evaluation_date')
                                     ->label('تاريخ التقييم')
@@ -99,24 +99,24 @@ class FamilyForm
                     ->columnSpanFull()
                     ->schema([
                         Repeater::make('partnerAssignments')
-                            ->relationship(modifyQueryUsing: fn (Builder $query): Builder => $query->with('partnerDonor'))
+                            ->relationship(modifyQueryUsing: fn(Builder $query): Builder => $query->with('partnerDonor'))
                             ->hiddenLabel()
                             ->addActionLabel('إضافة شريك')
                             ->columns(3)
                             // The grid stores الممول + الشريك separately, but the table keeps
                             // a single partner_donor pairing — map between the two on fill/save.
-                            ->mutateRelationshipDataBeforeFillUsing(fn (array $data): array => self::fromAssignmentData($data))
-                            ->mutateRelationshipDataBeforeCreateUsing(fn (array $data): array => self::toAssignmentData($data))
-                            ->mutateRelationshipDataBeforeSaveUsing(fn (array $data): array => self::toAssignmentData($data))
+                            ->mutateRelationshipDataBeforeFillUsing(fn(array $data): array => self::fromAssignmentData($data))
+                            ->mutateRelationshipDataBeforeCreateUsing(fn(array $data): array => self::toAssignmentData($data))
+                            ->mutateRelationshipDataBeforeSaveUsing(fn(array $data): array => self::toAssignmentData($data))
                             ->schema([
                                 Select::make('donor_id')
                                     ->label('الممول')
-                                    ->options(fn (): array => Donor::query()->orderBy('name')->pluck('name', 'id')->all())
+                                    ->options(fn(): array => Donor::query()->orderBy('name')->pluck('name', 'id')->all())
                                     ->searchable()
                                     ->required()
                                     ->live()
                                     // Changing the funder resets the partner (its options depend on it).
-                                    ->afterStateUpdated(fn (callable $set): mixed => $set('partner_id', null)),
+                                    ->afterStateUpdated(fn(callable $set): mixed => $set('partner_id', null)),
                                 Select::make('partner_id')
                                     ->label('الشريك')
                                     // Only partners linked to the chosen funder (via partner_donors).
@@ -128,14 +128,14 @@ class FamilyForm
                                         }
 
                                         return Partner::query()
-                                            ->whereHas('donors', fn (Builder $query): Builder => $query->whereKey($donorId))
+                                            ->whereHas('donors', fn(Builder $query): Builder => $query->whereKey($donorId))
                                             ->orderBy('name')
                                             ->pluck('name', 'id')
                                             ->all();
                                     })
                                     ->searchable()
                                     ->required()
-                                    ->disabled(fn (callable $get): bool => blank($get('donor_id')))
+                                    ->disabled(fn(callable $get): bool => blank($get('donor_id')))
                                     ->placeholder('اختر الممول أولاً'),
                                 Select::make('is_active')
                                     ->label('الحالة')
@@ -159,7 +159,7 @@ class FamilyForm
                             ->maxLength(51),
                         Placeholder::make('members_count')
                             ->label('عدد أفراد العائلة')
-                            ->content(fn (?Family $record): string => (string) ($record?->members_count ?? 0)),
+                            ->content(fn(?Family $record): string => (string) ($record?->members_count ?? 0)),
                         Select::make('parish_id')
                             ->label('الطائفة')
                             ->relationship('parish', 'name')
@@ -179,24 +179,21 @@ class FamilyForm
                             ->relationship('street', 'name')
                             ->searchable()
                             ->preload(),
-                        Textarea::make('address')
+
+                        TextInput::make('address')
                             ->label('العنوان')
-                            ->rows(2)
-                            ->maxLength(122)
-                            ->columnSpan(2),
-                        Grid::make(1)
-                            ->schema([
-                                TextInput::make('building_number')
-                                    ->label('رقم البناء')
-                                    ->numeric(),
-                                TextInput::make('floor')
-                                    ->label('الطابق')
-                                    ->numeric(),
-                            ]),
+                            ->maxLength(122),
+                        TextInput::make('building_number')
+                            ->label('رقم البناء')
+                            ->numeric()->columnSpan(1),
+                        TextInput::make('floor')
+                            ->label('الطابق')
+                            ->numeric()->columnSpan(1),
                     ]),
 
                 // ---------- تسكن مع عائلة أخرى ----------
                 Section::make('تسكن مع عائلة أخرى')
+                    ->description('إذا كانت العائلة الأخرى مسجّلة في البرنامج فأضِفها من قائمة العائلات (اضغط على إضافة عائلة). وإن لم تكن مسجّلة فاكتب تفاصيلها في حقل الملاحظة.')
                     ->collapsible()
                     ->columnSpanFull()
                     ->columns(1)
@@ -210,10 +207,12 @@ class FamilyForm
                         // Grid of registered families living together (each with notes + recipient).
                         Repeater::make('livingRelations')
                             ->relationship()
-                            ->hiddenLabel()
+                            ->label('قائمة العائلات')
                             ->addActionLabel('إضافة عائلة')
+                            ->defaultItems(0)
                             ->columns(3)
-                            ->visible(fn (callable $get): bool => (bool) $get('living_with_family'))
+                            ->visible(fn(callable $get): bool => (bool) $get('living_with_family'))
+                            ->defaultItems(0)
                             ->extraItemActions([
                                 Action::make('goToFamily')
                                     ->icon(Heroicon::Eye)
@@ -244,18 +243,21 @@ class FamilyForm
                                     ->live(),
                                 Placeholder::make('receiver')
                                     ->label('المستلم')
-                                    ->content(fn (callable $get): string => Family::with('memberships.person')
-                                        ->find($get('related_family_id'))?->receiver_name ?? '—'),
-                                TextInput::make('note')
+                                    // Auto-updates when a family code is picked (select is ->live()).
+                                    ->content(fn(callable $get): string => filled($get('related_family_id'))
+                                        ? (Family::with('memberships.person')
+                                            ->find($get('related_family_id'))?->receiver_name ?? '—')
+                                        : '—'),
+                                TextInput::make('living_with_notes')
                                     ->label('ملاحظات')
                                     ->maxLength(255),
                             ]),
-                        // Unregistered family — record as a free-text note.
+                        // Single note field — used whether the other family is registered or not.
                         Textarea::make('living_with_notes')
-                            ->label('عائلة غير مسجّلة (ملاحظة)')
-                            ->helperText('إن كانت العائلة غير مسجّلة في البرنامج، اكتب تفاصيلها هنا.')
+                            ->label('ملاحظة')
+                            ->helperText('إن لم تكن  العائلة مسجّلة في البرنامج فاكتب تفاصيلها هنا')
                             ->rows(2)
-                            ->visible(fn (callable $get): bool => (bool) $get('living_with_family')),
+                            ->visible(fn(callable $get): bool => (bool) $get('living_with_family')),
                     ]),
 
                 // ---------- ملاحظات عامة ----------
