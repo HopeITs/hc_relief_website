@@ -25,7 +25,7 @@
     </section>
     <main class="hc-auth-form">
         <div class="hc-auth-panel">
-            <x-hc.logo :width="160" style="align-self:flex-start;margin-block-end:8px;height:48px"/>
+            <x-hc.logo :width="240" style="align-self:flex-start;margin-block-end:8px"/>
             <div class="hc-auth-head">
                 <h2>{{ $title }}</h2>
                 <a class="hc-btn hc-btn-ghost hc-btn-sm" href="{{ $switchUrl ?? url(preg_replace('#^/(ar|en)#', '/'.($locale === 'ar' ? 'en' : 'ar'), request()->getPathInfo())) }}" lang="{{ $locale === 'ar' ? 'en' : 'ar' }}"><x-hc.icon name="globe" :size="16"/>{{ $locale === 'ar' ? 'English' : 'العربية' }}</a>

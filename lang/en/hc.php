@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'brand' => 'Family To Family', 'brand_short' => 'F2F', 'organization' => 'Hope Center', 'skip' => 'Skip to content', 'menu' => 'Menu', 'close_menu' => 'Close menu',
+    'brand' => 'Hope Relief', 'brand_short' => 'Hope Relief', 'organization' => 'Hope Center', 'skip' => 'Skip to content', 'menu' => 'Menu', 'close_menu' => 'Close menu',
     'collapse_menu' => 'Collapse menu', 'expand_menu' => 'Expand menu',
     'navigation' => 'Main navigation', 'bottom_navigation' => 'Quick navigation', 'bottom_more' => 'More',
     'theme' => 'Theme', 'theme_light' => 'Light', 'theme_dark' => 'Dark', 'theme_auto' => 'Device setting',

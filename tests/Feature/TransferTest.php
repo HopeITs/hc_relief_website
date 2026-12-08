@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Account;
+use App\Services\AccountAccess;
 use App\Services\Transfer\Preflight;
 use App\Services\Transfer\Reconciler;
 use App\Services\Transfer\SamplePlan;
@@ -42,6 +44,8 @@ class TransferTest extends TestCase
         $this->assertSame('20.50', DB::table('payout_list_items')->sum('amount'));
         $this->assertSame('2026-12-02', DB::table('family_enrollments')->value('activated_on'));
         $this->assertTrue(Hash::check('synthetic-only-password', DB::table('accounts')->value('password')));
+        $imported = Account::where('username', 'synthetic-admin')->firstOrFail();
+        $this->assertTrue(app(AccountAccess::class)->check($imported, $center, 'accounts.manage'));
         $reconciler = app(Reconciler::class);
         $this->assertSame([], $reconciler->sourceChecks($sample, $center)['differences']);
         $fingerprints = $reconciler->fingerprint();

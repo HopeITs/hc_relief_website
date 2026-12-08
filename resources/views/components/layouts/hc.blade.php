@@ -33,7 +33,7 @@
     <button class="hc-icon-btn hc-menu-toggle" type="button" @click="nav = !nav" :aria-expanded="nav" aria-controls="hc-sidebar" aria-label="{{ __('hc.menu') }}"><x-hc.icon name="menu"/></button>
     <button class="hc-icon-btn hc-rail-toggle" type="button" @click="toggleRail()" :aria-pressed="rail" :aria-label="rail ? @js(__('hc.expand_menu')) : @js(__('hc.collapse_menu'))" :title="rail ? @js(__('hc.expand_menu')) : @js(__('hc.collapse_menu'))"><x-hc.icon name="menu"/></button>
     <a class="hc-brand" href="{{ route('home', ['locale' => $locale]) }}" aria-label="{{ __('hc.brand') }} · {{ __('hc.organization') }}">
-        <x-hc.logo :width="110"/>
+        <x-hc.logo :width="160"/>
     </a>
     <div class="hc-header-actions">
         <div style="position:relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">

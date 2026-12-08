@@ -272,7 +272,16 @@ h3 { font-size: 1rem; font-weight: 700; }
 /* Official logos (Micro Projects and Hope Center SVGs from hcsyria.org). Both are #BE1F24 artwork:
    kept as is on light surfaces, turned white on the red panel and in dark mode. */
 .hc-brand { gap: 12px; }
-.hc-logo-micro, .hc-logo-f2f { height: 34px; width: auto; display: block; }
+.hc-logo-micro { height: 34px; width: auto; display: block; }
+.hc-logo-relief { display: block; flex: none; max-width: 100%; }
+.hc-logo-relief img { display: block; width: 100%; height: auto; }
+.hc-logo-relief .hc-logo-dark { display: none; }
+:root[data-theme="dark"] .hc-logo-relief .hc-logo-light { display: none; }
+:root[data-theme="dark"] .hc-logo-relief .hc-logo-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .hc-logo-relief .hc-logo-light { display: none; }
+    :root:not([data-theme="light"]) .hc-logo-relief .hc-logo-dark { display: block; }
+}
 .hc-auth-logo { position: relative; width: 172px; height: auto; background: none; border-radius: 0; padding: 0; filter: brightness(0) invert(1); }
 .hc-auth-micro { width: 170px; height: auto; align-self: flex-start; margin-block-end: 8px; }
 :root[data-theme="dark"] .hc-logo-micro, :root[data-theme="dark"] .hc-auth-micro { filter: brightness(0) invert(.92); }

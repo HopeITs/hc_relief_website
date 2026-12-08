@@ -2,6 +2,7 @@
 
 namespace App\Services\Transfer;
 
+use App\Services\AccessRoles;
 use App\Support\UnifiedSchema;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -235,6 +236,9 @@ final class UnifiedImporter
             [$role, $problem] = Transforms::apply('role', $roles[$r['role_id']] ?? '');
             if ($role !== null && ! $invalidName) {
                 $this->insert('account_center_roles', ['account_id' => $id, 'role' => $role, 'granted_at' => $this->now]);
+                foreach (AccessRoles::capabilities($role) as $capability) {
+                    $this->insert('account_center_capabilities', ['account_id' => $id, 'capability' => $capability, 'granted_at' => $this->now]);
+                }
             } else {
                 DB::table('accounts')->where('id', $id)->update(['is_active' => false]);
                 $this->issue('user', $r['id'], 'role_id', $r['role_id'], $problem ?? 'role_missing', 'Account disabled; no role granted');

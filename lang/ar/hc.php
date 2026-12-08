@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'brand' => 'عائلة لعائلة', 'brand_short' => 'F2F', 'organization' => 'مركز الرجاء', 'skip' => 'انتقل إلى المحتوى', 'menu' => 'القائمة', 'close_menu' => 'إغلاق القائمة',
+    'brand' => 'Hope Relief', 'brand_short' => 'Hope Relief', 'organization' => 'مركز الرجاء', 'skip' => 'انتقل إلى المحتوى', 'menu' => 'القائمة', 'close_menu' => 'إغلاق القائمة',
     'collapse_menu' => 'طيّ القائمة', 'expand_menu' => 'توسيع القائمة',
     'navigation' => 'التنقل الرئيسي', 'bottom_navigation' => 'التنقل السريع', 'bottom_more' => 'المزيد',
     'theme' => 'المظهر', 'theme_light' => 'فاتح', 'theme_dark' => 'داكن', 'theme_auto' => 'حسب الجهاز',

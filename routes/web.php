@@ -1,10 +1,15 @@
 <?php
 
+use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\TableExportController;
 use App\Http\Middleware\RequireCurrentAccount;
 use App\Http\Middleware\RestrictToPermittedCenters;
 use App\Http\Middleware\SetLocale;
+use App\Livewire\Accounts\Centers;
+use App\Livewire\Accounts\Index as AccountsIndex;
+use App\Livewire\Lookups\Index;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -22,5 +27,11 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
     Route::middleware(['auth', RequireCurrentAccount::class, RestrictToPermittedCenters::class])->group(function () {
         Route::post('/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::get('/', HomeController::class)->name('home');
+        Route::get('/admin/accounts', AccountsIndex::class)->name('admin.accounts.index');
+        Route::get('/admin/centers', Centers::class)->name('admin.centers.index');
+        Route::get('/lookups', Index::class)->name('lookups.index');
+        Route::get('/attachments/{attachment}', [AttachmentController::class, 'show'])->whereNumber('attachment')->name('attachments.show');
+        Route::get('/exports/{list}', TableExportController::class)->where('list', '[a-z][a-z0-9_]{0,40}')->middleware('throttle:30,1')->name('exports.table');
+        Route::get('/logos/{owner}/{id}', [AttachmentController::class, 'logo'])->whereIn('owner', ['partner', 'program'])->whereNumber('id')->name('attachments.logo');
     });
 });

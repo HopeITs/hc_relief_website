@@ -57,3 +57,9 @@ html[data-density="compact"] .hc-table .hc-col-filters td { padding-block: 2px 6
     html[data-density="compact"] .hc-table th { padding-block: 10px; }
     html[data-density="compact"] .hc-table:not(.stack) td { padding-block: 12px; }
 }
+
+/* ---- T06 lists (x-table.tools, x-table.grid; App\Livewire\Concerns\WithTable). */
+.hc-table-bar .hc-table-picker { position: relative; }
+.hc-table-bar .hc-export { flex-wrap: wrap; }
+.hc-table-alert { padding: 10px 20px 0; }
+@media (max-width: 720px) { .hc-table-bar .hc-ts-search { flex-basis: 100%; max-width: none; } }
