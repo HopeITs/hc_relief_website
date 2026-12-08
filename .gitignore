@@ -21,3 +21,9 @@
 .phpunit.result.cache
 /.idea/
 /.vscode/
+/.phpunit.cache
+/public/storage
+/storage/pail
+*.log
+Thumbs.db
+/database/*.sqlite

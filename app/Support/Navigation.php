@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Account;
+use App\Services\AccountAccess;
+use Illuminate\Support\Facades\Route;
+
+/**
+ * The sidebar, grouped like the desktop menu. An item shows when the account holds its capability in at least one
+ * center. Items whose page is not built yet carry the phase (M4) and show as "soon". Pattern from Micro Projects.
+ */
+final class Navigation
+{
+    public const GROUPS = [
+        'main' => [
+            ['key' => 'home', 'icon' => 'home', 'route' => 'home', 'capability' => null],
+            ['key' => 'search', 'icon' => 'search', 'route' => 'search.index', 'capability' => 'reports.view', 'task' => 'M4.10'],
+        ],
+        'families' => [
+            ['key' => 'families', 'icon' => 'home-heart', 'route' => 'families.index', 'capability' => 'families.view', 'task' => 'M4.3'],
+            ['key' => 'active_families', 'icon' => 'check', 'route' => 'families.active', 'capability' => 'families.view', 'task' => 'M4.13'],
+            ['key' => 'people', 'icon' => 'user', 'route' => 'people.index', 'capability' => 'people.view', 'task' => 'M4.4'],
+            ['key' => 'visits', 'icon' => 'calendar', 'route' => 'visits.index', 'capability' => 'visits.view', 'task' => 'M4.6'],
+        ],
+        'distributions' => [
+            ['key' => 'partners', 'icon' => 'layers', 'route' => 'partners.index', 'capability' => 'partners.view', 'task' => 'M4.5'],
+            ['key' => 'distributions', 'icon' => 'wallet', 'route' => 'distributions.index', 'capability' => 'distributions.view', 'task' => 'M4.8'],
+            ['key' => 'balances', 'icon' => 'coins', 'route' => 'balances.index', 'capability' => 'balances.view', 'task' => 'M4.8'],
+        ],
+        'follow' => [
+            ['key' => 'complaints', 'icon' => 'clipboard', 'route' => 'complaints.index', 'capability' => 'complaints.view', 'task' => 'M4.13'],
+            ['key' => 'criteria', 'icon' => 'shield', 'route' => 'criteria.index', 'capability' => 'criteria.manage', 'task' => 'M4.13'],
+            ['key' => 'reports', 'icon' => 'chart', 'route' => 'reports.index', 'capability' => 'reports.view', 'task' => 'M4.9'],
+        ],
+        'admin' => [
+            ['key' => 'accounts', 'icon' => 'shield', 'route' => 'admin.accounts.index', 'capability' => 'accounts.manage', 'task' => 'M4.1'],
+            ['key' => 'lookups', 'icon' => 'layers', 'route' => 'lookups.index', 'capability' => 'lookups.manage', 'task' => 'M4.2'],
+            ['key' => 'audit', 'icon' => 'clock', 'route' => 'admin.audit', 'capability' => 'audit.view', 'task' => 'M4.11'],
+        ],
+    ];
+
+    /** @return array<string, list<array{key:string, icon:string, url:?string, current:bool, task:?string}>> */
+    public static function for(Account $account): array
+    {
+        $access = app(AccountAccess::class);
+        $out = [];
+        foreach (self::GROUPS as $group => $items) {
+            foreach ($items as $item) {
+                if ($item['capability'] !== null && $access->centers($account, $item['capability'])->isEmpty()) {
+                    continue;
+                }
+                $exists = Route::has($item['route']);
+                $out[$group][] = [
+                    'key' => $item['key'], 'icon' => $item['icon'], 'task' => $exists ? null : ($item['task'] ?? null),
+                    'url' => $exists ? route($item['route'], ['locale' => app()->getLocale()]) : null,
+                    'current' => $exists && request()->routeIs($item['route'].'*'),
+                ];
+            }
+        }
+
+        return $out;
+    }
+
+    /** The phone's bottom bar: the first linked items; the "more" button opens the sidebar. */
+    public static function bottomBar(array $nav): array
+    {
+        return collect($nav)->flatten(1)->filter(fn (array $item) => $item['url'] !== null)->take(4)->values()->all();
+    }
+}

@@ -1,0 +1,109 @@
+/* X7 T4 (docs/planning/x7-guided-work): the compact style guide. Imported last by ../app.css, so it refines the tokens above it.
+ * Type scale of five steps, corners by layer, and the dark-mode contrast of the brand red:
+ * - red text and lines in dark mode use a lighter red (#ef5f64, 5.2:1 on the dark surface; #e0474c was 4.2:1);
+ * - every red fill that carries white text keeps the light-mode red (#be1f24, white text 6.3:1; #e0474c gave 4:1).
+ */
+:root {
+    --t-xs: .75rem; --t-sm: .875rem; --t-md: 1rem; --t-lg: 1.25rem; --t-xl: 1.75rem;
+    --r-field: 8px; --r-section: 12px; --r-layer: 14px;
+    --brand-fill: #be1f24; --brand-fill-hover: #9c171b;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --brand: #ef5f64; --brand-hover: #f47a7e; }
+}
+:root[data-theme="dark"] { --brand: #ef5f64; --brand-hover: #f47a7e; }
+
+.hc-btn-primary, .skip-link, .hc-auth-art, .hc-icon-btn .dot, .hc-view-chip.is-active, .hc-count-dot { background: var(--brand-fill); }
+.hc-view-chip.is-active { border-color: var(--brand-fill); }
+.hc-btn-primary:hover:not(:disabled) { background: var(--brand-fill-hover); }
+.hc-bottombar > .is-add .hc-bottombar-icon { background: var(--brand-fill); }
+
+/* ------------------------------------------------------------------ X7 T2: guided application form */
+.hc-guided { display: flex; flex-direction: column; gap: 16px; }
+.hc-guided-form { min-width: 0; }
+.hc-guided-rail { display: contents; }
+.hc-guided-head { margin: 0; font-size: var(--t-xs); font-weight: 700; color: var(--muted); }
+.hc-guided-steps { list-style: none; margin: 0; padding: 0; }
+.hc-guided-step { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 10px; border-radius: var(--r-field); color: var(--ink-2); text-decoration: none; font-size: var(--t-sm); }
+.hc-guided-step:hover { background: var(--surface-2); color: var(--ink); }
+.hc-guided-step[aria-current="step"] { background: var(--brand-soft); color: var(--ink); font-weight: 700; }
+.hc-guided-step .n { flex: none; inline-size: 24px; block-size: 24px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--line-strong); font-size: var(--t-xs); font-weight: 700; color: var(--muted); background: var(--surface); }
+.hc-guided-step .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hc-guided-step .c { flex: none; font-size: var(--t-xs); color: var(--muted); }
+.hc-guided-step.is-done .n { border-color: var(--ok); background: var(--ok); color: #fff; }
+.hc-guided-step.is-missing .n { border-color: var(--warn); color: var(--warn); }
+.hc-guided-step.has-error .n { border-color: var(--danger); background: var(--danger); color: #fff; }
+.hc-guided-review { order: 3; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-section); background: var(--surface); font-size: var(--t-sm); }
+.hc-guided-review p { margin: 0; }
+.hc-guided-review .is-ready { display: flex; align-items: center; gap: 8px; color: var(--ok); font-weight: 700; }
+.hc-guided-review ul { margin: 8px 0 0; padding-inline-start: 18px; display: grid; gap: 4px; }
+.hc-guided-review a { color: var(--brand); font-weight: 600; }
+.hc-guided-draft { display: flex; align-items: center; gap: 8px; margin-block-start: 10px !important; padding-block-start: 10px; border-block-start: 1px solid var(--line); color: var(--muted); font-size: var(--t-xs); }
+.hc-guided-draft .dot { inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--ok); }
+.hc-guided-draft .dot.is-pending { background: var(--warn); }
+.hc-guided-draft .dot.is-idle { background: var(--line-strong); }
+.hc-guided-form .hc-section { scroll-margin-block-start: calc(var(--header-h) + 72px); }
+.hc-dup-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 6px 0 0; padding: 6px 10px; border-radius: var(--r-field); background: var(--warn-soft); color: var(--ink); font-size: var(--t-sm); }
+.hc-dup-note svg { color: var(--warn); }
+
+/* Phone and tablet: the steps are one row that stays under the header; the review follows the form. */
+@media (max-width: 1099px) {
+    .hc-guided-head { display: none; }
+    .hc-guided-steps { position: sticky; inset-block-start: var(--header-h); z-index: 15; order: 1; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-inline: -4px; padding: 8px 4px; background: color-mix(in srgb, var(--canvas) 94%, transparent); backdrop-filter: blur(8px); }
+    .hc-guided-steps::-webkit-scrollbar { display: none; }
+    .hc-guided-step { flex: none; min-height: 36px; padding: 4px 12px 4px 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+    .hc-guided-step .t { max-inline-size: 16ch; }
+    .hc-guided-step .c { display: none; }
+    .hc-guided-form { order: 2; }
+}
+
+/* Desktop: the steps and the review stand beside the form and stay in view. */
+@media (min-width: 1100px) {
+    .hc-guided { display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: start; gap: 24px; }
+    .hc-guided-rail { display: flex; flex-direction: column; gap: 12px; position: sticky; inset-block-start: calc(var(--header-h) + 16px); max-block-size: calc(100vh - var(--header-h) - 32px); overflow-y: auto; }
+    .hc-guided-form .hc-section { scroll-margin-block-start: calc(var(--header-h) + 16px); }
+}
+
+@media print { .hc-guided-rail { display: none; } .hc-guided { display: block; } }
+.hc-guided-anchor { scroll-margin-block-start: calc(var(--header-h) + 72px); }
+
+/* X7 T1b: "what this stage needs" under the next-step box (same card look as .hc-pj-attention, calm accent). */
+.hc-pj-needs { display: grid; gap: 8px; padding: 12px 18px; background: var(--surface); border: 1px solid var(--line); border-inline-start: 4px solid var(--line); border-radius: var(--radius); }
+.hc-pj-needs h2 { font-size: .95rem; }
+.hc-pj-needs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+.hc-pj-needs li { display: flex; align-items: flex-start; gap: 10px; min-height: 30px; font-size: .92rem; }
+.hc-pj-needs li > span { min-width: 0; overflow-wrap: anywhere; }
+.hc-pj-needs-mark { flex: none; margin-block-start: .2em; color: var(--muted, currentColor); }
+.hc-pj-needs li.is-done .hc-pj-needs-mark { color: var(--ok); }
+.hc-pj-needs-fact { margin-inline-start: 8px; color: var(--muted, inherit); font-size: .85rem; }
+.hc-pj-needs li .hc-link { display: inline-block; margin-inline-start: 8px; }
+@media (pointer: coarse) { .hc-pj-needs li .hc-link { padding-block: 8px; margin-block: -6px; } }
+/* X7: drawer. The item's action is a button styled as a link; the drawer (x-hc.drawer) slides from the inline end, a bottom sheet on phones. */
+.hc-pj-needs h2:focus { outline: none; }
+.hc-pj-needs-act { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.hc-pj-needs-form { display: grid; gap: 16px; padding: 16px 18px; }
+.hc-pj-needs-form .hc-check { align-items: flex-start; min-height: 30px; }
+.hc-pj-needs-form input[type="file"] { padding-block: 7px; max-width: 100%; }
+.hc-pj-needs-subject { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.hc-drawer-sheet { width: min(460px, 100%); overscroll-behavior: contain; animation: hc-drawer-in .18s ease-out; }
+.hc-drawer-sheet .hc-drawer-body { min-height: 0; overscroll-behavior: contain; }
+.hc-drawer-sheet > footer { padding-block-end: calc(12px + env(safe-area-inset-bottom)); }
+@keyframes hc-drawer-in { from { transform: translateX(24px); opacity: .4; } }
+[dir="rtl"] .hc-drawer-sheet { animation-name: hc-drawer-in-rtl; }
+@keyframes hc-drawer-in-rtl { from { transform: translateX(-24px); opacity: .4; } }
+@media (max-width: 560px) {
+    .hc-drawer-sheet, [dir="rtl"] .hc-drawer-sheet { inset-block-start: auto; inset-inline: 0; width: 100%; max-height: 88dvh; border-start-start-radius: var(--radius); border-start-end-radius: var(--radius); animation-name: hc-sheet-in; }
+}
+@keyframes hc-sheet-in { from { transform: translateY(32px); opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .hc-drawer-sheet { animation: none !important; } }
+
+/* X7 T1c: mini path, six dots beside a state chip in lists (display only; the chip keeps the word). */
+.hc-mini-path { display: inline-flex; align-items: center; gap: 3px; margin-inline-start: 8px; vertical-align: middle; white-space: nowrap; }
+.hc-mini-path i { box-sizing: border-box; flex: none; inline-size: 8px; block-size: 8px; border-radius: 50%; border: 1.5px solid var(--line-strong); background: transparent; }
+.hc-mini-path i.is-done { background: var(--ink-2); border-color: var(--ink-2); }
+.hc-mini-path i.is-here { inline-size: 10px; block-size: 10px; background: var(--brand); border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-soft); }
+.hc-mini-path.is-paused i.is-here { background: var(--warn); border-color: var(--warn); box-shadow: 0 0 0 2px var(--warn-soft); }
+.hc-mini-path.is-stopped i.is-here { background: var(--danger); border-color: var(--danger); box-shadow: none; }
+.hc-mini-path.is-withdrawn i { border-color: var(--muted); }
+.hc-mini-path.is-withdrawn i.is-here { background: var(--muted); border-color: var(--muted); box-shadow: none; }
+@media (max-width: 480px) { .hc-mini-path { display: flex; margin-inline-start: 0; margin-block-start: 5px; } }
