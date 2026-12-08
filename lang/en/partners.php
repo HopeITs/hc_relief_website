@@ -1,0 +1,31 @@
+<?php
+
+return [
+    'title' => 'Partners',
+    'intro' => 'Churches and organisations that receive and distribute aid, their group, logo and the programs they work with.',
+    'add' => 'Add partner', 'edit' => 'Edit', 'view' => 'View', 'save' => 'Save', 'cancel' => 'Cancel', 'close' => 'Close', 'delete' => 'Delete partner',
+    'center' => 'Center', 'search' => 'Search', 'search_hint' => 'Arabic or English name', 'all' => 'All',
+    'program' => 'Program', 'programs' => 'Programs', 'status' => 'Status', 'actions' => 'Actions', 'active_families' => 'Funded families',
+    'statuses' => ['active' => 'Active', 'inactive' => 'Inactive', 'all' => 'All'],
+    'fields' => ['name_ar' => 'Arabic name', 'name_en' => 'English name', 'partner_group_id' => 'Group', 'is_active' => 'Active partner'],
+    'choose_group' => 'Choose a group', 'choose_program' => 'Choose a program', 'add_program' => 'Link a program', 'link' => 'Link',
+    'no_programs' => 'No programs linked',
+    'programs_hint' => 'Families are funded and distributions are planned through these links. A link in use can be deactivated, not removed.',
+    'link_usage' => '{0} No funded families · :distributions distributions|{1} One funded family · :distributions distributions|[2,*] :families funded families · :distributions distributions',
+    'activate' => 'Activate', 'deactivate' => 'Deactivate', 'unlink' => 'Remove',
+    'confirm_unlink' => 'Remove this program from the partner?',
+    'confirm_delete' => 'Delete this partner? Partners with programs or balance history cannot be deleted; deactivate them instead.',
+    'created' => 'Partner added. You can now add its logo and programs.', 'saved' => 'Partner saved.', 'deleted' => 'Partner deleted.',
+    'empty' => 'No partners match', 'empty_hint' => 'Change the search or filters, or add a partner.',
+    'errors' => [
+        'duplicate' => 'A partner with this Arabic name already exists in this center.',
+        'latin' => 'The English name must not contain Arabic letters.',
+        'group' => 'Choose the partner group.',
+        'program' => 'Choose an active program.',
+        'linked' => 'This program is already linked to the partner.',
+        'in_use' => 'This partner has programs or balance history. Remove unused programs first, or deactivate the partner instead.',
+        'deactivate_partner' => 'This partner funds :count families now. Move them to another partner before deactivating it.',
+        'deactivate_link' => ':count families are funded through this program now. Move them first.',
+        'link_in_use' => 'Families or distributions have used this link, so it is kept. Deactivate it instead.',
+    ],
+];
