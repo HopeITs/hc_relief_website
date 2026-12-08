@@ -1,0 +1,23 @@
+# Real beneficiary data never enters git
+*.sql
+!docs/planning/legacy/legacy-schema.sql
+!docs/planning/legacy/legacy-routines.sql
+*.zip
+*.xlsx
+*.pdf
+*.bak
+/updates.txt
+
+# Laravel (added when the app is scaffolded in M2)
+/vendor/
+/node_modules/
+/public/build/
+/public/hot
+/storage/*.key
+/storage/app/private/
+.env
+.env.*
+!.env.example
+.phpunit.result.cache
+/.idea/
+/.vscode/
