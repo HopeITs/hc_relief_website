@@ -11,7 +11,7 @@
  * Usage: php build-schema.php [version]   (exit code 1 when there are validation errors)
  */
 
-$version = $argv[1] ?? 'v1';
+$version = $argv[1] ?? 'v2';
 $dir = __DIR__;
 $def = require "$dir/unified-schema-$version.php";
 
@@ -225,7 +225,7 @@ foreach (array_keys($def['folded']) as $ft) {
 }
 foreach ($def['scoring_columns'] as $sc) {
     [$st, $c] = explode('.', $sc);
-    $cover($st, $c, 'scoring_rules');
+    $cover($st, $c, 'legacy_scoring_rules');
 }
 foreach (array_keys($def['not_imported']) as $nt) {
     if (! isset($sourceCols[$nt])) {
@@ -349,7 +349,7 @@ foreach ($def['folded'] + $def['not_imported'] + $def['not_imported_columns'] as
 $html .= '</table></div>';
 $questionsFile = "$dir/review-questions.html";
 if (is_file($questionsFile)) {
-    $html .= '<h2>أسئلة للمالك قبل الاعتماد</h2><div class="card">'.file_get_contents($questionsFile).'</div>';
+    $html .= '<h2>أسئلة المراجعة وإجابات المالك</h2><div class="card">'.file_get_contents($questionsFile).'</div>';
 }
 $html .= '</main></body></html>';
 file_put_contents("$dir/m1-schema-review.html", $html);
