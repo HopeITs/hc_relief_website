@@ -60,6 +60,7 @@ html[data-density="compact"] .hc-table .hc-col-filters td { padding-block: 2px 6
 
 /* ---- T06 lists (x-table.tools, x-table.grid; App\Livewire\Concerns\WithTable). */
 .hc-table-bar .hc-table-picker { position: relative; }
+.hc-table-bar .hc-column-menu { inset-inline-start: auto; inset-inline-end: 0; min-width: min(300px, calc(100vw - 32px)); }
 .hc-table-bar .hc-export { flex-wrap: wrap; }
 .hc-table-alert { padding: 10px 20px 0; }
 @media (max-width: 720px) { .hc-table-bar .hc-ts-search { flex-basis: 100%; max-width: none; } }

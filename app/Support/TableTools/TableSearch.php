@@ -39,7 +39,7 @@ final class TableSearch
     /** The same rule for rows already in PHP: every word appears in the text. */
     public static function matches(string $text, string $term): bool
     {
-        $hay =mb_strtolower(ArabicSearch::fold(strtr(preg_replace('/[\x{064B}-\x{065F}\x{0670}]/u', '', $text) ?? '', self::DIGITS)));
+        $hay = mb_strtolower(ArabicSearch::fold(strtr(preg_replace('/[\x{064B}-\x{065F}\x{0670}]/u', '', $text) ?? '', self::DIGITS)));
         foreach (self::words($term) as $word) {
             if (! str_contains($hay, mb_strtolower($word))) {
                 return false;

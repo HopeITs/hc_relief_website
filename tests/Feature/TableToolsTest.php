@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\AccessRoles;
 use App\Support\TableTools\ExportSnapshot;
 use App\Support\TableTools\TableQuery;
 use App\Support\TableTools\TableRegistry;
@@ -224,7 +225,7 @@ class TableToolsTest extends TestCase
     public function test_export_centers_need_both_the_list_and_export_capability(): void
     {
         $account = $this->account('mixed', 'viewer', $this->center);
-        app(\App\Services\AccessRoles::class)->assign($account, $this->other, 'data_entry');
+        app(AccessRoles::class)->assign($account, $this->other, 'data_entry');
         $this->actingAs($account);
         $tables = app(TableQuery::class);
         $definition = new FamilyListFixture;
