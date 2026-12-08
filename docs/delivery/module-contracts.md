@@ -82,3 +82,11 @@
 - إضافة رابط تجعل «تعيش مع عائلة أخرى» صحيحة للطرفين. فك الرابط يعيد حسابها من الروابط المتبقية؛ لا تصبح خاطئة ما دام رابط آخر قائماً. يمكن ضبطها يدوياً على true دون تسمية عائلة، كما يسمح المخطط والتاريخ القديم؛ لا يمكن ضبطها false قبل فك الروابط القائمة.
 - كل كتابة وتدقيقها داخل معاملة واحدة. تغييرات العلم تقفل العائلة قبل صف العلم؛ السكن يقفل العائلتين بترتيب المعرّف ثم الرابط. فحوص وجود الروابط قراءات قفل حديثة لتجنب لقطة MySQL قديمة بعد انتظار عملية متزامنة. فشل التدقيق يتراجع عن الملف/العلم/الحدث/الرابط والحالتين معاً.
 - لا حذف نهائي للعائلات ولا تغيير للعضويات أو التمويل أو الاستبيانات ضمن T07؛ تملكها الوحدات المحددة في اللوحة. لا تغيير للنماذج والمخطط المولّدين.
+
+## T08 — شاشات العائلات
+
+- الملكية: `app/Livewire/Families/{Index,Editor,Profile}.php` و`app/Services/FamilyScreens/Workspace.php` و`app/Tables/FamiliesTable.php` و`resources/views/livewire/families` و`resources/js/family-map.js` و`lang/{ar,en}/family-ui.php` و`tests/Feature/FamilyScreensTest.php`. في الملفات المشتركة: أربعة مسارات `families.index/create/edit/show` في `routes/web.php`، وسطر `FamiliesTable` في `TableRegistry::LISTS`، ومدخل `family-map.js` في `vite.config.js`، و`leaflet` 1.9.4 في `package.json`.
+- المسارات: `/{locale}/families` و`/families/create` و`/families/{center}/{family}/edit` و`/families/{center}/{family}`. المركز والعائلة مقفلان في المكوّن (`#[Locked]`)، وكل قراءة وكتابة تمر عبر `FamilyAccess`/`FamilyProfile` من T07؛ عائلة من مركز آخر 404.
+- القائمة جدول T06 بالمفتاح `families`: بحث عربي مطوي، فلاتر في الرابط، وأعمدة الهاتف تحتاج `contacts.view` للعرض والبحث والتصدير.
+- المحرر تعديل جزئي: يرسل الحقول المتغيرة فقط، فيحفظ القيم القديمة والاختيارات المعطلة كما هي، ويُسقط حقلي الهاتف لمن لا يملك `contacts.view`. الإحداثيات تُدخل يدوياً أو بالنقر على خريطة Leaflet (عنصر `<family-map>`)، وتُتحقق في الخادم.
+- الملف: تبويبات `Workspace::TABS` كل منها بصلاحيته (`people.view` و`visits.view` و`distributions.view` و`complaints.view` وغيرها)؛ لا تُرسل أرقام وطنية. الأعلام والتاريخ والسكن المشترك عبر خدمات T07، وتبويب التمويل يضمّن `funding.panel` من T11.

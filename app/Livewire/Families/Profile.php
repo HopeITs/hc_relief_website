@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Livewire\Families;
+
+use App\Services\AccountAccess;
+use App\Services\Families\FamilyCohabitations;
+use App\Services\Families\FamilyFlags;
+use App\Services\Families\FamilyService;
+use App\Services\FamilyScreens\Workspace;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+class Profile extends Component
+{
+    use WithPagination;
+
+    #[Locked]
+    public int $centerId;
+
+    #[Locked]
+    public int $familyId;
+
+    public string $tab = 'overview';
+
+    public array $flagStates = [];
+
+    public array $flagNotes = [];
+
+    public string $relatedSearch = '';
+
+    public int $otherFamily = 0;
+
+    public string $cohabitationNote = '';
+
+    public function mount(int $center, int $family): void
+    {
+        $this->centerId = $center;
+        $this->familyId = $family;
+        $this->loadFlags();
+    }
+
+    private function profile(): array
+    {
+        return app(FamilyService::class)->profile(auth()->user(), $this->centerId, $this->familyId);
+    }
+
+    private function loadFlags(): void
+    {
+        $flags = collect($this->profile()['flags'])->keyBy('flag');
+        foreach (FamilyFlags::FLAGS as $flag) {
+            $this->flagStates[$flag] = (bool) ($flags[$flag]['is_on'] ?? false);
+            $this->flagNotes[$flag] = $flags[$flag]['note'] ?? '';
+        }
+    }
+
+    public function selectTab(string $tab): void
+    {
+        $this->profile();
+        abort_unless(in_array($tab, app(Workspace::class)->tabs(auth()->user(), $this->centerId), true), 403);
+        $this->tab = $tab;
+        $this->resetPage('tabPage');
+        $this->resetPage();
+    }
+
+    public function saveFlag(string $flag): void
+    {
+        $this->profile();
+        abort_unless(in_array($flag, FamilyFlags::FLAGS, true), 422);
+        try {
+            app(FamilyFlags::class)->set(auth()->user(), $this->centerId, $this->familyId, ['flag' => $flag, 'is_on' => $this->flagStates[$flag] ?? null, 'note' => $this->flagNotes[$flag] ?? null]);
+        } catch (ValidationException $e) {
+            throw ValidationException::withMessages(['flag_'.$flag => $e->validator->errors()->first()]);
+        }
+        $this->loadFlags();
+        session()->flash('family_saved', __('family-ui.flag_saved'));
+    }
+
+    public function linkFamily(): void
+    {
+        $this->profile();
+        $this->validate(['otherFamily' => ['required', 'integer', 'min:1']], ['otherFamily.min' => __('family-ui.choose_family')]);
+        app(FamilyCohabitations::class)->set(auth()->user(), $this->centerId, $this->familyId, $this->otherFamily, ['is_on' => true, 'note' => $this->cohabitationNote]);
+        $this->reset(['otherFamily', 'relatedSearch', 'cohabitationNote']);
+        session()->flash('family_saved', __('family-ui.link_saved'));
+    }
+
+    public function unlinkFamily(int $other): void
+    {
+        $this->profile();
+        app(FamilyCohabitations::class)->set(auth()->user(), $this->centerId, $this->familyId, $other, ['is_on' => false]);
+        session()->flash('family_saved', __('family-ui.link_removed'));
+    }
+
+    public function render()
+    {
+        $profile = $this->profile();
+        $workspace = app(Workspace::class);
+        $tabs = $workspace->tabs(auth()->user(), $this->centerId);
+        abort_unless(in_array($this->tab, $tabs, true), 403);
+        $canManage = app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'families.manage');
+        $rows = in_array($this->tab, ['overview', 'history', 'funding'], true) ? null : $workspace->rows(auth()->user(), $this->centerId, $this->familyId, $this->tab);
+        $history = $this->tab === 'history' ? app(FamilyFlags::class)->history(auth()->user(), $this->centerId, $this->familyId) : null;
+        $candidates = $canManage && $this->tab === 'overview' ? $workspace->candidates(auth()->user(), $this->centerId, $this->familyId, $this->relatedSearch) : [];
+        $name = app()->getLocale() === 'ar' ? 'name_ar' : 'name_en';
+        $labels = ['denomination_id' => DB::table('denominations')->where('id', $profile['family']['denomination_id'])->value($name),
+            'area_id' => DB::table('areas')->where('center_id', $this->centerId)->where('id', $profile['family']['area_id'])->value($name)];
+        $actors = $history ? DB::table('accounts')->whereIn('id', collect($history->items())->pluck('account_id')->filter())->pluck('name', 'id')->all() : [];
+
+        return view('livewire.families.profile', compact('profile', 'tabs', 'canManage', 'rows', 'history', 'candidates', 'labels', 'actors'))
+            ->layout('components.layouts.hc', ['title' => __('family-ui.file').' · '.$profile['family']['code']]);
+    }
+}

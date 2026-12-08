@@ -1,0 +1,10 @@
+<div class="family-screen">
+    @include('livewire.families.styles')
+    <header class="hc-page-head"><div><h1>{{ __('family-ui.title') }}</h1><p>{{ __('family-ui.intro') }}</p></div>@if($canCreate)<x-hc.button :href="route('families.create',['locale'=>app()->getLocale()])" icon="plus">{{ __('family-ui.create') }}</x-hc.button>@endif</header>
+    <x-table.tools :table="$table" :rows="$rows" :can-export="$canExport" :export-error="$exportError" :placeholder="__('family-ui.search')"/>
+    @php
+    $cell = fn ($column,$row) => $column->key === 'code' ? new \Illuminate\Support\HtmlString('<a class="row-link ltr" href="'.e(route('families.show',['locale'=>app()->getLocale(),'center'=>$row->center_id,'family'=>$row->id])).'">'.e($row->code).'</a>') : null;
+    $actions = fn ($row) => new \Illuminate\Support\HtmlString('<a class="hc-btn hc-btn-secondary hc-btn-sm" href="'.e(route('families.show',['locale'=>app()->getLocale(),'center'=>$row->center_id,'family'=>$row->id])).'">'.e(__('family-ui.open')).'</a>');
+    @endphp
+    <x-hc.card flush><x-table.grid :table="$table" :rows="$rows" :cell="$cell" :actions="$actions"/></x-hc.card>
+</div>

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\TableTools;
 
+use App\Tables\FamiliesTable;
+
 /**
  * The lists that can be exported, by key. A module adds its definition class to LISTS when its screen is merged (one line, reviewed with
  * its routes). register() exists for tests and is not used by the application.
@@ -11,7 +13,7 @@ namespace App\Support\TableTools;
 final class TableRegistry
 {
     /** @var list<class-string<TableDefinition>> */
-    public const LISTS = [];
+    public const LISTS = [FamiliesTable::class];
 
     /** @var array<string, class-string<TableDefinition>> */
     private static array $extra = [];

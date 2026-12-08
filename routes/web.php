@@ -28,6 +28,10 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
     Route::middleware(['auth', RequireCurrentAccount::class, RestrictToPermittedCenters::class])->group(function () {
         Route::post('/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::get('/', HomeController::class)->name('home');
+        Route::get('/families', \App\Livewire\Families\Index::class)->name('families.index');
+        Route::get('/families/create', \App\Livewire\Families\Editor::class)->name('families.create');
+        Route::get('/families/{center}/{family}/edit', \App\Livewire\Families\Editor::class)->whereNumber('center')->whereNumber('family')->name('families.edit');
+        Route::get('/families/{center}/{family}', \App\Livewire\Families\Profile::class)->whereNumber('center')->whereNumber('family')->name('families.show');
         Route::get('/admin/accounts', AccountsIndex::class)->name('admin.accounts.index');
         Route::get('/admin/centers', Centers::class)->name('admin.centers.index');
         Route::get('/lookups', Index::class)->name('lookups.index');

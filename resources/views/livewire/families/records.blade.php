@@ -1,0 +1,15 @@
+<x-hc.card :title="__('family-ui.'.$tab)" :subtitle="__('family-ui.section_hint')" flush>
+    <div class="hc-table-wrap"><table class="hc-table stack">
+    @php
+    $keys=match($tab){'people'=>['person','relation','state'],'visits'=>['type','date','state'],'payouts'=>['description','date','type','members','amount','state'],'complaints'=>['date','description','state','within_criteria'],default=>[]};
+    @endphp
+    <thead><tr>@foreach($keys as $key)<th>{{ __('family-ui.'.$key) }}</th>@endforeach</tr></thead><tbody>
+    @forelse($rows as $record)<tr wire:key="{{ $tab }}-{{ $record->id }}">
+        @if($tab==='people')<td data-label="{{ __('family-ui.person') }}">{{ trim($record->first_name.' '.$record->father_name.' '.$record->last_name) ?: '—' }}</td><td data-label="{{ __('family-ui.relation') }}">{{ $record->is_receiver?__('family-ui.receiver'):($record->relation?:'—') }}</td><td data-label="{{ __('family-ui.state') }}">{{ $record->left_on?__('family-ui.left'):'—' }}</td>
+        @elseif($tab==='visits')<td data-label="{{ __('family-ui.type') }}">{{ $record->type }} @if($record->name)<span class="family-small">· {{ $record->name }}</span>@endif</td><td data-label="{{ __('family-ui.date') }}">{{ $record->visited_on ?: ($record->scheduled_on ?: '—') }}</td><td data-label="{{ __('family-ui.state') }}">{{ __('family-ui.status_'.$record->state) }}</td>
+        @elseif($tab==='payouts')<td data-label="{{ __('family-ui.description') }}">{{ $record->name }}</td><td data-label="{{ __('family-ui.date') }}">{{ $record->distributed_on ?: '—' }}</td><td data-label="{{ __('family-ui.type') }}">{{ __('family-ui.'.$record->kind) }}</td><td data-label="{{ __('family-ui.members') }}">{{ $record->members_count }}</td><td data-label="{{ __('family-ui.amount') }}" class="ltr">{{ $record->kind==='cash' ? ($record->amount===null ? '—' : number_format((float) $record->amount, fmod((float) $record->amount, 1) ? 2 : 0)):'—' }}</td><td data-label="{{ __('family-ui.state') }}">{{ $record->is_received?__('family-ui.received'):__('family-ui.not_received') }}</td>
+        @elseif($tab==='complaints')<td data-label="{{ __('family-ui.date') }}">{{ $record->received_on ?: '—' }}</td><td data-label="{{ __('family-ui.description') }}">{{ $record->description ?: '—' }}</td><td data-label="{{ __('family-ui.state') }}">{{ __('family-ui.status_'.$record->status) }}</td><td data-label="{{ __('family-ui.within_criteria') }}">{{ __('family-ui.status_'.$record->within_criteria) }}</td>@endif
+    </tr>@empty<tr><td colspan="{{ count($keys) }}"><x-hc.empty :title="__('family-ui.empty')"/></td></tr>@endforelse
+    </tbody></table></div>
+    @if($rows->lastPage()>1)<div class="hc-pagination"><span>{{ __('hc.page',['page'=>$rows->currentPage(),'pages'=>$rows->lastPage()]) }}</span><div class="family-actions"><x-hc.button variant="secondary" size="sm" wire:click="previousPage('tabPage')" :disabled="$rows->onFirstPage()">{{ __('tables.previous') }}</x-hc.button><x-hc.button variant="secondary" size="sm" wire:click="nextPage('tabPage')" :disabled="!$rows->hasMorePages()">{{ __('tables.next') }}</x-hc.button></div></div>@endif
+</x-hc.card>
