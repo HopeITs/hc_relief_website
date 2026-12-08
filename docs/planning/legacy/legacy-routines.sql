@@ -1,7 +1,124 @@
+/*!50003 CREATE*/ /*!50017 */ /*!50003 TRIGGER `trg_UpdateFamilyStatus` AFTER INSERT ON `family_livingwith` FOR EACH ROW BEGIN
+    UPDATE family SET LivingWithFamily = 1 WHERE id = NEW.family_id1;
+    UPDATE family SET LivingWithFamily = 1 WHERE id = NEW.family_id2;
+END */;;
+
+/*!50003 CREATE*/ /*!50017 */ /*!50003 TRIGGER `trg_UpdateFamilyStatus_Del` AFTER DELETE ON `family_livingwith` FOR EACH ROW BEGIN
+    UPDATE family 
+    SET LivingWithFamily = EXISTS(SELECT 1 FROM family_livingwith 
+                                  WHERE family_id1 = OLD.family_id1 
+                                  OR family_id2 = OLD.family_id1)
+    WHERE id = OLD.family_id1;
+    
+    UPDATE family 
+    SET LivingWithFamily = EXISTS(SELECT 1 FROM family_livingwith 
+                                  WHERE family_id1 = OLD.family_id2 
+                                  OR family_id2 = OLD.family_id2)
+    WHERE id = OLD.family_id2;
+END */;;
+
+/*!50003 CREATE*/ /*!50017 */ /*!50003 TRIGGER `trg_person_family_before_family_change_deactivate_state` BEFORE UPDATE ON `person_family` FOR EACH ROW UPDATE person_state
+SET current_state=0
+WHERE person_id=OLD.person_id
+  AND family_id=OLD.family_id
+  AND current_state=1
+  AND NOT(OLD.family_id <=> NEW.family_id) */;;
+
+/*!50003 CREATE*/ /*!50017 */ /*!50003 TRIGGER `trg_person_family_before_delete_deactivate_state` BEFORE DELETE ON `person_family` FOR EACH ROW UPDATE person_state
+SET current_state=0
+WHERE person_id=OLD.person_id
+  AND family_id=OLD.family_id
+  AND current_state=1 */;;
+
+/*!50003 CREATE*/ /*!50017 */ /*!50003 TRIGGER `trg_person_family_after_delete_refresh_count` AFTER DELETE ON `person_family` FOR EACH ROW INSERT INTO familymembersnumber(
+    family_id,NumberOfBeneficiaries,NumberOfAllMembers,Note,date
+)
+SELECT OLD.family_id,
+       (SELECT COUNT(DISTINCT pf.person_id)
+        FROM person_family pf
+        JOIN person_state ps
+          ON ps.person_id=pf.person_id
+         AND ps.family_id=pf.family_id
+         AND ps.current_state=1
+        JOIN personstate pst
+          ON pst.id=ps.personstate_id
+         AND LOWER(pst.type)=LOWER('Active')
+        WHERE pf.family_id=OLD.family_id),
+       (SELECT COUNT(*) FROM person_family pf
+        WHERE pf.family_id=OLD.family_id),
+       CONCAT('Auto refresh after person ',OLD.person_id,
+              ' removed from family ',OLD.family_id),
+       CURDATE() */;;
+
+/*!50003 CREATE*/ /*!50017 */ /*!50003 TRIGGER `trg_UpdatePVD_HasMicroProject` AFTER INSERT ON `person_mp_aid` FOR EACH ROW BEGIN
+    UPDATE person_visitdetails pvd
+    JOIN family_visit fv ON pvd.family_visit_id = fv.id
+    SET pvd.hasmicroproject = 1
+    WHERE fv.id = NEW.visit_id 
+      AND pvd.person_id = NEW.person_id;
+END */;;
+
+/*!50003 CREATE*/ /*!50017 */ /*!50003 TRIGGER `trg_UpdatePVD_HasMicroProject_Del` AFTER DELETE ON `person_mp_aid` FOR EACH ROW BEGIN
+    UPDATE person_visitdetails pvd
+    JOIN family_visit fv ON pvd.family_visit_id = fv.id
+    SET pvd.hasmicroproject = EXISTS(
+        SELECT 1 FROM person_mp_aid WHERE visit_id = OLD.visit_id
+    )
+    WHERE fv.id = OLD.visit_id;
+END */;;
+
+/*!50003 CREATE*/ /*!50017 */ /*!50003 TRIGGER `trg_person_state_ai_familymembersnumber` AFTER INSERT ON `person_state` FOR EACH ROW BEGIN
+
+    IF COALESCE(@skip_familymembers_sync, 0) = 0 THEN
+        CALL `sp_sync_familymembersnumber`(NEW.`family_id`);
+    END IF;
+
+END */;;
+
+/*!50003 CREATE*/ /*!50017 */ /*!50003 TRIGGER `trg_person_state_au_familymembersnumber` AFTER UPDATE ON `person_state` FOR EACH ROW BEGIN
+
+    IF COALESCE(@skip_familymembers_sync, 0) = 0 THEN
+
+        IF
+            NOT (OLD.`family_id` <=> NEW.`family_id`)
+            OR NOT (OLD.`person_id` <=> NEW.`person_id`)
+            OR NOT (OLD.`personstate_id` <=> NEW.`personstate_id`)
+            OR NOT (OLD.`current_state` <=> NEW.`current_state`)
+        THEN
+
+            IF NOT (OLD.`family_id` <=> NEW.`family_id`) THEN
+
+                CALL `sp_sync_familymembersnumber`(OLD.`family_id`);
+                CALL `sp_sync_familymembersnumber`(NEW.`family_id`);
+
+            ELSE
+
+                CALL `sp_sync_familymembersnumber`(NEW.`family_id`);
+
+            END IF;
+
+        END IF;
+
+    END IF;
+
+END */;;
+
+/*!50003 CREATE*/ /*!50017 */ /*!50003 TRIGGER `trg_person_state_ad_familymembersnumber` AFTER DELETE ON `person_state` FOR EACH ROW BEGIN
+
+    IF COALESCE(@skip_familymembers_sync, 0) = 0 THEN
+        CALL `sp_sync_familymembersnumber`(OLD.`family_id`);
+    END IF;
+
+END */;;
+
 CREATE  PROCEDURE `Compare_Distributions`(IN `Distribution_ID` INT, IN `Donor_ID` INT, IN `Partner_ID` INT)
 BEGIN
 DROP TABLE IF EXISTS f3;
 
+CREATE TABLE f3 (
+    family_id VARCHAR(50),
+    family_id_1 VARCHAR(50)
+);
 IF Partner_ID != 0 THEN
 SET @insert_sql1 = CONCAT(
         'INSERT INTO f3 (family_id) ',
@@ -129,6 +246,7 @@ SELECT f3.family_id as 'Family_ID' FROM f3 WHERE f3.family_id is not null;
 SELECT f3.family_id_1 as 'Family_ID_1' FROM f3 WHERE f3.family_id_1 is not null;
 
 END ;;
+
 CREATE  PROCEDURE `duplicate_person`()
 BEGIN
 
@@ -149,6 +267,7 @@ on duplicate_person.first_name = person.first_name
 where duplicate_person.last_name = person.last_name
 ORDER BY concat(person.first_name,' ',person.father_name,' ' ,person.last_name);
 END ;;
+
 CREATE  PROCEDURE `Empty_Database`()
 BEGIN
  
@@ -185,6 +304,7 @@ DELETE FROM person;
 DELETE FROM family;
 
 END ;;
+
 CREATE  PROCEDURE `Families_Report`(IN `Distribution_ID` INT, IN `Donor_ID` INT, IN `Partner_ID` INT)
 BEGIN
 
@@ -216,6 +336,7 @@ EXECUTE stmt1;
 SELECT * from f1;
 SELECT * from f2;
 END ;;
+
 CREATE  PROCEDURE `family_m20`(IN `Family_ID` INT, IN `FamilyVisit_ID` INT, IN `VisitName` VARCHAR(255))
 BEGIN
 
@@ -269,6 +390,7 @@ execute stmt;
 SET @sql0 = NULL;
  
 END ;;
+
 CREATE  PROCEDURE `family_m21`(IN `Family_ID` INT, IN `FamilyVisit_ID` INT, IN `VisitName` VARCHAR(255))
 BEGIN
 
@@ -1007,6 +1129,7 @@ execute stmt;
 SET @sql1 = NULL;
  
 END ;;
+
 CREATE  PROCEDURE `family_m22`(IN `Family_ID` INT, IN `FamilyVisit_ID` INT, IN `VisitName` VARCHAR(255))
 BEGIN
 
@@ -1070,6 +1193,7 @@ execute stmt;
 SET @sql2 = NULL;
 
 END ;;
+
 CREATE  PROCEDURE `family_m23`(IN `Family_ID` INT, IN `FamilyVisit_ID` INT, IN `VisitName` VARCHAR(255))
 BEGIN
 
@@ -1098,6 +1222,7 @@ execute stmt;
 SET @sql3 = NULL;
 
 END ;;
+
 CREATE  PROCEDURE `family_marks`(IN `Family_ID` INT, IN `FamilyVisit_ID` INT, IN `VisitName` VARCHAR(255))
 BEGIN
 
@@ -2465,6 +2590,7 @@ SET @sqlmarks = NULL;
 
  
 END ;;
+
 CREATE  PROCEDURE `family_m_final`(IN `Family_ID` INT, IN `FamilyVisit_ID` INT, IN `VisitName` VARCHAR(255))
 BEGIN
 
@@ -2696,6 +2822,7 @@ SET @sqlmarks = NULL;
 
  
 END ;;
+
 CREATE  PROCEDURE `Financial_Report`(IN `Distribution_ID` INT(11), IN `PerGroup` INT)
 BEGIN
 
@@ -2724,6 +2851,313 @@ LEFT JOIN segmentsgroup ON segmentsgroup_details.segmentsgroup_id = segmentsgrou
 LEFT JOIN distribution ON distribution.segmentsgroup_id = segmentsgroup.id 
 WHERE distribution.id  = Distribution_ID;
 
+CREATE TABLE t1
+SELECT partner_donor.id
+, partner.id as 'Partner_ID'
+, partnergroups.id as 'Group_ID'
+, partnergroups.name as 'Partner_Group'
+, partner.name
+, segmentsgroup_details.NumberOfMembers
+,
+CASE WHEN segmentsgroup_details.NumberOfMembers < @Max_Members THEN 
+	(SELECT COUNT(signature_list.family_id) 
+	FROM signature_list 
+	LEFT JOIN partner_distribution ON signature_list.partner_distribution_id = partner_distribution.id
+	WHERE signature_list.NumberOfBeneficiaries = segmentsgroup_details.NumberOfMembers 
+	AND partner_distribution.partner_donor_id = partner_donor.id  
+	AND signature_list.RecievedMoney = '1' 
+	AND partner_distribution.distribution_id = Distribution_ID)
+
+WHEN segmentsgroup_details.NumberOfMembers >= @Max_Members THEN
+	(SELECT COUNT(signature_list.family_id) 
+	FROM signature_list 
+	LEFT JOIN partner_distribution ON signature_list.partner_distribution_id = partner_distribution.id
+	WHERE signature_list.NumberOfBeneficiaries >= segmentsgroup_details.NumberOfMembers 
+	AND partner_distribution.partner_donor_id = partner_donor.id  
+	AND signature_list.RecievedMoney = '1' 
+	AND partner_distribution.distribution_id = Distribution_ID) 
+	END AS 'NumOfFamilies',
+
+CASE WHEN segmentsgroup_details.NumberOfMembers < @Max_Members THEN 
+	(SELECT COUNT(signature_list.family_id) 
+	FROM signature_list 
+	LEFT JOIN partner_distribution ON signature_list.partner_distribution_id = partner_distribution.id 
+	LEFT JOIN partner_donor on partner_donor.id = partner_distribution.partner_donor_id 
+	LEFT JOIN partner on partner.id = partner_donor.partner_id 
+	LEFT JOIN partnergroups ON partnergroups.id = partner.partnergroup_id 
+	WHERE signature_list.NumberOfBeneficiaries = segmentsgroup_details.NumberOfMembers 
+	AND partnergroups.id = Group_ID 
+	AND signature_list.RecievedMoney = '1' 
+	AND partner_distribution.distribution_id = Distribution_ID)
+
+WHEN segmentsgroup_details.NumberOfMembers >= @Max_Members THEN
+ (SELECT COUNT(signature_list.family_id) 
+ FROM signature_list 
+ LEFT JOIN partner_distribution ON signature_list.partner_distribution_id = partner_distribution.id
+ LEFT JOIN partner_donor on partner_donor.id = partner_distribution.partner_donor_id 
+ LEFT JOIN partner on partner.id = partner_donor.partner_id 
+ LEFT JOIN partnergroups ON partnergroups.id = partner.partnergroup_id 
+ WHERE signature_list.NumberOfBeneficiaries >= segmentsgroup_details.NumberOfMembers 
+ AND partnergroups.id = Group_ID 
+ AND signature_list.RecievedMoney = '1' 
+ AND partner_distribution.distribution_id = Distribution_ID) 
+ END AS 'NumOfFamiliesPerGroup',
+
+segmentsgroup_details.amount,
+
+CASE WHEN segmentsgroup_details.NumberOfMembers < @Max_Members THEN
+ (SELECT COUNT(signature_list.family_id) 
+ FROM signature_list 
+ LEFT JOIN partner_distribution ON signature_list.partner_distribution_id = partner_distribution.id 
+ WHERE signature_list.NumberOfBeneficiaries = segmentsgroup_details.NumberOfMembers  
+ AND signature_list.RecievedMoney = '1' 
+ AND partner_distribution.distribution_id = Distribution_ID)
+
+WHEN segmentsgroup_details.NumberOfMembers >= @Max_Members THEN 
+(SELECT COUNT(signature_list.family_id) 
+FROM signature_list 
+LEFT JOIN partner_distribution ON signature_list.partner_distribution_id = partner_distribution.id 
+WHERE signature_list.NumberOfBeneficiaries >= segmentsgroup_details.NumberOfMembers  
+AND signature_list.RecievedMoney = '1' 
+AND partner_distribution.distribution_id = Distribution_ID) 
+END AS 'SumOfFamilies',
+
+CASE WHEN segmentsgroup_details.NumberOfMembers < @Max_Members THEN 
+(SELECT COUNT(signature_list.family_id) * segmentsgroup_details.amount 
+FROM signature_list 
+LEFT JOIN partner_distribution ON signature_list.partner_distribution_id = partner_distribution.id 
+WHERE signature_list.NumberOfBeneficiaries = segmentsgroup_details.NumberOfMembers 
+AND signature_list.RecievedMoney = '1' 
+AND partner_distribution.distribution_id = Distribution_ID)
+
+WHEN segmentsgroup_details.NumberOfMembers >= @Max_Members THEN 
+(SELECT COUNT(signature_list.family_id) * segmentsgroup_details.amount 
+FROM signature_list 
+LEFT JOIN partner_distribution ON signature_list.partner_distribution_id = partner_distribution.id 
+WHERE signature_list.NumberOfBeneficiaries >= segmentsgroup_details.NumberOfMembers  
+AND signature_list.RecievedMoney = '1' 
+AND partner_distribution.distribution_id = Distribution_ID) 
+END AS 'TotalAmount',
+
+CASE WHEN segmentsgroup_details.NumberOfMembers < @Max_Members THEN 
+	(SELECT (COUNT(signature_list.family_id) * segmentsgroup_details.amount) / distribution.rate 
+	FROM signature_list 
+	LEFT JOIN partner_distribution ON signature_list.partner_distribution_id = partner_distribution.id 
+	WHERE signature_list.NumberOfBeneficiaries = segmentsgroup_details.NumberOfMembers  
+	AND signature_list.RecievedMoney = '1' 
+	AND partner_distribution.distribution_id = Distribution_ID)
+
+WHEN segmentsgroup_details.NumberOfMembers >= @Max_Members THEN 
+	(SELECT (COUNT(signature_list.family_id) * segmentsgroup_details.amount) / distribution.rate 
+	FROM signature_list 
+	LEFT JOIN partner_distribution ON signature_list.partner_distribution_id = partner_distribution.id 
+	WHERE signature_list.NumberOfBeneficiaries >= segmentsgroup_details.NumberOfMembers  
+	AND signature_list.RecievedMoney = '1' 
+	AND partner_distribution.distribution_id = Distribution_ID) 
+	END AS 'TotalAmount_$',
+
+CASE WHEN segmentsgroup_details.NumberOfMembers < @Max_Members THEN 
+	(SELECT COUNT(signature_list.family_id) * segmentsgroup_details.amount 
+	 FROM signature_list 
+	 LEFT JOIN partner_distribution ON signature_list.partner_distribution_id = partner_distribution.id 
+ 
+	 LEFT JOIN partner_donor on partner_donor.id = partner_distribution.partner_donor_id 
+	 LEFT JOIN partner on partner.id = partner_donor.partner_id 
+	 LEFT JOIN partnergroups ON partnergroups.id = partner.partnergroup_id 
+	 
+	 WHERE signature_list.NumberOfBeneficiaries = segmentsgroup_details.NumberOfMembers 
+	 AND partner_distribution.partner_donor_id = partner_donor.id  
+	 AND signature_list.RecievedMoney = '1' 
+	 AND partner_distribution.distribution_id = Distribution_ID)
+
+WHEN segmentsgroup_details.NumberOfMembers >= @Max_Members THEN 
+	(SELECT COUNT(signature_list.family_id) * segmentsgroup_details.amount 
+	 FROM signature_list 
+	 LEFT JOIN partner_distribution ON signature_list.partner_distribution_id = partner_distribution.id 
+	 
+	 LEFT JOIN partner_donor on partner_donor.id = partner_distribution.partner_donor_id 
+	 LEFT JOIN partner on partner.id = partner_donor.partner_id 
+	 LEFT JOIN partnergroups ON partnergroups.id = partner.partnergroup_id 
+	 
+	 WHERE signature_list.NumberOfBeneficiaries >= segmentsgroup_details.NumberOfMembers 
+	 AND partner_distribution.partner_donor_id = partner_donor.id  
+	 AND signature_list.RecievedMoney = '1' 
+	 AND partner_distribution.distribution_id= Distribution_ID) 
+	 END AS 'PerMembersAmount',
+
+CASE WHEN segmentsgroup_details.NumberOfMembers < @Max_Members THEN 
+	(SELECT COUNT(signature_list.family_id) * segmentsgroup_details.amount 
+	 FROM signature_list 
+	 LEFT JOIN partner_distribution ON signature_list.partner_distribution_id = partner_distribution.id 
+	 
+	 LEFT JOIN partner_donor on partner_donor.id = partner_distribution.partner_donor_id 
+	 LEFT JOIN partner on partner.id = partner_donor.partner_id 
+	 LEFT JOIN partnergroups ON partnergroups.id = partner.partnergroup_id 
+	 
+	 WHERE signature_list.NumberOfBeneficiaries = segmentsgroup_details.NumberOfMembers 
+	 AND partnergroups.id = Group_ID 
+	 AND partner_distribution.partner_donor_id = partner_donor.id  
+	 AND signature_list.RecievedMoney = '1' 
+	 AND partner_distribution.distribution_id = Distribution_ID)
+
+WHEN segmentsgroup_details.NumberOfMembers >= @Max_Members THEN (
+	 SELECT COUNT(signature_list.family_id) * segmentsgroup_details.amount 
+	 FROM signature_list 
+	 LEFT JOIN partner_distribution ON signature_list.partner_distribution_id = partner_distribution.id 
+	 
+	 LEFT JOIN partner_donor on partner_donor.id = partner_distribution.partner_donor_id 
+	 LEFT JOIN partner on partner.id = partner_donor.partner_id 
+	 LEFT JOIN partnergroups ON partnergroups.id = partner.partnergroup_id 
+	 
+	 WHERE signature_list.NumberOfBeneficiaries >= segmentsgroup_details.NumberOfMembers 
+	 AND partner_distribution.partner_donor_id = partner_donor.id  
+	 AND partnergroups.id = Group_ID  AND signature_list.RecievedMoney = '1' 
+	 AND partner_distribution.distribution_id = Distribution_ID) END AS 'PerGroupMembersAmount'
+
+FROM partner_donor
+LEFT JOIN partner on partner.id = partner_donor.partner_id
+LEFT JOIN partnergroups ON partner.partnergroup_id = partnergroups.id 
+LEFT JOIN partner_distribution on partner_distribution.partner_donor_id = partner_donor.id
+LEFT JOIN distribution on partner_distribution.distribution_id = distribution.id 
+LEFT JOIN segmentsgroup on distribution.segmentsgroup_id = segmentsgroup.id 
+LEFT JOIN segmentsgroup_details ON segmentsgroup_details.segmentsgroup_id = segmentsgroup.id 
+LEFT JOIN signature_list ON signature_list.partner_distribution_id = partner_distribution.id
+
+WHERE distribution.id =  Distribution_ID  
+AND partner_distribution.recievedmoneyapproved = '1' 
+AND signature_list.RecievedMoney = '1' 
+GROUP BY partner_donor.id, segmentsgroup_details.id;
+
+if (PerGroup = 1) then
+
+SELECT GROUP_CONCAT(DISTINCT CONCAT('MAX(CASE WHEN t1.NumberOfMembers = ''',segmentsgroup_details.NumberOfMembers,''' THEN\r\n CONVERT(t1.NumOfFamiliesPerGroup, CHAR) END) AS ''', segmentsgroup_details.NumberOfMembers,'''')) INTO @sql1 FROM distribution LEFT JOIN segmentsgroup ON distribution.segmentsgroup_id = segmentsgroup.id LEFT JOIN segmentsgroup_details ON segmentsgroup_details.segmentsgroup_id = segmentsgroup.id WHERE distribution.id = Distribution_ID ORDER BY segmentsgroup_details.id;
+
+ELSEIF (PerGroup = 0) then
+
+SELECT GROUP_CONCAT(DISTINCT CONCAT('MAX(CASE WHEN t1.NumberOfMembers = ''',segmentsgroup_details.NumberOfMembers,''' THEN\r\n CONVERT(t1.NumOfFamilies, CHAR) END) AS ''', segmentsgroup_details.NumberOfMembers,'''')) INTO @sql1 FROM distribution LEFT JOIN segmentsgroup ON distribution.segmentsgroup_id = segmentsgroup.id LEFT JOIN segmentsgroup_details ON segmentsgroup_details.segmentsgroup_id = segmentsgroup.id WHERE distribution.id = Distribution_ID ORDER BY segmentsgroup_details.id;
+
+END IF;
+
+SELECT GROUP_CONCAT(DISTINCT CONCAT('MAX(CASE WHEN t1.NumberOfMembers = ''',segmentsgroup_details.NumberOfMembers,''' THEN\r\n t1.SumOfFamilies END) AS ''', segmentsgroup_details.NumberOfMembers,'''')) INTO @sql2 FROM distribution LEFT JOIN segmentsgroup ON distribution.segmentsgroup_id = segmentsgroup.id LEFT JOIN segmentsgroup_details ON segmentsgroup_details.segmentsgroup_id = segmentsgroup.id WHERE distribution.id = Distribution_ID ORDER BY segmentsgroup_details.id;
+
+SELECT GROUP_CONCAT(DISTINCT CONCAT('MAX(CASE WHEN t1.NumberOfMembers = ''',segmentsgroup_details.NumberOfMembers,''' THEN\r\n t1.amount END) AS ''', segmentsgroup_details.NumberOfMembers,'''')) INTO @sql3 FROM distribution LEFT JOIN segmentsgroup ON distribution.segmentsgroup_id = segmentsgroup.id LEFT JOIN segmentsgroup_details ON segmentsgroup_details.segmentsgroup_id = segmentsgroup.id WHERE distribution.id = Distribution_ID ORDER BY segmentsgroup_details.id;
+
+SELECT GROUP_CONCAT(DISTINCT CONCAT('MAX(CASE WHEN t1.NumberOfMembers = ''',segmentsgroup_details.NumberOfMembers,''' THEN\r\n t1.TotalAmount END) AS ''', segmentsgroup_details.NumberOfMembers,'''')) INTO @sql4 FROM distribution LEFT JOIN segmentsgroup ON distribution.segmentsgroup_id = segmentsgroup.id LEFT JOIN segmentsgroup_details ON segmentsgroup_details.segmentsgroup_id = segmentsgroup.id WHERE distribution.id = Distribution_ID ORDER BY segmentsgroup_details.id;
+
+SELECT GROUP_CONCAT(DISTINCT CONCAT('MAX(CASE WHEN t1.NumberOfMembers = ''',segmentsgroup_details.NumberOfMembers,''' THEN\r\n t1.TotalAmount_$ END) AS ''', segmentsgroup_details.NumberOfMembers,'''')) INTO @sql5 FROM distribution LEFT JOIN segmentsgroup ON distribution.segmentsgroup_id = segmentsgroup.id LEFT JOIN segmentsgroup_details ON segmentsgroup_details.segmentsgroup_id = segmentsgroup.id WHERE distribution.id = Distribution_ID ORDER BY segmentsgroup_details.id;
+
+if (PerGroup = 1) THEN
+
+SELECT GROUP_CONCAT(DISTINCT CONCAT('MAX(CASE WHEN t1.NumberOfMembers = ''',segmentsgroup_details.NumberOfMembers,''' THEN\r\n t1.PerGroupMembersAmount END) AS ''', segmentsgroup_details.NumberOfMembers,'''')) INTO @sql6 FROM distribution LEFT JOIN segmentsgroup ON distribution.segmentsgroup_id = segmentsgroup.id LEFT JOIN segmentsgroup_details ON segmentsgroup_details.segmentsgroup_id = segmentsgroup.id WHERE distribution.id = Distribution_ID ORDER BY segmentsgroup_details.id;
+
+ELSEIF (PerGroup = 0) THEN
+
+SELECT GROUP_CONCAT(DISTINCT CONCAT('MAX(CASE WHEN t1.NumberOfMembers = ''',segmentsgroup_details.NumberOfMembers,''' THEN\r\n t1.PerMembersAmount END) AS ''', segmentsgroup_details.NumberOfMembers,'''')) INTO @sql6 FROM distribution LEFT JOIN segmentsgroup ON distribution.segmentsgroup_id = segmentsgroup.id LEFT JOIN segmentsgroup_details ON segmentsgroup_details.segmentsgroup_id = segmentsgroup.id WHERE distribution.id = Distribution_ID ORDER BY segmentsgroup_details.id;
+
+END IF;
+
+if (PerGroup = 1) THEN
+
+SET @sql1 = CONCAT('CREATE TABLE t2 SELECT 
+    t1.Partner_Group AS ''Group Name''
+  , GROUP_CONCAT(DISTINCT(t1.name)) AS ''PARTNER'', ', @sql1, '
+  , CONVERT(SUM(t1.NumOfFamilies), CHAR) AS ''TOTAL'' 
+  from t1 
+  GROUP BY t1.Group_id 
+  ORDER BY t1.id; ');
+
+ELSEIF (PerGroup = 0) THEN
+
+SET @sql1 = CONCAT('CREATE TABLE t2 SELECT
+	t1.Partner_Group AS ''Group Name''
+	, t1.name AS ''PARTNER'', ', @sql1, '
+	, CONVERT(SUM(t1.NumOfFamilies), CHAR) AS ''TOTAL'' 
+	from t1 
+	GROUP BY t1.id 
+	ORDER BY t1.id; ');
+
+END IF;
+
+SET @sql2 = CONCAT('INSERT INTO t2 (`Group Name`,PARTNER,',@Insert_TO,',TOTAL) SELECT '''', ''مجموع عدد العائلات'', ',@sql2,', SUM(t1.NumOfFamilies) AS ''المجموع'' from t1;');
+
+SET @sql3 = CONCAT('INSERT INTO t2 (`Group Name`,PARTNER,',@Insert_TO,',TOTAL) SELECT '''', ''المبالغ حسب الشرائح'', ',@sql3,', '''' from t1;');
+
+SET @sql4 = CONCAT('INSERT INTO t2 (`Group Name`,PARTNER,',@Insert_TO,',TOTAL) SELECT '''', ''مجموع المبالغ'', ',@sql4,', (SELECT DISTINCT(SUM(t1.TotalAmount)) AS ''المجموع'' FROM t1 GROUP BY t1.id) from t1;');
+
+SET @sql5 = CONCAT('INSERT INTO t2 (`Group Name`,PARTNER,',@Insert_TO,',TOTAL) SELECT '''', ''مجموع المبالغ $'', ',@sql5,', (SELECT DISTINCT(SUM(t1.TotalAmount_$)) AS ''المجموع $'' FROM t1 GROUP BY t1.id) from t1;');
+
+if (PerGroup = 1) THEN
+
+SET @sql6 = CONCAT('SELECT t1.Partner_Group AS ''Group Name''
+ , GROUP_CONCAT(DISTINCT(t1.name)) AS ''PARTNER'',', @sql6 , ' 
+ , SUM(t1.PerMembersAmount) as ''المجموع''
+ , SUM(t1.PerMembersAmount) / (SELECT distribution.rate FROM distribution WHERE distribution.id = ',Distribution_ID,') as ''المجموع $''
+ , (SELECT SUM(partner_distribution.admincost) 
+ 
+ FROM partner_distribution 
+ left JOIN partner_donor on partner_donor.id = partner_distribution.partner_donor_id 
+ left join partner on partner.id = partner_donor.partner_id 
+ 
+ WHERE partner.partnergroup_id = t1.Group_ID 
+ and partner_distribution.distribution_id = ',Distribution_ID,') as ''ADMIN COST'' 
+ FROM t1 
+ GROUP BY t1.Group_ID;');
+
+ELSEIF (PerGroup = 0) THEN
+
+SET @sql6 = CONCAT('SELECT t1.Partner_Group AS ''Group Name'', t1.name AS ''PARTNER'',', @sql6 , ' , SUM(t1.PerMembersAmount) as ''المجموع'', SUM(t1.PerMembersAmount) / (SELECT distribution.rate FROM distribution WHERE distribution.id = ',Distribution_ID,') as ''المجموع $'', (SELECT partner_distribution.admincost FROM partner_distribution WHERE partner_distribution.partner_donor_id = t1.id and partner_distribution.distribution_id = ',Distribution_ID,') as ''ADMIN COST'' FROM t1 GROUP BY t1.id;');
+
+END IF;
+
+SET @sql7 = 'SELECT * FROM t2';
+
+
+PREPARE stmt FROM @sql1;
+EXECUTE stmt;
+
+PREPARE stmt FROM @sql2;
+EXECUTE stmt;
+
+PREPARE stmt FROM @sql3;
+EXECUTE stmt;
+
+PREPARE stmt FROM @sql4;
+EXECUTE stmt;
+
+PREPARE stmt FROM @sql5;
+EXECUTE stmt;
+
+PREPARE stmt FROM @sql6;
+EXECUTE stmt;
+
+PREPARE stmt FROM @sql7;
+EXECUTE stmt;
+
+SET @sql1 = NULL;
+SET @sql2 = NULL;
+SET @sql3 = NULL;
+SET @sql4 = NULL;
+SET @sql5 = NULL;
+SET @sql6 = NULL;
+SET @sql7 = NULL;
+SET @Max_Members = NULL;
+SET @Insert_TO = NULL;
+
+DROP TABLE IF EXISTS t1;
+DROP TABLE if EXISTS t2;
+
+END ;;
+
+CREATE  PROCEDURE `Member_AgeGender`(
+    IN `VisitName` VARCHAR(100),
+    IN `Donor_ID` INT(11),
+    IN `Partner_ID` INT(11),
+    IN `IsSolar` INT(11),
+    IN `SolarDonor_ID` INT(11),
+    IN `IsRenovation` INT(11),
+    IN `RenovationDonor_ID` INT(11),
+    IN `Distriburion_ID` INT(11)
+)
 BEGIN
 SET SESSION group_concat_max_len = 1000000;
 
@@ -3066,6 +3500,7 @@ SET @order1 = NULL;
 SET @partner_scope = NULL;
 
 END ;;
+
 CREATE  PROCEDURE `Partner_Distribution`(IN `Partner_ID` INT, IN `Donor_ID` INT, IN `Distribution_ID` INT, IN `Year` VARCHAR(255))
 BEGIN
 
@@ -3078,6 +3513,226 @@ SET @sql3 = NULL;
 SET @sql4 = NULL;
 
 
+CREATE TABLE IF NOT EXISTS t3
+SELECT t2.id, SUM(t2.PerMembersAmount) AS 'TotalDistributed', SUM(t2.TotalAmount) AS 'TotalAmount' FROM 
+(
+SELECT partner_distribution.id,
+                CASE WHEN segmentsgroup_details.NumberOfMembers < t4.Max_Members THEN
+                (SELECT COUNT(signature_list.family_id) * segmentsgroup_details.amount 
+                    FROM signature_list 
+                    LEFT JOIN partner_distribution ON signature_list.partner_distribution_id = partner_distribution.id
+                    LEFT JOIN partner_donor on partner_donor.id = partner_distribution.partner_donor_id
+                    WHERE signature_list.NumberOfBeneficiaries = segmentsgroup_details.NumberOfMembers 
+                    AND partner_donor.partner_id = partner.id
+                    AND partner_donor.donor_id = donor.id
+                    AND partner_distribution.distribution_id = distribution.id
+                 )
+                
+                WHEN segmentsgroup_details.NumberOfMembers >= t4.Max_Members THEN
+                (SELECT COUNT(signature_list.family_id) * segmentsgroup_details.amount 
+                    FROM signature_list 
+                    LEFT JOIN partner_distribution ON signature_list.partner_distribution_id = partner_distribution.id
+                    LEFT JOIN partner_donor on partner_donor.id = partner_distribution.partner_donor_id
+                    WHERE signature_list.NumberOfBeneficiaries >= segmentsgroup_details.NumberOfMembers 
+                    AND partner_donor.partner_id = partner.id
+                    AND partner_donor.donor_id = donor.id
+                    AND partner_distribution.distribution_id = distribution.id
+                )
+                END AS TotalAmount,
+                
+                CASE WHEN segmentsgroup_details.NumberOfMembers < t4.Max_Members THEN 
+                (SELECT COUNT(signature_list.family_id) * segmentsgroup_details.amount 
+                    FROM signature_list 
+                    LEFT JOIN partner_distribution ON signature_list.partner_distribution_id = partner_distribution.id
+                    LEFT JOIN partner_donor on partner_donor.id = partner_distribution.partner_donor_id
+                    WHERE signature_list.NumberOfBeneficiaries = segmentsgroup_details.NumberOfMembers 
+                    AND partner_donor.partner_id = partner.id 
+                    AND signature_list.RecievedMoney = '1' 
+                    AND partner_distribution.distribution_id = distribution.id
+                )
+                
+                WHEN segmentsgroup_details.NumberOfMembers >= t4.Max_Members THEN
+                (SELECT COUNT(signature_list.family_id) * segmentsgroup_details.amount 
+                    FROM signature_list 
+                    LEFT JOIN partner_distribution ON signature_list.partner_distribution_id = partner_distribution.id
+                    LEFT JOIN partner_donor on partner_donor.id = partner_distribution.partner_donor_id
+                    WHERE signature_list.NumberOfBeneficiaries >= segmentsgroup_details.NumberOfMembers 
+                    AND partner_donor.partner_id = partner.id 
+                    AND signature_list.RecievedMoney = '1' 
+                    AND partner_distribution.distribution_id = distribution.id
+                )
+                END AS PerMembersAmount
+                
+                FROM partner 
+				LEFT JOIN partner_donor on partner_donor.partner_id = partner.id
+				LEFT JOIN donor on donor.id = partner_donor.donor_id
+				LEFT JOIN partner_distribution on partner_distribution.partner_donor_id = partner_donor.id
+                LEFT JOIN distribution on partner_distribution.distribution_id = distribution.id
+                LEFT JOIN segmentsgroup on distribution.segmentsgroup_id = segmentsgroup.id
+                LEFT JOIN segmentsgroup_details ON segmentsgroup_details.segmentsgroup_id = segmentsgroup.id
+                LEFT JOIN signature_list ON signature_list.partner_distribution_id = partner_distribution.id
+                LEFT JOIN (SELECT distribution.id, MAX(segmentsgroup_details.NumberOfMembers) as 'Max_Members' FROM segmentsgroup_details
+                           LEFT JOIN segmentsgroup ON segmentsgroup_details.segmentsgroup_id = segmentsgroup.id
+                           LEFT JOIN distribution ON distribution.segmentsgroup_id = segmentsgroup.id GROUP BY distribution.id) as t4 on t4.id =  distribution.id WHERE distribution.id = distribution.id 
+                GROUP BY partner.id, distribution.id, segmentsgroup_details.id ORDER BY distribution.date) as t2 GROUP BY t2.id;
+                 
+
+CREATE TABLE IF NOT EXISTS t5 (id INT AUTO_INCREMENT PRIMARY KEY)
+
+SELECT partner_distribution.id as 'partner_distribution_id', distribution.id as 'distribution_id', partner.id as 'partner_id', partner.name as 'الشريك', partner_distribution.listapproved as 'listapproved', t1.max_date, partner_distribution.recievedmoneyapproved,         
+(select donor.id FROM donor where donor.id = partner_donor.donor_id) as 'donor_id',
+ partner_distribution.partner_donor_id as 'partner_donor_id',
+distribution.name as 'اسم التوزيعة',
+
+(select donor.name FROM donor where donor.id = partner_donor.donor_id) as 'اسم الممول',
+
+MONTHNAME(distribution.date) AS 'Month', YEAR(distribution.date) AS 'Year',
+
+(SELECT GROUP_CONCAT(Concat('( ', partner_distribution_date.date, ': ', partner_distribution_date.time, ' )'))
+
+FROM partner_distribution_date 
+
+WHERE partner_distribution.id = partner_distribution_date.partner_distribution_id GROUP BY partner_distribution_date.partner_distribution_id) as 'تاريخ التوزيعة',
+
+(SELECT COUNT(id) FROM signature_list WHERE partner_distribution_id = partner_distribution.id) AS 'العائلات',
+
+(SELECT COUNT(signature_list.id) FROM signature_list WHERE partner_distribution.recievedmoneyapproved = 1 AND partner_distribution_id = partner_distribution.id and RecievedMoney = '1') AS 'العائلات المستلمة',
+
+(SELECT COUNT(signature_list.id) FROM signature_list WHERE partner_distribution.recievedmoneyapproved = 1 AND partner_distribution_id = partner_distribution.id and RecievedMoney = '0') AS 'العائلات غير المستلمة',
+
+CASE WHEN partner_distribution.listapproved <> 1 THEN 0 ELSE
+ SUM(t3.TotalAmount) END as 'المبلغ الواجب توزيعه للعائلات',
+ 
+partner_distribution.admincost as 'المبالغ الإدارية',
+
+0 as 'ToBeDelevered', 
+
+partner_distribution.delivered as 'المبلغ المسلم للكنيسة',
+
+
+CASE WHEN 
+partner_distribution.recievedmoneyapproved <> 1           
+THEN 0 ELSE
+SUM(t3.TotalDistributed) END as 'المبلغ الموزع للعائلات', 
+
+partner_distribution.delivered - (partner_distribution.admincost + CASE WHEN partner_distribution.recievedmoneyapproved <> 1 THEN 0 ELSE
+SUM(t3.TotalDistributed) END) as 'المبلغ المتبقي من كل توزيعة',
+
+0 as 'المبلغ المتبقي'
+
+
+FROM partner_distribution
+
+LEFT JOIN distribution on partner_distribution.distribution_id = distribution.id
+LEFT JOIN partner_donor on partner_donor.id = partner_distribution.partner_donor_id
+LEFT JOIN partner on partner.id = partner_donor.partner_id 
+LEFT JOIN donor on donor.id = partner_donor.donor_id 
+
+LEFT JOIN (SELECT partner_distribution.id as partner_distribution_id, MAX(partner_distribution_date.date) as max_date
+           FROM partner_distribution LEFT JOIN partner_distribution_date ON partner_distribution.id = partner_distribution_date.partner_distribution_id
+           GROUP BY  partner_distribution.id)
+           as t1 ON partner_distribution.id = t1.partner_distribution_id
+
+LEFT JOIN t3 ON t3.id = partner_distribution.id GROUP BY partner_distribution.id
+ORDER BY partner.id, distribution.Date;
+
+SET @sql = 'UPDATE t5 SET t5.`المبلغ المتبقي` = t5.`المبلغ المتبقي من كل توزيعة` + CASE WHEN (SELECT SUM(s.`المبلغ المتبقي من كل توزيعة`) FROM (SELECT * FROM t5) AS s WHERE t5.partner_id = s.partner_id AND s.id < t5.id) is null THEN 0 ELSE (SELECT SUM(s.`المبلغ المتبقي من كل توزيعة`) FROM (SELECT * FROM t5) AS s WHERE t5.partner_id = s.partner_id AND s.id < t5.id) END WHERE t5.`المبلغ المسلم للكنيسة` <> 0 and t5.`recievedmoneyapproved` <> 0 AND t5.`العائلات المستلمة` <> 0';
+
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+
+SET @sql = null;
+
+SET @sql = 'UPDATE t5 SET t5.`ToBeDelevered` = t5.`المبلغ الواجب توزيعه للعائلات` + t5.`المبالغ الإدارية` WHERE t5.listapproved = 1;';
+
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+
+SET @sql = null;
+
+
+SET @sql = 'UPDATE t5 t INNER JOIN t5 s ON t.id = s.id +1 SET t.`ToBeDelevered` = t.`ToBeDelevered` - CASE WHEN s.`المبلغ المتبقي` IS null THEN 0 ELSE s.`المبلغ المتبقي` END WHERE t.partner_id = s.partner_id and t.listapproved = 1 and t.`المبلغ المسلم للكنيسة` <> 0;';
+
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+
+SET @sql = null;
+
+IF (Partner_ID = -1 AND Distribution_ID = -1 AND Donor_ID = 0) THEN BEGIN
+    SET @sql1 = "SELECT t5.distribution_id as 'Distribution ID', t5.`اسم التوزيعة` AS 'التوزيعة',t5.`partner_donor_id`,t5.`اسم الممول` AS 'الممول', CONCAT(t5.`Month`, '/', t5.`Year`) as 'شهر التوزيعة', COUNT(t5.partner_id) AS 'عدد الكنائس المشاركة', SUM(t5.`العائلات`) AS 'مجموع العائلات', SUM(t5.`العائلات المستلمة`) AS 'العائلات المستلمة', SUM(t5.`العائلات غير المستلمة`) AS 'العائلات غير المستلمة', SUM(t5.`المبالغ الإدارية`) AS 'المبالغ الإدارية', SUM(t5.`المبلغ الواجب توزيعه للعائلات`) AS 'المبلغ الواجب توزيعه للعائلات', SUM(t5.`ToBeDelevered`) as 'المبلغ الواجب تسليمه للكنيسة',SUM(t5.`المبلغ المسلم للكنيسة`) AS 'مجموع المبالغ المسلمة للكنيسة', SUM(t5.`المبلغ الموزع للعائلات`) AS 'مجموع المبلغ الموزع للعائلات' , SUM(t5.`المبلغ المتبقي`) AS 'المبلغ المتبقي' FROM t5 GROUP BY t5.distribution_id";
+    PREPARE stmt FROM @sql1;
+    EXECUTE stmt;
+    END;
+ELSE BEGIN
+
+    SET @sql1 = CONCAT('select t5.`partner_distribution_id`, t5.`listapproved`, t5.`distribution_id`, t5.`partner_id`,t5.`donor_id`,t5.`partner_donor_id`, t5.`الشريك`, t5.`اسم التوزيعة`, t5.`اسم الممول` , CONCAT(t5.`Month`, ''/'', t5.`Year`) as ''شهر التوزيعة'', t5.`تاريخ التوزيعة`, t5.`المبالغ الإدارية`, t5.`العائلات`, t5.`العائلات المستلمة`,  t5.`العائلات غير المستلمة`, t5.`المبلغ الواجب توزيعه للعائلات`,t5.`ToBeDelevered` as ''المبلغ الواجب تسليمه للكنيسة'', t5.`المبلغ المسلم للكنيسة`,CASE WHEN (t5.listapproved = 0 or t5.`المبلغ المسلم للكنيسة` = 0) then 0 else t5.`المبلغ المسلم للكنيسة` - t5.`ToBeDelevered` END AS ''الفرق'', t5.`المبلغ الموزع للعائلات`, t5.`المبلغ المتبقي` FROM t5 WHERE t5.Year =', Year);
+
+    if (Partner_ID <> -1 AND Partner_ID IS NOT null) THEN
+    SET @sql1 = CONCAT(@sql1, ' AND t5.`partner_id` = ', Partner_ID);
+    END IF;
+
+    if (Distribution_ID <> -1 AND Distribution_ID IS NOT null) THEN
+    SET @sql1 = CONCAT(@sql1, ' AND t5.`distribution_id` = ', Distribution_ID);
+    END IF;
+
+if (Donor_ID <> 0 AND Donor_ID IS NOT null) THEN
+    SET @sql1 = CONCAT(@sql1, ' AND t5.`donor_id` = ', Donor_ID);
+    END IF;
+
+    SET @sql2 = CONCAT(@sql1, ' AND (t5.max_date >= DATE(NOW()) OR t5.max_date is null) ORDER BY t5.id;');
+
+    SET @sql3 = CONCAT(@sql1, ' AND t5.max_date < DATE(NOW()) and (t5.recievedmoneyapproved = ''0'' or t5.`المبالغ الإدارية`  = ''0'' or t5.`المبلغ المسلم للكنيسة` = 0 or t5.`العائلات المستلمة` = 0) ORDER BY t5.id;');
+
+    SET @sql4 = CONCAT(@sql1, ' AND t5.max_date < DATE(NOW()) and t5.recievedmoneyapproved = ''1'' and t5.`المبالغ الإدارية` <> ''0'' and t5.`المبلغ المسلم للكنيسة` <> 0 and t5.`العائلات المستلمة` <> 0 ORDER BY t5.id;');
+
+
+    PREPARE stmt FROM @sql2;
+    EXECUTE stmt;
+
+    PREPARE stmt FROM @sql3;
+    EXECUTE stmt;
+
+    PREPARE stmt FROM @sql4;
+    EXECUTE stmt;
+END;
+END IF;
+
+SET @sql = NULL;
+SET @sql1 = NULL;
+SET @sql2 = NULL;
+SET @sql3 = NULL;
+SET @sql4 = NULL;
+ 
+ 
+
+END ;;
+
+CREATE  PROCEDURE `Partner_Report`(IN `Partner_ID` INT, IN `Parish_ID` INT)
+BEGIN
+
+set @sql1 = 'SELECT person.id, family.code as ''رمز العائلة'' \r\n, case family_partner.IsActive when 1 then ''فعالة'' else ''غير فعالة'' end as ''حالة العائلة'' \r\n, (CONCAT( person.first_Name,'' '',person.father_name,'' '', person.last_name)) as ''الاسم الثلاثي''  \r\n, parish.Name as ''الطائفة'' \r\n, year(person.DOB) as ''المواليد''\r\n, person.national_Number as ''الرقم الوطني''\r\n, (SELECT maritalstatus.name from maritalstatus WHERE maritalstatus.id = person.maritalstatus_id) as ''الحالة الاجتماعية''\r\n, family.landline as ''الرقم الأرضي''\r\n, family.mobile as ''رقم الموبايل''\r\n, (SELECT personstate.name from personstate where personstate.id = person_state.personstate_id) as ''حالة الفرد''\r\n, (SELECT GROUP_CONCAT(if(relation.name = ''N/A'',''مستلم'', relation.name)) from relation where relation.id = person_family.relation_id) as ''الصفة الأسرية''\r\n, (SELECT GROUP_CONCAT(education.name)from education where education.id = person_education.education_id) as ''الدراسة''\r\n, person_education.Note as ''وصف الدراسة''\r\n,  (SELECT GROUP_CONCAT(disease.name) from disease where disease.id = person_disease.disease_id) as ''المرض''\r\n, (SELECT GROUP_CONCAT(workexp.name)from workexp where workexp.id = person_workexp.workExp_id) as ''العمل''\r\n,  street.name as ''موقع المنزل''\r\n,  family.address as ''عنوان المنزل التفصيلي'' \r\n,hometype.name as ''نوع السكن'' \r\n,isdisplaced.name as ''حالة النزوح''   \r\n\r\nfrom person \r\nLEFT join person_family on person_family.person_id =person.id  \r\nLEFT JOIN family on family.id = person_family.family_id  LEFT JOIN family_partner on family_partner.family_id = family.id \r\nLEFT join person_education on person_education.person_id = person.id  \r\nLEFT join parish on family.parish_id = parish.id \r\nLEFT join person_workexp on person_workexp.person_id = person.id \r\nLEFT join person_disease on person_disease.person_id = person.id \r\nLEFT JOIN person_state on person_state.person_id = person.id  \r\nLEFT JOIN street on street.id = family.street_id \r\nLEFT JOIN hometype on hometype.id = family.hometype_id  \r\nLEFT JOIN isdisplaced on isdisplaced.id = family.isDisplaced_id ';
+
+ SET @where1 = ' where person_state.current_state = 1 '; 
+ IF (Partner_ID <> -1) THEN 
+ 	SET @where1 = concat(@where1,' and family_partner.partner_id = ',Partner_ID);
+ End If;
+  IF (Parish_ID <> -1) THEN 
+ 	SET @where1 = concat(@where1,' and family.parish_id = ',Parish_ID);
+ End If;
+ 
+ set @groupby1 = ' GROUP BY person.id ';
+ set @orderby1 = ' ORDER BY `رمز العائلة` ASC ,`الصفة الأسرية` DESC; ';
+  
+ set @query = concat(@sql1,@where1,@groupby1,@orderby1);
+
+PREPARE stmt FROM @query;
+EXECUTE stmt;   
+
+END ;;
+
+CREATE  PROCEDURE `sp_sync_familymembersnumber`(
+    IN p_family_id INT
+)
     MODIFIES SQL DATA
 proc: BEGIN
 
@@ -3225,6 +3880,7 @@ proc: BEGIN
     END IF;
 
 END ;;
+
 CREATE  PROCEDURE `Update_Living_With`(IN `Family_ID` INT)
 BEGIN
 DROP TABLE IF EXISTS t3; 
@@ -3253,6 +3909,7 @@ SELECT * from t3;
   
 DROP TABLE IF EXISTS t3;
 END ;;
+
 CREATE  PROCEDURE `work_schedule`(IN `year` VARCHAR(255), IN `Donor_ID` INT)
 BEGIN
 
@@ -3287,3 +3944,4 @@ EXECUTE stmt;
 END;
 END IF;
 END ;;
+

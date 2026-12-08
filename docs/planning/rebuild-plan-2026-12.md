@@ -12,7 +12,7 @@
 ### ما تم تحليله
 - **التطبيق المكتبي:** كل الشاشات والكلاسات والإجراءات المخزنة.
 - **نسخة القاعدة** `hcsyria_f2f_ajudy202612081403.sql` (550MB):
-  - 106 جداول، 147 FK، و14 إجراء مخزن.
+  - 102 جدولاً، و17 إجراءً مخزناً، و10 triggers (تصحيح M1: العدد السابق 106 كان يشمل جداول مؤقتة من داخل الإجراءات).
   - أكبرها: `log` 352k سجل، `signature_list` 275k، `person_state` 127k، `person_visitdetails` 98k، `person` 37k، `family` 9.8k، `family_visit` 28k.
 - **مشروع المايكرو** `D:\MyProjects\micro_web\MicroProjects-Web` (فرع `rebuild`، Laravel 12 + Livewire 4 بدون Filament): هو المرجع المعماري والبصري.
 - **ريبو الفريق السابق** `HopeITs/hc_relief_website`:
