@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
-/** The database is the approved schema v2, table by table and column by column, and its guards hold. */
+/** The database is the approved schema, table by table and column by column, and its guards hold. */
 class SchemaTest extends TestCase
 {
     use RefreshDatabase;
@@ -29,7 +29,7 @@ class SchemaTest extends TestCase
     public function test_the_schema_file_is_the_approved_one(): void
     {
         [$approved, $schema] = $this->schema();
-        $this->assertSame('v2', $approved['version']);
+        $this->assertSame('v4', $approved['version']);
         $this->assertSame($approved['sha256'], $schema['sha256']);
         $this->assertSame([], $schema['validation_errors']);
     }

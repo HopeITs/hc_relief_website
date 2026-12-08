@@ -11,7 +11,7 @@
  * Usage: php build-schema.php [version]   (exit code 1 when there are validation errors)
  */
 
-$version = $argv[1] ?? 'v2';
+$version = $argv[1] ?? 'v4';
 $dir = __DIR__;
 $def = require "$dir/unified-schema-$version.php";
 
