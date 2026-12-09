@@ -73,6 +73,49 @@ final class SpreadsheetWriter
         ]);
     }
 
+    /**
+     * One Excel workbook with several sheets, written as they are read. Sheet names are made unique and at most 31 characters.
+     *
+     * @param  iterable<array{sheet: string, headings: list<string>, rows: iterable<list<string|int|float|bool|null>>, numeric?: list<int>}>  $sheets
+     */
+    public function streamWorkbook(string $name, iterable $sheets, bool $rightToLeft = false): StreamedResponse
+    {
+        $file = (preg_replace('/[^A-Za-z0-9_-]/', '_', $name) ?: 'export').'-'.now()->format('Ymd-Hi').'.xlsx';
+
+        return new StreamedResponse(function () use ($sheets, $rightToLeft) {
+            $writer = new XlsxWriter(new Options);
+            $writer->openToFile('php://output');
+            $used = [];
+            $first = true;
+            $bold = new Style(fontBold: true);
+            foreach ($sheets as $sheet) {
+                $base = mb_substr(str_replace(['\\', '/', '?', '*', '[', ']', ':'], ' ', $sheet['sheet']), 0, 28) ?: 'Sheet';
+                $title = $base;
+                for ($n = 2; in_array(mb_strtolower($title), $used, true); $n++) {
+                    $title = $base.' '.$n;
+                }
+                $used[] = mb_strtolower($title);
+                $current = $first ? $writer->getCurrentSheet() : $writer->addNewSheetAndMakeItCurrent();
+                $first = false;
+                $current->setName($title)->setSheetView((new SheetView(rightToLeft: $rightToLeft))->withFreezeRow(2));
+                $writer->addRow(new Row(array_map(fn ($h) => new StringCell((string) $h, $bold), array_values($sheet['headings']))));
+                foreach ($sheet['rows'] as $values) {
+                    $cells = [];
+                    foreach (array_values($values) as $index => $value) {
+                        $cells[] = $this->cell($value, in_array($index, $sheet['numeric'] ?? [], true));
+                    }
+                    $writer->addRow(new Row($cells));
+                }
+            }
+            $writer->close();
+        }, 200, [
+            'Content-Type' => self::TYPES['xlsx'],
+            'Content-Disposition' => 'attachment; filename="'.$file.'"',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function cell(mixed $value, bool $numeric): Cell
     {
         $text = $this->plain($value);

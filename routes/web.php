@@ -48,6 +48,8 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
         Route::get('/distributions/{center}/{partner}/print', \App\Http\Controllers\PayoutPrintController::class)->whereNumber('center')->whereNumber('partner')->name('payouts.print');
         Route::get('/distributions/{center}/{partner}/signature/{family}', \App\Http\Controllers\PayoutSignatureController::class)->whereNumber('center')->whereNumber('partner')->whereNumber('family')->name('payouts.signature');
         Route::get('/balances', \App\Livewire\Balances\Index::class)->name('balances.index');
+        Route::get('/reports/finance', \App\Livewire\Reports\Finance\Index::class)->name('reports.finance');
+        Route::get('/reports/finance/export', \App\Http\Controllers\FinanceExportController::class)->middleware('throttle:20,1')->name('reports.finance.export');
         Route::get('/visits', \App\Livewire\Visits\Index::class)->name('visits.index');
         Route::get('/visits/create/{center}/{family}', \App\Livewire\Visits\Editor::class)->whereNumber('center')->whereNumber('family')->name('visits.create');
         Route::get('/visits/{center}/{visit}/edit', \App\Livewire\Visits\Editor::class)->whereNumber('center')->whereNumber('visit')->name('visits.edit');
