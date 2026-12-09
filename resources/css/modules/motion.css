@@ -8,6 +8,9 @@
     .hc-sidebar { view-transition-name: hc-sidebar; }
     .hc-bottombar { view-transition-name: hc-bottombar; }
     .hc-main { view-transition-name: hc-page; }
+    /* A view-transition name makes the page its own layer, under the fixed header: while a drawer or dialog is open inside it, that
+     * layer goes above the frame so the overlay covers the header too. */
+    body:has(.hc-drawer-root, .hc-modal-root) .hc-main { position: relative; z-index: 61; }
     ::view-transition-old(hc-page) { animation: hc-page-out .12s ease-in both; }
     ::view-transition-new(hc-page) { animation: hc-page-in .22s var(--ease) .06s both; }
 

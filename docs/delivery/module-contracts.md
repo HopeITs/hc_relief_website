@@ -95,3 +95,17 @@
 - القائمة جدول T06 بالمفتاح `families`: بحث عربي مطوي، فلاتر في الرابط، وأعمدة الهاتف تحتاج `contacts.view` للعرض والبحث والتصدير.
 - المحرر تعديل جزئي: يرسل الحقول المتغيرة فقط، فيحفظ القيم القديمة والاختيارات المعطلة كما هي، ويُسقط حقلي الهاتف لمن لا يملك `contacts.view`. الإحداثيات تُدخل يدوياً أو بالنقر على خريطة Leaflet (عنصر `<family-map>`)، وتُتحقق في الخادم.
 - الملف: تبويبات `Workspace::TABS` كل منها بصلاحيته (`people.view` و`visits.view` و`distributions.view` و`complaints.view` وغيرها)؛ لا تُرسل أرقام وطنية. الأعلام والتاريخ والسكن المشترك عبر خدمات T07، وتبويب التمويل يضمّن `funding.panel` من T11.
+
+## T10 — الأفراد
+
+- الملكية: `app/Services/People/{PeopleAccess,PersonLabels,MemberCounts,PersonData,PersonService,PersonProfile,PeopleTable}.php` و`app/Livewire/People/{Index,Editor,Profile}.php` و`resources/views/livewire/people` و`lang/{ar,en}/people.php` و`tests/Feature/PeopleTest.php`. في الملفات المشتركة: أربعة مسارات `people.index/create/edit/show` في `routes/web.php`، وسطر `PeopleTable` في `TableRegistry::LISTS`، وسطر واحد في `resources/css/modules/motion.css` (انظر الحدود).
+- المسارات: `/{locale}/people` و`/people/create/{family?}` و`/people/{center}/{person}/edit` و`/people/{center}/{person}`. مركز بلا أي صلاحية للحساب أو فرد مؤرشف = 404؛ نقص الصلاحية في مركز الحساب نفسه = 403.
+- الكتابة عبر `PersonService` فقط، كل عملية في معاملة واحدة تقفل العائلات (بترتيب المعرّف) ثم الفرد:
+  - `create($actor, $center, $familyId, $input)`: فرد وعضوية وحالة (إلزامية) وحالة اجتماعية وتعليم؛ لقطة عدد الأفراد؛ تدقيق `people.created`.
+  - `update(...)`: جزئي حسب القسم؛ تغيير الحالة أو الحالة الاجتماعية يضيف صفاً في التاريخ ولا يكتب فوق القديم؛ حفظ بلا تغيير لا يكتب تدقيقاً. اختيار مستلم ينقل الدور من المستلم السابق (والقاعدة تمنع اثنين عبر `receiver_guard`).
+  - `move($actor, $center, $personId, $toFamilyId, ['person_status_id','relation_id'])`: تنتهي العضوية القديمة (`left_on` اليوم) وتُغلق حالتها، وتُستعاد عضوية سابقة في العائلة الهدف أو تُنشأ، وحالة جديدة بملاحظة «نُقل من العائلة X» (بالعربية دائماً لأنها بيانات). لقطة للعائلتين؛ تدقيق `people.moved`.
+  - `delete(...)`: يحتاج `families.delete`؛ أرشفة لا حذف، مع العضويات الحالية ولقطات العدد؛ تدقيق `people.deleted`.
+- القراءة: `PersonProfile::show()` (الرقم الوطني فارغ بلا `contacts.view`)، و`lookups()` (القيم الفعالة مع ما يستخدمه الفرد حالياً)، و`members($actor, $center, $familyId)` لتبويب أفراد العائلة في T08. `MemberCounts::count($familyId)` يعيد الأفراد والمستفيدين.
+- التسميات: حالة «N/A» القديمة تظهر «رب الأسرة» (قاعدة النسخة المكتبية v1.4.38)؛ درجات الإعاقة خفيفة/متوسطة/شديدة/كاملة مع وصف الحركية والبصرية والسمعية، والسرطان «ما زالت تتلقى العلاج / متعافية» حسب قائمة تعديلات المالك. `PersonLabels` هو المصدر الوحيد لها.
+- العمل والصحة من جداول الزيارات (`person_work_records` و`person_visit_diseases`)، يكتبها T13 ويعرضها T10 للقراءة فقط.
+- القائمة جدول T06 بالمفتاح `people`؛ عمود الرقم الوطني يحتاج `contacts.view`، والبحث برقم مطابق يجد رقم السجل.

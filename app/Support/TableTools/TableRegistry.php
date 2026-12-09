@@ -13,7 +13,7 @@ use App\Tables\FamiliesTable;
 final class TableRegistry
 {
     /** @var list<class-string<TableDefinition>> */
-    public const LISTS = [FamiliesTable::class];
+    public const LISTS = [FamiliesTable::class, \App\Services\People\PeopleTable::class];
 
     /** @var array<string, class-string<TableDefinition>> */
     private static array $extra = [];

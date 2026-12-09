@@ -32,6 +32,10 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
         Route::get('/families/create', \App\Livewire\Families\Editor::class)->name('families.create');
         Route::get('/families/{center}/{family}/edit', \App\Livewire\Families\Editor::class)->whereNumber('center')->whereNumber('family')->name('families.edit');
         Route::get('/families/{center}/{family}', \App\Livewire\Families\Profile::class)->whereNumber('center')->whereNumber('family')->name('families.show');
+        Route::get('/people', \App\Livewire\People\Index::class)->name('people.index');
+        Route::get('/people/create/{family?}', \App\Livewire\People\Editor::class)->whereNumber('family')->name('people.create');
+        Route::get('/people/{center}/{person}/edit', \App\Livewire\People\Editor::class)->whereNumber('center')->whereNumber('person')->name('people.edit');
+        Route::get('/people/{center}/{person}', \App\Livewire\People\Profile::class)->whereNumber('center')->whereNumber('person')->name('people.show');
         Route::get('/admin/accounts', AccountsIndex::class)->name('admin.accounts.index');
         Route::get('/admin/centers', Centers::class)->name('admin.centers.index');
         Route::get('/lookups', Index::class)->name('lookups.index');
