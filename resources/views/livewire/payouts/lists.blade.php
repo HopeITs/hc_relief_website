@@ -3,6 +3,7 @@
 @php($partnerName = $ar ? $h->partner_ar : ($h->partner_en ?: $h->partner_ar))
 @php($isCash = $h->kind === 'cash')
 <div>
+    @vite('resources/js/signature-pad.js')
     <header class="hc-page-head">
         <div>
             <p class="hc-eyebrow">{{ __('hc.group_distributions') }}</p>
@@ -71,6 +72,7 @@
                             @if($row->is_received)
                                 <x-hc.badge tone="ok">{{ __('payouts.received') }}</x-hc.badge>
                                 <div class="hc-hint"><span class="ltr">{{ $row->received_at ? substr($row->received_at, 0, 10) : '' }}</span> {{ $row->receipt_method ? __('payouts.method_'.$row->receipt_method) : '' }}@if($row->received_by_name) · {{ $row->received_by_name }}@endif</div>
+                                @if($row->receipt_method === 'signature')<a class="hc-hint" href="{{ route('payouts.signature', ['locale' => app()->getLocale(), 'center' => $centerId, 'partner' => $partnerId, 'family' => $row->family_id]) }}" target="_blank" rel="noopener">{{ __('payouts.view_signature') }}</a>@endif
                                 @if($row->manual_reason)<div class="hc-hint" dir="auto">{{ $row->manual_reason }}</div>@endif
                             @else
                                 <x-hc.badge tone="warn">{{ __('payouts.pending') }}</x-hc.badge>
@@ -113,20 +115,45 @@
     @if($receiving)
     <x-hc.drawer id="receive-drawer" :title="__('payouts.receive_title').' — '.$receiving->code">
         <p class="hc-hint" style="margin-block-end:12px">{{ __('payouts.receive_hint') }}</p>
-        <form wire:submit="receive" style="display:grid;gap:16px">
+        <div x-data="{ mode: 'signature' }" style="display:grid;gap:16px">
             <x-hc.field :label="__('payouts.date')" for="receive-date" :error="$errors->first('date')" required>
                 <input id="receive-date" type="date" class="hc-input ltr" wire:model="date" min="2000-01-01" max="{{ now()->toDateString() }}" required>
             </x-hc.field>
-            <x-hc.field :label="__('payouts.reason_label')" for="receive-reason" :error="$errors->first('reason')" :hint="__('payouts.reason_hint')" required>
-                <textarea id="receive-reason" class="hc-input" dir="auto" rows="3" wire:model="reason" maxlength="255" required aria-invalid="{{ $errors->has('reason') ? 'true' : 'false' }}"></textarea>
-            </x-hc.field>
             @error('state')<x-hc.alert type="danger">{{ $message }}</x-hc.alert>@enderror
             @error('family_id')<x-hc.alert type="danger">{{ $message }}</x-hc.alert>@enderror
-            <div style="display:flex;gap:8px">
-                <x-hc.button type="submit" icon="check" wire:loading.attr="disabled">{{ __('payouts.save') }}</x-hc.button>
-                <x-hc.button type="button" variant="secondary" wire:click="close">{{ __('payouts.cancel') }}</x-hc.button>
+            <div role="tablist" style="display:flex;gap:8px">
+                <button type="button" role="tab" class="hc-btn" :class="mode === 'signature' ? 'hc-btn-primary' : 'hc-btn-secondary'" :aria-selected="mode === 'signature'" @click="mode = 'signature'">{{ __('payouts.tab_signature') }}</button>
+                <button type="button" role="tab" class="hc-btn" :class="mode === 'manual' ? 'hc-btn-primary' : 'hc-btn-secondary'" :aria-selected="mode === 'manual'" @click="mode = 'manual'">{{ __('payouts.tab_manual') }}</button>
             </div>
-        </form>
+
+            <div x-show="mode === 'signature'" x-data="signaturePad()" x-cloak wire:ignore.self><div style="display:grid;gap:12px">
+                <p class="hc-hint">{{ __('payouts.sign_hint') }}</p>
+                <div wire:ignore>
+                    <canvas x-ref="pad" role="img" aria-label="{{ __('payouts.sign_pad') }}" style="width:100%;height:220px;border:2px dashed var(--line);border-radius:var(--radius-sm);background:#fff;cursor:crosshair"
+                            @pointerdown.prevent="start($event)" @pointermove.prevent="move($event)" @pointerup="end()" @pointercancel="end()" @pointerleave="end()"></canvas>
+                </div>
+                <x-hc.field :label="__('payouts.signer_label')" for="signer-name" :hint="__('payouts.signer_hint')" :error="$errors->first('signer')">
+                    <input id="signer-name" class="hc-input" dir="auto" maxlength="100" x-ref="signer">
+                </x-hc.field>
+                @error('signature')<x-hc.alert type="danger">{{ $message }}</x-hc.alert>@enderror
+                <p class="hc-hint" x-show="notice" x-text="notice" role="status"></p>
+                <div style="display:flex;gap:8px">
+                    <x-hc.button type="button" icon="check" wire:loading.attr="disabled"
+                        @click="const d = dataUrl(); if (!d) { notice = @js(__('payouts.sign_empty')); return } notice = ''; $wire.signWith(d, $refs.signer.value)">{{ __('payouts.sign_submit') }}</x-hc.button>
+                    <x-hc.button type="button" variant="secondary" @click="clear(); notice = ''">{{ __('payouts.sign_clear') }}</x-hc.button>
+                </div>
+            </div></div>
+
+            <form x-show="mode === 'manual'" x-cloak wire:submit="receive"><div style="display:grid;gap:16px">
+                <x-hc.field :label="__('payouts.reason_label')" for="receive-reason" :error="$errors->first('reason')" :hint="__('payouts.reason_hint')" required>
+                    <textarea id="receive-reason" class="hc-input" dir="auto" rows="3" wire:model="reason" maxlength="255" aria-invalid="{{ $errors->has('reason') ? 'true' : 'false' }}"></textarea>
+                </x-hc.field>
+                <div style="display:flex;gap:8px">
+                    <x-hc.button type="submit" icon="check" wire:loading.attr="disabled">{{ __('payouts.save') }}</x-hc.button>
+                </div>
+            </div></form>
+            <x-hc.button type="button" variant="secondary" wire:click="close">{{ __('payouts.cancel') }}</x-hc.button>
+        </div>
     </x-hc.drawer>
     @endif
 </div>

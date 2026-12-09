@@ -4,6 +4,7 @@ namespace App\Livewire\Payouts;
 
 use App\Services\Payouts\PayoutLists;
 use App\Services\Payouts\PayoutReceipts;
+use App\Services\Signatures\PayoutSignatures;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -110,6 +111,15 @@ class Lists extends Component
         $this->receipts()->receive(auth()->user(), $this->centerId, $this->partnerId, $this->receivingFamily, ['method' => 'manual', 'reason' => $this->reason, 'date' => $this->date]);
         $this->close();
         session()->flash('payouts_status', __('payouts.received_done'));
+    }
+
+    /** The pad's PNG goes straight to the service; it stores it and records the receipt in one step. */
+    public function signWith(string $dataUrl, string $signer = ''): void
+    {
+        abort_unless($this->receivingFamily !== null, 422);
+        app(PayoutSignatures::class)->sign(auth()->user(), $this->centerId, $this->partnerId, $this->receivingFamily, $dataUrl, $signer, $this->date ?: null);
+        $this->close();
+        session()->flash('payouts_status', __('payouts.signed_done'));
     }
 
     public function approveReceipt(): void

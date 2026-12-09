@@ -154,7 +154,7 @@ final class PayoutReceipts
                 'manual_reason' => $method === 'manual' ? $reason : null, 'signature_path' => $method === 'signature' ? $path : null, 'updated_at' => now(), 'updated_by' => $actor->id,
             ]);
             $this->funding->noteReceipt($center, $familyId, (int) $partner->partner_program_id, $date);
-            $this->audit->record($actor->id, 'payouts.received', 'succeeded', $center, 'distribution_partners', $partnerId, ['family_id' => $familyId, 'method' => $method, 'date' => $date]);
+            $this->audit->record($actor->id, 'payouts.received', 'succeeded', $center, 'distribution_partners', $partnerId, AccountAuditTrail::changes([], ['family_id' => $familyId, 'method' => $method, 'date' => $date]));
         });
     }
 

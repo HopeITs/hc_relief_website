@@ -129,7 +129,7 @@ final class PayoutLists
 
         return DB::transaction(function () use ($actor, $center, $partnerId) {
             $result = $this->sync($actor, $center, $partnerId);
-            $this->audit->record($actor->id, 'payouts.generated', 'succeeded', $center, 'distribution_partners', $partnerId, ['added' => $result['added'], 'updated' => $result['updated'], 'removed' => $result['removed'], 'skipped' => array_sum($result['skipped'])]);
+            $this->audit->record($actor->id, 'payouts.generated', 'succeeded', $center, 'distribution_partners', $partnerId, AccountAuditTrail::changes([], ['added' => $result['added'], 'updated' => $result['updated'], 'removed' => $result['removed'], 'skipped' => array_sum($result['skipped'])]));
 
             return $result;
         });
@@ -221,7 +221,7 @@ final class PayoutLists
             $row = DB::table('payout_list_items')->where('distribution_partner_id', $partnerId)->where('family_id', $familyId)->whereNull('deleted_at')->whereNull('legacy_id')->lockForUpdate()->first();
             abort_if($row === null, 404);
             DB::table('payout_list_items')->where('id', $row->id)->update(['deleted_at' => now(), 'updated_at' => now(), 'updated_by' => $actor->id]);
-            $this->audit->record($actor->id, 'payouts.removed', 'succeeded', $center, 'distribution_partners', $partnerId, ['family_id' => $familyId]);
+            $this->audit->record($actor->id, 'payouts.removed', 'succeeded', $center, 'distribution_partners', $partnerId, AccountAuditTrail::changes([], ['family_id' => $familyId]));
         });
     }
 
@@ -237,7 +237,7 @@ final class PayoutLists
                 throw ValidationException::withMessages(['rows' => __('payouts.errors.empty')]);
             }
             DB::table('distribution_partners')->where('id', $partnerId)->update(['list_approved' => true, 'list_approved_at' => now(), 'list_approved_by' => $actor->id, 'updated_at' => now(), 'updated_by' => $actor->id]);
-            $this->audit->record($actor->id, 'payouts.approved', 'succeeded', $center, 'distribution_partners', $partnerId, ['rows' => $rows]);
+            $this->audit->record($actor->id, 'payouts.approved', 'succeeded', $center, 'distribution_partners', $partnerId, AccountAuditTrail::changes([], ['rows' => $rows]));
 
             return $result + ['rows' => $rows];
         });
@@ -270,7 +270,7 @@ final class PayoutLists
                 throw ValidationException::withMessages(['family_id' => __('payouts.errors.no_price')]);
             }
             $this->insertRow($actor, $center, $partnerId, $familyId, $members, $price);
-            $this->audit->record($actor->id, 'payouts.late_added', 'succeeded', $center, 'distribution_partners', $partnerId, ['family_id' => $familyId]);
+            $this->audit->record($actor->id, 'payouts.late_added', 'succeeded', $center, 'distribution_partners', $partnerId, AccountAuditTrail::changes([], ['family_id' => $familyId]));
         });
     }
 

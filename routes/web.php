@@ -46,6 +46,7 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
         Route::get('/distributions/scales', \App\Livewire\Distributions\Setup\Scales::class)->name('distributions.scales');
         Route::get('/distributions/{center}/{partner}', \App\Livewire\Payouts\Lists::class)->whereNumber('center')->whereNumber('partner')->name('payouts.show');
         Route::get('/distributions/{center}/{partner}/print', \App\Http\Controllers\PayoutPrintController::class)->whereNumber('center')->whereNumber('partner')->name('payouts.print');
+        Route::get('/distributions/{center}/{partner}/signature/{family}', \App\Http\Controllers\PayoutSignatureController::class)->whereNumber('center')->whereNumber('partner')->whereNumber('family')->name('payouts.signature');
         Route::get('/visits', \App\Livewire\Visits\Index::class)->name('visits.index');
         Route::get('/visits/create/{center}/{family}', \App\Livewire\Visits\Editor::class)->whereNumber('center')->whereNumber('family')->name('visits.create');
         Route::get('/visits/{center}/{visit}/edit', \App\Livewire\Visits\Editor::class)->whereNumber('center')->whereNumber('visit')->name('visits.edit');

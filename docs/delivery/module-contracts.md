@@ -187,3 +187,11 @@
 - القراءة: `header()` (التوزيعة والجهة والبرنامج وشعاره والعدّادات والمواعيد وما يسمح به الحساب) و`page()` بحث برمز العائلة وحالة الاستلام، 50 في الصفحة، و`all()` للطباعة. صفوف الأرشيف تُعرض بوسم «سجل قديم» ولا تُحذف من الشاشة.
 - الشاشة: توليد/تحديث المسودة، اعتماد القائمة (تأكيد)، تأكيد استلام يدوي في درج، إضافة متأخر، اعتماد الاستلام، وإزالة عائلة من المسودة. كل زر يظهر حسب الصلاحية والحالة والخدمة تعيد الفحص.
 - طباعة A4: ترويسة باسم البرنامج وشعاره والجهة والتوزيعة والمواعيد، جدول بعمود توقيع يتكرر رأسه في كل صفحة، المجموع للنقدي، ومن أعدّها والتاريخ. كل طباعة مدققة `payouts.printed`. لا توقيع إلكتروني هنا (T18).
+
+## T18 — التوقيع الإلكتروني
+
+- الملكية: `app/Services/Signatures/PayoutSignatures.php` و`app/Http/Controllers/PayoutSignatureController.php` و`resources/js/signature-pad.js` (مدخل Vite جديد) و`tests/Feature/PayoutSignaturesTest.php`، وإضافات في `lang/{ar,en}/payouts.php`. في ملفات T17: درج الاستلام في `payouts/lists.blade.php` صار تبويبين (توقيع/يدوي) و`Lists::signWith()`، وخانة التوقيع في ورقة A4 تعرض الصورة. مسار جديد `payouts.signature`: `/{locale}/distributions/{center}/{partner}/signature/{family}`.
+- `PayoutSignatures::sign($actor,$center,$partnerId,$familyId,$dataUrl,$signer='',$date=null)` بصلاحية `payouts.receive`: يقبل `data:image/png;base64,` فقط؛ الحجم ≤ 256 كيلوبايت، توقيع PNG حقيقي، أبعاد 100–1600 × 40–800، ولوح فارغ يُرفض عند توفر GD (والواجهة تمنعه دائماً). يُخزَّن في القرص الخاص `signatures/{center}/{partner}/{family}-{uuid}.png` ثم يُستدعى عقد الاستلام الواحد `PayoutReceipts::receive(method=signature)` داخل معاملة مع تدقيق `payouts.signed` (اسم الموقّع الاختياري ≤100 حرف). أي فشل (حالة القائمة، استلام سابق، عائلة غائبة) يحذف الملف ولا يسجل شيئاً. الاستلام يتصرف كاليدوي: التاريخ، الموظف، `first_received_on`.
+- `image($actor,$center,$partnerId,$familyId)` بصلاحية `distributions.view` في مركز الصف، 404 لما ليس استلاماً بتوقيع، يخدم PNG مضمّناً بـ`Cache-Control: private, no-store` و`nosniff`، ويدقق `payouts.signature_viewed`.
+- لا حذف للتوقيعات من التطبيق. لا تراجع عن الاستلام (قرار T17).
+- تصحيح مرافق لـ T16/T17: تفاصيل التدقيق كانت تُمرَّر كمصفوفة مفاتيح فتُسقط صامتة؛ صارت تمر عبر `AccountAuditTrail::changes([], …)` فتُحفظ.

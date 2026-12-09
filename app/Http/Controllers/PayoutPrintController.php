@@ -15,7 +15,7 @@ class PayoutPrintController extends Controller
         $user = $request->user();
         $header = $receipts->header($user, $center, $partner);
         $rows = $receipts->all($user, $center, $partner);
-        $audit->record($user->id, 'payouts.printed', 'succeeded', $center, 'distribution_partners', $partner, ['rows' => $rows->count()]);
+        $audit->record($user->id, 'payouts.printed', 'succeeded', $center, 'distribution_partners', $partner, AccountAuditTrail::changes([], ['rows' => $rows->count()]));
 
         return view('payouts.print', ['h' => $header, 'rows' => $rows, 'by' => $user->name]);
     }
