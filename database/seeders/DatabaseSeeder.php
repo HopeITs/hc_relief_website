@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             CentersSeeder::class,
             ReferenceListsSeeder::class,
             VisitSurveyListsSeeder::class,
+            EligibilityCriteriaSeeder::class,
             RoleAccountsSeeder::class,
             SyntheticDataSeeder::class,
         ]);

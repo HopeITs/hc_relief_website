@@ -213,3 +213,11 @@
 - `reconcile($actor,$center,$year)`: تقارن مسلَّم ووارد وإداريات كل جهة بدفتر الأرصدة (T19) وتعيد الجهات المختلفة؛ الفروق المتوقعة فقط من قوائم غير معتمدة سُجّلت لها مبالغ (الدفتر يحسبها والتقرير لا).
 - الصلاحية: `reports.view` و`balances.view` في المركز (المراقب والمشاهد 403)، مع فحص عند كل استدعاء.
 - `PayoutExport::download($actor,$center,['distribution'=>id]|['year'=>y])`: ملف Excel بورقة لكل قائمة جهة معتمدة (اسم الجهة والبرنامج، وباسم التوزيعة أيضاً عند عدة توزيعات)، بأعمدة الصف نفسها في شاشة T17 مع تفاصيل الاستلام؛ للنقدي المبلغ وللعيني نص الأصناف. يتطلب `reports.export` و`distributions.view`؛ بلا قوائم 404؛ أكثر من 50,000 صف 422. تدقيق `exports.payouts` (مرفوض/فاشل/ناجح مع النطاق وعدد الأوراق والصفوف).
+
+## T21 — معايير الأهلية
+
+- الملكية: `app/Services/Eligibility/{EligibilityFields,EligibilityFacts,EligibilityEvaluator,CriteriaEditor}.php` و`app/Livewire/Criteria/Index.php` و`database/seeders/EligibilityCriteriaSeeder.php` و`lang/{ar,en}/eligibility.php`. مشترك: مسار `criteria.index` (`/{locale}/criteria`) وبذرة في `DatabaseSeeder`.
+- `EligibilityEvaluator::evaluate($actor,$center,$familyIds,$year=null,$program=null)` تعيد لكل عائلة `eligible` و`criterion_id` و`criterion` (باللغة الحالية) و`visit_id` و`facts`؛ تحتاج `families.view` في المركز. `explain()` تعطي الشروط غير المتحققة والاستثناءات لكل معيار. `eligibleIds($actor,$centers)` لفلاتر القوائم (T22). `holds()` و`match()` دوال ثابتة نقية.
+- المعيار يطابق إذا تحققت كل الشروط العادية ولم يتحقق أي استثناء؛ بلا شروط عادية لا يطابق أحداً؛ حقيقة مجهولة لا تحقق الشرط. السنة الافتراضية أحدث سنة فيها معيار مفعّل. أول معيار مطابق بترتيب `sort_order` يُذكر.
+- الحقيقة تُقرأ من أحدث زيارة منجزة؛ رب الأسرة هو العضو بصلة «Head of family» وإلا المستلم.
+- `CriteriaEditor` يتطلب `criteria.manage` (في أي مركز؛ المعايير عامة) ويدقق: الحقل والعامل والقيمة تُطبَّع وفق قالب الحقل؛ الحفظ يستبدل الشروط في معاملة واحدة؛ أحداث `criteria.created|updated|deleted`. قوالب الحقول جديدة تُضاف في `EligibilityFields` و`EligibilityFacts` وملفات `lang`.
