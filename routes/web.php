@@ -36,6 +36,7 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
         Route::get('/people/create/{family?}', \App\Livewire\People\Editor::class)->whereNumber('family')->name('people.create');
         Route::get('/people/{center}/{person}/edit', \App\Livewire\People\Editor::class)->whereNumber('center')->whereNumber('person')->name('people.edit');
         Route::get('/people/{center}/{person}', \App\Livewire\People\Profile::class)->whereNumber('center')->whereNumber('person')->name('people.show');
+        Route::get('/search', \App\Livewire\Search\Index::class)->name('search.index');
         Route::get('/criteria', \App\Livewire\Criteria\Index::class)->name('criteria.index');
         Route::get('/legacy-scores/rules', \App\Livewire\LegacyScoring\Rules::class)->name('legacy-scores.rules');
         Route::get('/legacy-scores/{center}/{visit}', \App\Livewire\LegacyScoring\VisitScore::class)->whereNumber('center')->whereNumber('visit')->name('legacy-scores.show');

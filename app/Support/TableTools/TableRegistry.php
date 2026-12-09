@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Support\TableTools;
 
+use App\Services\People\PeopleTable;
+use App\Tables\DistributionsTable;
 use App\Tables\FamiliesTable;
+use App\Tables\PartnersTable;
+use App\Tables\VisitsTable;
 
 /**
  * The lists that can be exported, by key. A module adds its definition class to LISTS when its screen is merged (one line, reviewed with
@@ -13,7 +17,7 @@ use App\Tables\FamiliesTable;
 final class TableRegistry
 {
     /** @var list<class-string<TableDefinition>> */
-    public const LISTS = [FamiliesTable::class, \App\Services\People\PeopleTable::class, \App\Tables\VisitsTable::class];
+    public const LISTS = [FamiliesTable::class, PeopleTable::class, VisitsTable::class, PartnersTable::class, DistributionsTable::class];
 
     /** @var array<string, class-string<TableDefinition>> */
     private static array $extra = [];

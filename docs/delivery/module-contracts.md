@@ -221,3 +221,10 @@
 - المعيار يطابق إذا تحققت كل الشروط العادية ولم يتحقق أي استثناء؛ بلا شروط عادية لا يطابق أحداً؛ حقيقة مجهولة لا تحقق الشرط. السنة الافتراضية أحدث سنة فيها معيار مفعّل. أول معيار مطابق بترتيب `sort_order` يُذكر.
 - الحقيقة تُقرأ من أحدث زيارة منجزة؛ رب الأسرة هو العضو بصلة «Head of family» وإلا المستلم.
 - `CriteriaEditor` يتطلب `criteria.manage` (في أي مركز؛ المعايير عامة) ويدقق: الحقل والعامل والقيمة تُطبَّع وفق قالب الحقل؛ الحفظ يستبدل الشروط في معاملة واحدة؛ أحداث `criteria.created|updated|deleted`. قوالب الحقول جديدة تُضاف في `EligibilityFields` و`EligibilityFacts` وملفات `lang`.
+
+## T22 — البحث الموحد
+
+- الملكية: `app/Livewire/Search/Index.php` و`app/Tables/{PartnersTable,DistributionsTable}.php` و`resources/views/livewire/search/index.blade.php` و`lang/{ar,en}/search.php` و`tests/Feature/UnifiedSearchTest.php`. مشترك: مسار `search.index` (`/{locale}/search`)، سطران في `TableRegistry::LISTS`، ومرشح وعمود `eligibility` في `FamiliesTable`.
+- كل تبويب = `TableDefinition` موجود؛ فحوص الصلاحية والمركز والتصدير كلها من `TableQuery`. التبويبات المتاحة هي القوائم التي يملك الحساب صلاحية قراءتها في مركز واحد على الأقل. إضافة نوع سجل جديد: تعريف قائمة وسطر في `Index::SCOPES` وترجمة التبويب.
+- مرشح الأهلية يستعمل `EligibilityEvaluator::eligibleMap($actor,$centers)` على مراكز `families.view` للحساب؛ نتيجة التقييم إرشاد ولا تُحفظ.
+- `SCOPES` و`allowed()` هما مصدر ظهور التبويب؛ الرابط `?scope=` غير المسموح يرجع إلى أول تبويب مسموح.
