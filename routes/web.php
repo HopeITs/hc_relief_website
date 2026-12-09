@@ -42,6 +42,8 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
         Route::get('/admin/centers', Centers::class)->name('admin.centers.index');
         Route::get('/lookups', Index::class)->name('lookups.index');
         Route::get('/partners', PartnersIndex::class)->name('partners.index');
+        Route::get('/distributions', \App\Livewire\Distributions\Setup\Index::class)->name('distributions.index');
+        Route::get('/distributions/scales', \App\Livewire\Distributions\Setup\Scales::class)->name('distributions.scales');
         Route::get('/visits', \App\Livewire\Visits\Index::class)->name('visits.index');
         Route::get('/visits/create/{center}/{family}', \App\Livewire\Visits\Editor::class)->whereNumber('center')->whereNumber('family')->name('visits.create');
         Route::get('/visits/{center}/{visit}/edit', \App\Livewire\Visits\Editor::class)->whereNumber('center')->whereNumber('visit')->name('visits.edit');

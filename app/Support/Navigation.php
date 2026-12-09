@@ -25,7 +25,8 @@ final class Navigation
         ],
         'distributions' => [
             ['key' => 'partners', 'icon' => 'layers', 'route' => 'partners.index', 'capability' => 'partners.view', 'task' => 'M4.5'],
-            ['key' => 'distributions', 'icon' => 'wallet', 'route' => 'distributions.index', 'capability' => 'distributions.view', 'task' => 'M4.8'],
+            ['key' => 'distributions', 'icon' => 'wallet', 'route' => 'distributions.index', 'capability' => 'distributions.view'],
+            ['key' => 'payout_scales', 'icon' => 'coins', 'route' => 'distributions.scales', 'capability' => 'distributions.view'],
             ['key' => 'balances', 'icon' => 'coins', 'route' => 'balances.index', 'capability' => 'balances.view', 'task' => 'M4.8'],
         ],
         'follow' => [
