@@ -15,6 +15,7 @@
             @if($profile['name_en'])<p class="ltr" dir="ltr">{{ $profile['name_en'] }}</p>@endif
         </div>
         <div class="people-actions">
+            <x-attachments.button owner="person" :id="$personId" :center="$centerId" :count="$attachmentCount" :name="$profile['name']" size="" />
             @if($current && $familyUrl($current['family_id']))<x-hc.button variant="secondary" :href="$familyUrl($current['family_id'])" icon="home-heart">{{ __('people.open_family') }}</x-hc.button>@endif
             @if($can['manage'])
                 <x-hc.button variant="secondary" wire:click="openMove" icon="route">{{ __('people.move') }}</x-hc.button>
@@ -158,4 +159,5 @@
         </form>
     </x-hc.drawer>
     @endif
+    <livewire:attachments.panel />
 </div>

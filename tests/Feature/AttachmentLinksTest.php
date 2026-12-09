@@ -7,6 +7,8 @@ use App\Livewire\Attachments\Logo;
 use App\Livewire\Attachments\Panel;
 use App\Livewire\Lookups\Index;
 use App\Livewire\Partners\Index as PartnersPage;
+use App\Livewire\People\Profile;
+use App\Livewire\Visits\Show;
 use App\Services\Attachments\AttachmentStore;
 use App\Services\Lookups\LookupCatalog;
 use Illuminate\Database\Schema\Blueprint;
@@ -62,6 +64,29 @@ class AttachmentLinksTest extends TestCase
     }
 
     private const PDF = "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n";
+
+    public function test_person_and_visit_profiles_embed_the_drawer_and_refresh_the_file_count(): void
+    {
+        Storage::fake(AttachmentStore::DISK);
+        $center = $this->seedBase();
+        $records = $this->records($center);
+        $actor = $this->account('editor', 'administrator', $center);
+        $this->actingAs($actor);
+        $person = Livewire::test(Profile::class, ['center' => $center, 'person' => $records['person']])
+            ->assertSeeLivewire('attachments.panel');
+        $visit = Livewire::test(Show::class, ['center' => $center, 'visit' => $records['visit']])
+            ->assertSeeLivewire('attachments.panel');
+        foreach (['person' => $person, 'visit' => $visit] as $owner => $page) {
+            $panel = Livewire::test(Panel::class)->call('openFor', $owner, $records[$owner], $center)
+                ->set('uploads', [$this->pdf($owner.'.pdf')])->call('save')->assertHasNoErrors();
+            $page->dispatch('attachments-changed')->assertSee(__('attachments.button_count', ['count' => 1]));
+        }
+        $this->actingAs($this->account('viewer', 'viewer', $center));
+        Livewire::test(Panel::class)->call('openFor', 'person', $records['person'], $center)
+            ->assertSee('person.pdf')->assertDontSee('type="file"', false);
+        $foreign = $this->records($this->secondCenter());
+        Livewire::test(Panel::class)->call('openFor', 'person', $foreign['person'], $center)->assertNotFound();
+    }
 
     private function pdf(string $name = 'scan.pdf'): UploadedFile
     {

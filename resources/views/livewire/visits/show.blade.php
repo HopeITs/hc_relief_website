@@ -37,7 +37,7 @@
             @if($profile['copied_from'])<div class="visit-wide"><dt>{{ __('visits.fields.copied_from') }}</dt><dd>{{ $profile['copied_from'] }}</dd></div>@endif
         </dl></x-hc.card>
         {{-- T14: archived desktop marks, read-only; renders nothing for visits without them. --}}
-        @if(class_exists(\App\Livewire\LegacyScoring\VisitScore::class))<livewire:legacy-scoring.visit-score :center="$centerId" :visit="$visitId" embedded />@endif
+        <livewire:legacy-scoring.visit-score :center="$centerId" :visit="$visitId" :key="'legacy-score-'.$visitId" embedded />
     </div>
     @endif
     <livewire:attachments.panel />

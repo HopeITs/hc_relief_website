@@ -2,11 +2,13 @@
 
 namespace App\Livewire\People;
 
+use App\Services\Attachments\AttachmentStore;
 use App\Services\People\PeopleAccess;
 use App\Services\People\PersonProfile;
 use App\Services\People\PersonService;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /** The person's file: identity, education, families, status and marital history, and work/health from visits; move and archive. */
@@ -73,6 +75,9 @@ class Profile extends Component
         $this->redirectRoute('people.index', ['locale' => app()->getLocale()]);
     }
 
+    #[On('attachments-changed')]
+    public function attachmentsChanged(): void {}
+
     public function render()
     {
         $profile = app(PersonProfile::class)->show(auth()->user(), $this->centerId, $this->personId);
@@ -87,7 +92,9 @@ class Profile extends Component
                 ->orderBy('code')->limit(12)->get(['id', 'code'])->all();
         }
 
-        return view('livewire.people.profile', compact('profile', 'candidates', 'lists'))
+        $attachmentCount = app(AttachmentStore::class)->counts(auth()->user(), $this->centerId, 'person', [$this->personId])[$this->personId] ?? 0;
+
+        return view('livewire.people.profile', compact('profile', 'candidates', 'lists', 'attachmentCount'))
             ->layout('components.layouts.hc', ['title' => $profile['name'] ?: __('people.title')]);
     }
 }
