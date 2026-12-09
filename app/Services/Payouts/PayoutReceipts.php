@@ -5,6 +5,7 @@ namespace App\Services\Payouts;
 use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
+use App\Services\Budgets\PartnerBalances;
 use App\Services\Funding\FamilyFunding;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
@@ -23,7 +24,7 @@ final class PayoutReceipts
 {
     public const METHODS = ['manual', 'signature'];
 
-    public function __construct(private AccountAccess $access, private AccountAuditTrail $audit, private FamilyFunding $funding) {}
+    public function __construct(private AccountAccess $access, private AccountAuditTrail $audit, private FamilyFunding $funding, private PartnerBalances $balances) {}
 
     private function authorize(Account $actor, int $center, string $capability): void
     {
@@ -143,6 +144,9 @@ final class PayoutReceipts
             abort_if($partner === null, 404);
             if (! $partner->list_approved || $partner->receipt_approved) {
                 throw ValidationException::withMessages(['state' => __('payouts.errors.receive_state')]);
+            }
+            if ($this->balances->isClosedFor($center, $partnerId)) {
+                throw ValidationException::withMessages(['state' => __('balances.errors.closed')]);
             }
             $row = $this->rows($center, $partnerId)->where('pl.family_id', $familyId)->lockForUpdate()->first(['pl.id', 'pl.is_received']);
             abort_if($row === null, 404);

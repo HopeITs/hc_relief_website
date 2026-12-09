@@ -195,3 +195,13 @@
 - `image($actor,$center,$partnerId,$familyId)` بصلاحية `distributions.view` في مركز الصف، 404 لما ليس استلاماً بتوقيع، يخدم PNG مضمّناً بـ`Cache-Control: private, no-store` و`nosniff`، ويدقق `payouts.signature_viewed`.
 - لا حذف للتوقيعات من التطبيق. لا تراجع عن الاستلام (قرار T17).
 - تصحيح مرافق لـ T16/T17: تفاصيل التدقيق كانت تُمرَّر كمصفوفة مفاتيح فتُسقط صامتة؛ صارت تمر عبر `AccountAuditTrail::changes([], …)` فتُحفظ.
+
+## T19 — الأرصدة والتدوير السنوي
+
+- الملكية: `app/Services/Budgets/PartnerBalances.php` و`app/Livewire/Balances/Index.php` و`resources/views/livewire/balances/index.blade.php` و`lang/{ar,en}/balances.php` و`tests/Feature/PartnerBalancesTest.php`. في الملفات المشتركة: مسار `balances.index` (`/{locale}/balances`)، وإزالة وسم «قيد التنفيذ» عن بند القائمة، وحارس السنة المقفلة في `PayoutReceipts::receive` (T17).
+- المبدأ (المخطط v5 بلا جدول حركات): المتبقي لجهة في سنة = الافتتاحي + الوارد (`distribution_partners.received_amount`) + التعديلات (`partner_balance_adjustments`) − المسلَّم (مجموع مبالغ صفوف القوائم المستلمة للتوزيعات النقدية) − الإداريات (`admin_cost`). سنة التوزيعة من `distributed_on` (وإلا `created_at`). الافتتاحي = `carried_amount` من إقفال السنة السابقة. المبالغ بالسنتات (أعداد صحيحة) لمنع الانحراف. المتبقي بعد كل توزيعة (التدوير داخل السنة) يُعرض بترتيب التاريخ.
+- الصلاحيات (تُفحص عند كل استدعاء في المركز): `balances.view` للقراءة (`year` و`overview` و`years`)، `distributions.manage` لإدخال الوارد والإداريات (`setFigures`)، و`balances.close_year` للتعديل اليدوي (`adjust`) والإقفال (`closeYear`).
+- `adjust`: مبلغ موجب أو سالب غير صفري بخانتين عشريتين وسبب 3–255 حرفاً؛ تعديل مطابق (السنة والمبلغ والسبب) مرفوض كتكرار؛ سنة مقفلة مرفوضة.
+- `closeYear($actor,$center,$partnerId,$year,$carry=null,$note=null)`: مرة واحدة لكل جهة وسنة (فهرس فريد + فحص)، ولا يُقفل سنة قبل إقفال كل سنة سابقة فيها نشاط، ولا سنة مستقبلية. `$carry` الفارغ ينقل كل المتبقي الموجب؛ لا يزيد عن المتبقي، والسالب لا يُنقل. تُحفظ `opening_balance` و`closing_balance` و`carried_amount` و`kept_amount` والموظف والوقت. لا فتح لسنة مقفلة؛ التصحيح بتعديل في السنة التالية.
+- بعد الإقفال تُرفض في سنة الجهة: تعديل الوارد والإداريات والتعديلات وتسجيل استلام جديد (`PartnerBalances::isClosedFor`).
+- تدقيق: `balances.figures_changed/adjusted/year_closed`. لا حذف لأي حركة.
