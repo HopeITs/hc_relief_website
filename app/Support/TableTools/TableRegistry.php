@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\TableTools;
 
 use App\Services\People\PeopleTable;
+use App\Tables\ComplaintsTable;
 use App\Tables\DistributionsTable;
 use App\Tables\FamiliesTable;
 use App\Tables\PartnersTable;
@@ -17,7 +18,7 @@ use App\Tables\VisitsTable;
 final class TableRegistry
 {
     /** @var list<class-string<TableDefinition>> */
-    public const LISTS = [FamiliesTable::class, PeopleTable::class, VisitsTable::class, PartnersTable::class, DistributionsTable::class];
+    public const LISTS = [FamiliesTable::class, PeopleTable::class, VisitsTable::class, PartnersTable::class, DistributionsTable::class, ComplaintsTable::class];
 
     /** @var array<string, class-string<TableDefinition>> */
     private static array $extra = [];

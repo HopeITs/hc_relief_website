@@ -36,6 +36,10 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
         Route::get('/people/create/{family?}', \App\Livewire\People\Editor::class)->whereNumber('family')->name('people.create');
         Route::get('/people/{center}/{person}/edit', \App\Livewire\People\Editor::class)->whereNumber('center')->whereNumber('person')->name('people.edit');
         Route::get('/people/{center}/{person}', \App\Livewire\People\Profile::class)->whereNumber('center')->whereNumber('person')->name('people.show');
+        Route::get('/complaints', \App\Livewire\Complaints\Index::class)->name('complaints.index');
+        Route::get('/complaints/report', \App\Livewire\Complaints\Report::class)->name('complaints.report');
+        Route::get('/complaints/create/{center}/{family}', \App\Livewire\Complaints\Editor::class)->whereNumber('center')->whereNumber('family')->name('complaints.create');
+        Route::get('/complaints/{center}/{complaint}', \App\Livewire\Complaints\Show::class)->whereNumber('center')->whereNumber('complaint')->name('complaints.show');
         Route::get('/search', \App\Livewire\Search\Index::class)->name('search.index');
         Route::get('/criteria', \App\Livewire\Criteria\Index::class)->name('criteria.index');
         Route::get('/legacy-scores/rules', \App\Livewire\LegacyScoring\Rules::class)->name('legacy-scores.rules');

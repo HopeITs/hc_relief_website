@@ -228,3 +228,11 @@
 - كل تبويب = `TableDefinition` موجود؛ فحوص الصلاحية والمركز والتصدير كلها من `TableQuery`. التبويبات المتاحة هي القوائم التي يملك الحساب صلاحية قراءتها في مركز واحد على الأقل. إضافة نوع سجل جديد: تعريف قائمة وسطر في `Index::SCOPES` وترجمة التبويب.
 - مرشح الأهلية يستعمل `EligibilityEvaluator::eligibleMap($actor,$centers)` على مراكز `families.view` للحساب؛ نتيجة التقييم إرشاد ولا تُحفظ.
 - `SCOPES` و`allowed()` هما مصدر ظهور التبويب؛ الرابط `?scope=` غير المسموح يرجع إلى أول تبويب مسموح.
+
+## T23 — الشكاوى
+
+- الملكية: `app/Services/Complaints/{ComplaintService,ComplaintReport}.php` و`app/Tables/ComplaintsTable.php` و`app/Livewire/Complaints/{Index,Editor,Show,Report}.php` و`resources/views/livewire/complaints/` و`lang/{ar,en}/complaints.php` و`tests/Feature/ComplaintsTest.php`. مشترك: مسارات `complaints.index|report|create|show`، سطر في `TableRegistry::LISTS`، وزر «شكوى جديدة» وروابط الصفوف في تبويب شكاوى ملف العائلة.
+- الصلاحيات في مركز الشكوى: القراءة `complaints.view`، كل تغيير `complaints.manage`، التقرير `complaints.view` و`reports.view`.
+- `ComplaintService`: `create` (الحالة جديدة؛ `within_criteria` الافتراضي من `suggest()`، أي `not_studied` إن لم توجد معايير مفعّلة)، `update` (لا على المغلقة)، `transition` (جديدة←قيد الدراسة|مغلقة، قيد الدراسة←مغلقة، مغلقة←قيد الدراسة؛ الإغلاق بملاحظة وقرار مدروس، يسجل `resolved_at/by`، وإعادة الفتح بسبب وتمسحهما)، `addNote`، `assign` (حساب فعّال بصلاحية `complaints.manage` في المركز)، `updates`. كلها معاملة بصف مقفل وسطر في `complaint_updates` وحدث تدقيق `complaints.created|updated|status_changed|assigned|note_added`.
+- سطور النظام في `complaint_updates.note` تبدأ بـ`sys:` (`created`، `status`، `within:<قيمة>`، `assigned:<اسم>`، `unassigned`) وتُترجم عند العرض.
+- `ComplaintReport::report($actor,$center,$year)`: مجاميع الحالة وقرار الأهلية والشهر والمسؤول بحسب `received_on`؛ كل تفصيل يجمع إلى `total`.
