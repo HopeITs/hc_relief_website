@@ -15,6 +15,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class FamilySurvey
 {
+    use SurveyValues;
+
     /** Desktop order of the family page. */
     public const SECTIONS = ['housing', 'devices', 'building', 'furniture', 'energy', 'assets', 'expenses', 'income', 'aids', 'notes'];
 
@@ -90,10 +92,8 @@ final class FamilySurvey
             return (int) (DB::table('visit_aids')->where('center_id', $center)->where('legacy_group', $key)->value('aid_type_id')
                 ?: DB::table('aid_types')->where('name_en', 'Solar allowance')->value('id')) ?: null;
         }
-        $id = DB::table('lookup_legacy_map')->where('lookup_table', $source)->where('legacy_id', $legacy)->where('target_table', $target)
-            ->orderByRaw('center_id = ? DESC', [$center])->value('target_value');
 
-        return $id === null ? null : (int) $id;
+        return $this->legacyType($center, $source, $legacy, $target);
     }
 
     /** Whether this account may fill the questionnaire of this visit now (a done M&E visit). */
@@ -171,7 +171,7 @@ final class FamilySurvey
 
         return DB::table('visits as v')->where('v.center_id', $center)->where('v.family_id', $visit->family_id)->where('v.id', '!=', $visit->id)->whereNull('v.deleted_at')
             ->whereExists(fn ($q) => $q->selectRaw('1')->from('visit_households as h')->whereColumn('h.visit_id', 'v.id')->whereNull('h.deleted_at'))
-            ->when($date, fn ($q) => $q->whereRaw('COALESCE(v.visited_on, v.scheduled_on) <= ?', [$date]))
+            ->when($date, fn ($q) => $q->whereRaw('(COALESCE(v.visited_on, v.scheduled_on) < ? OR (COALESCE(v.visited_on, v.scheduled_on) = ? AND v.id < ?))', [$date, $date, $visit->id]))
             ->orderByRaw('COALESCE(v.visited_on, v.scheduled_on) DESC')->orderByDesc('v.id')->first(['v.id', 'v.name', 'v.visited_on', 'v.scheduled_on']);
     }
 
@@ -254,7 +254,7 @@ final class FamilySurvey
                 $changes[] = ['field' => 'copied_from_visit_id', 'to' => $copiedFrom];
             }
             if ($changes) {
-                $this->audit->record($actor->id, 'visits.family_survey_saved', 'succeeded', $center, 'visits', $visitId, $changes);
+                $this->audit->record($actor->id, 'visits.family_survey_saved', 'succeeded', $center, 'visits', $visitId, $this->auditChanges($changes));
             }
 
             return count($changes);
@@ -285,9 +285,7 @@ final class FamilySurvey
                 continue;
             }
             foreach ($fields as $field) {
-                $kind = match ($field) {
-                    'is_received' => 'bool', 'aid_source_id' => 'list:aid_sources', 'aid_period_id' => 'list:aid_periods', 'frequency' => 'frequency', 'note' => 'text:255', default => 'money',
-                };
+                $kind = $this->slotKind($field);
                 $slots[$key][$field] = $this->value($form['s'][$key][$field] ?? '', $kind, "s.{$key}.{$field}", $errors, $current['slots'][$key][$field] ?? null);
             }
         }
@@ -335,72 +333,5 @@ final class FamilySurvey
         }
 
         return [$household, $slots, $grids];
-    }
-
-    /** One answer: '' is "not answered" (NULL), the desktop's -1 included. */
-    private function value(mixed $raw, string $kind, string $key, array &$errors, mixed $old): mixed
-    {
-        $raw = trim((string) $raw);
-        if ($raw === '') {
-            return null;
-        }
-        [$type, $arg] = array_pad(explode(':', $kind, 2), 2, null);
-        $number = fn (float $max, int $decimals) => is_numeric($raw) && (float) $raw >= 0 && (float) $raw <= $max && preg_match('/^\d+(\.\d{1,'.$decimals.'})?$/', $raw);
-        $ok = match ($type) {
-            'bool' => in_array($raw, ['0', '1'], true),
-            'int' => ctype_digit($raw) && (int) $raw <= 999,
-            'amps' => $number(99999, 1),
-            'money' => $number(9999999999999, 2),
-            'year' => ctype_digit($raw) && (int) $raw >= 1900 && (int) $raw <= (int) date('Y') + 1,
-            'text' => true,
-            'frequency' => in_array($raw, ['monthly', 'yearly'], true),
-            'usage' => in_array($raw, ['public', 'private'], true),
-            'ownership' => in_array($raw, self::OWNERSHIP, true),
-            'list' => ctype_digit($raw) && ((string) $old === $raw || DB::table($arg)->where('id', (int) $raw)->where('is_active', true)->exists()),
-            default => false,
-        };
-        if (! $ok) {
-            $errors[$key] = __('survey.errors.'.$type);
-
-            return null;
-        }
-
-        return match ($type) {
-            'bool' => $raw === '1',
-            'int', 'year', 'list' => (int) $raw,
-            'text' => mb_substr($raw, 0, (int) ($arg ?? 255)),
-            'amps', 'money' => $raw,
-            default => $raw,
-        };
-    }
-
-    private function text(mixed $value, string $kind): string
-    {
-        if ($value === null) {
-            return '';
-        }
-        if ($kind === 'bool') {
-            return $value ? '1' : '0';
-        }
-        if (is_string($value) && preg_match('/^-?\d+\.\d+$/', $value)) {
-            return rtrim(rtrim($value, '0'), '.');
-        }
-
-        return (string) $value;
-    }
-
-    private function same(mixed $a, mixed $b): bool
-    {
-        if ($a === null || $b === null) {
-            return $a === $b;
-        }
-        if (is_bool($b) || is_bool($a)) {
-            return (bool) $a === (bool) $b;
-        }
-        if (is_numeric($a) && is_numeric($b)) {
-            return (float) $a === (float) $b;
-        }
-
-        return (string) $a === (string) $b;
     }
 }

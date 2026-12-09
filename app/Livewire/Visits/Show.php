@@ -6,6 +6,7 @@ use App\Services\AccountAccess;
 use App\Services\Attachments\AttachmentStore;
 use App\Services\Visits\FamilySurvey;
 use App\Services\Visits\VisitService;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
@@ -46,7 +47,8 @@ class Show extends Component
         $profile = app(VisitService::class)->profile(auth()->user(), $this->centerId, $this->visitId);
         $access = app(AccountAccess::class);
         $survey = app(FamilySurvey::class);
-        $hasSurvey = ($profile['type']['code'] ?? null) === 'me' || $survey->answered($survey->load(auth()->user(), $this->centerId, $this->visitId));
+        $hasSurvey = ($profile['type']['code'] ?? null) === 'me' || $survey->answered($survey->load(auth()->user(), $this->centerId, $this->visitId))
+            || DB::table('person_visit_records')->where('center_id', $this->centerId)->where('visit_id', $this->visitId)->whereNull('deleted_at')->exists();
         if (! $hasSurvey) {
             $this->tab = 'details';
         }

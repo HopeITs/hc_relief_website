@@ -21,5 +21,8 @@
 @media (min-width:901px){.visit-screen .survey-progress{position:sticky;inset-block-start:calc(var(--header-h) + 8px);z-index:5}}
 @media (max-width:900px){.visit-screen .survey-3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){.visit-screen .survey-3{grid-template-columns:1fr}}
+.visit-screen .survey-people{display:flex;flex-wrap:wrap;gap:8px;margin-block-end:18px}.visit-screen .survey-person{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:inherit;font:inherit;cursor:pointer;text-align:start}
+.visit-screen .survey-person small{color:var(--muted);font-size:.8rem}.visit-screen .survey-person.is-active{border-color:var(--brand);background:var(--brand-soft);color:var(--brand)}.visit-screen .survey-person svg{color:var(--brand)}
+.visit-screen .survey-sub{margin:6px 0 0;font-size:1rem}
 </style>
 @endonce

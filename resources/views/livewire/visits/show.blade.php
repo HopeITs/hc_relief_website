@@ -15,13 +15,15 @@
     @if(session('visit_saved'))<div class="visit-notice"><x-hc.alert type="success">{{ session('visit_saved') }}</x-hc.alert></div>@endif
     @if($hasSurvey)
     <nav class="survey-tabs" role="tablist" aria-label="{{ __('visits.visit') }}">
-        @foreach(['details' => __('survey.details_tab'), 'family' => __('survey.family_tab')] as $key => $text)
+        @foreach(['details' => __('survey.details_tab'), 'family' => __('survey.family_tab'), 'people' => __('survey.people_tab')] as $key => $text)
         <button type="button" role="tab" aria-selected="{{ $tab === $key ? 'true' : 'false' }}" @class(['hc-btn', 'hc-btn-sm', $tab === $key ? 'hc-btn-primary' : 'hc-btn-secondary']) wire:click="$set('tab', '{{ $key }}')">{{ $text }}</button>
         @endforeach
     </nav>
     @endif
     @if($tab === 'family')
     <livewire:visits.family-survey-form :center="$centerId" :visit="$visitId" :key="'survey-'.$visitId" />
+    @elseif($tab === 'people')
+    <livewire:visits.person-survey-form :center="$centerId" :visit="$visitId" :key="'people-'.$visitId" />
     @else
     <div class="visit-sections">
         <x-hc.card :title="__('visits.details')"><dl class="visit-details">
