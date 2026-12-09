@@ -1,0 +1,51 @@
+<?php
+
+return [
+    'family_tab' => 'استبيان العائلة', 'details_tab' => 'معلومات الزيارة', 'save' => 'حفظ الاستبيان', 'saved' => 'تم حفظ الاستبيان.', 'nothing' => 'لا تغييرات للحفظ.',
+    'progress' => 'أقسام الاستبيان', 'answered' => 'مُجاب', 'not_done' => 'يُعبّأ الاستبيان بعد إتمام زيارة M&E.', 'read_only' => 'للقراءة فقط وفق صلاحيتك.',
+    'empty' => 'لا توجد إجابات لهذه الزيارة.', 'copy' => 'نسخ إجابات :name', 'copy_hint' => 'تُنسخ إجابات آخر زيارة سابقة كقيم مبدئية، وتُعلَّم الحقول التي تغيّرها. لا يُحفظ شيء قبل «حفظ الاستبيان».',
+    'copied' => 'نُسخت الإجابات من :name. راجعها ثم احفظ.', 'changed' => 'تغيّر', 'draft_restored' => 'استُعيدت مسودة لم تُحفظ من :time.', 'draft_discard' => 'تجاهل المسودة',
+    'draft_saved' => 'المسودة محفوظة مؤقتاً باسمك', 'unsaved' => 'تغييرات غير محفوظة', 'retired' => 'سؤال أُزيل من الاستبيان الجديد (بيانات قديمة للقراءة)',
+    'add_row' => 'إضافة صف', 'remove_row' => 'حذف الصف', 'no_rows' => 'لا توجد صفوف.', 'yes' => 'نعم', 'no' => 'لا', 'unanswered' => 'لم يُجب', 'choose' => 'اختر…', 'inactive' => 'غير مفعّل',
+    'suggest' => 'من سجلات العمل: :count', 'use' => 'استخدام', 'jump' => 'انتقل إلى القسم',
+    'sections' => [
+        'housing' => 'الوضع المعيشي', 'devices' => 'الأجهزة الكهربائية', 'building' => 'الحالة الفنية للمنزل', 'furniture' => 'الأثاث', 'energy' => 'مصاريف الإضاءة للمنزل',
+        'assets' => 'ممتلكات العائلة', 'expenses' => 'المصاريف (شهرياً)', 'income' => 'الدخل الثابت (شهرياً)', 'aids' => 'المساعدات التي تتلقاها العائلة', 'notes' => 'ملاحظات الزيارة',
+    ],
+    'fields' => [
+        'home_type_id' => 'السكن الحالي', 'displacement_status_id' => 'النزوح', 'rooms_count' => 'عدد الغرف', 'heirs_count' => 'عدد الورثة', 'home_description' => 'وصف المكان',
+        'home_denomination_id' => 'الطائفة', 'living_room_status_id' => 'غرفة المعيشة', 'bed_status_id' => 'الأسرّة',
+        'has_generator_subscription' => 'هل يوجد اشتراك أمبير؟', 'generator_amps' => 'عدد الأمبيرات', 'has_solar' => 'هل يوجد طاقة شمسية؟', 'solar_amps' => 'عدد أمبيرات الطاقة',
+        'has_led_battery' => 'هل يوجد بطارية إنارة (LED)؟', 'has_lithium_battery' => 'هل يوجد بطارية كبيرة (ليثيوم)؟', 'has_battery' => 'هل يوجد بطارية؟',
+        'has_electricity' => 'هل تصل الكهرباء إلى المنزل؟', 'electricity_note' => 'سبب عدم وصول الكهرباء', 'sells_furniture' => 'بيع أغراض المنزل', 'sells_basic_furniture' => 'أغراض أساسية',
+        'sells_secondary_furniture' => 'أغراض ثانوية', 'savings_status' => 'صرف المدخرات', 'has_other_assets' => 'هل يوجد ممتلكات؟', 'has_car' => 'هل يوجد سيارة؟',
+        'food_level' => 'مصروف الطعام', 'other_expenses_note' => 'المصاريف الأخرى', 'has_fixed_income' => 'هل يوجد دخل ثابت شهرياً؟', 'working_members_count' => 'عدد الأفراد العاملين في المنزل',
+        'has_relatives_support' => 'هل يوجد مساعدة أصدقاء / أقارب؟', 'relatives_support_relation_id' => 'الصفة الأسرية', 'relatives_support_residence' => 'مكان الإقامة',
+        'relatives_support_amount' => 'قيمة المساعدة', 'relatives_support_period_id' => 'عدد مرات المساعدة', 'family_note' => 'ملاحظات الفريق',
+        'is_received' => 'يتلقى المساعدة', 'aid_source_id' => 'جهة المساعدة', 'amount' => 'القيمة', 'aid_period_id' => 'عدد مرات المساعدة', 'frequency' => 'نوع المصروف', 'note' => 'ملاحظة',
+        'asset_type_id' => 'نوع الملك', 'rent_cost' => 'آجار', 'installment_cost' => 'قسط', 'rent_income' => 'دخل الإيجار', 'address' => 'العنوان', 'ownership_status' => 'حالة الملك',
+        'sold_year' => 'سنة البيع', 'was_lost' => 'خسارة في الحرب', 'loss_note' => 'سبب الخسارة', 'usage' => 'عمومي / خاص', 'release_year' => 'سنة الصنع', 'fuel_cost' => 'مصروف البنزين',
+        'fuel_frequency' => 'مدة المصروف', 'income_type_id' => 'نوع الدخل',
+    ],
+    'slots' => [
+        'exp_6_home2' => 'الآجار', 'exp_6_12_home' => 'القرض / الرهن', 'aid_5_3_home' => 'مساعدة السكن (قرض / آجار)', 'exp_7_home' => 'قيمة مصروف الأمبير',
+        'aid_4' => 'بدل أمبير', 'aid_16' => 'بدل طاقة شمسية', 'exp_3' => 'فواتير الهاتف', 'exp_19' => 'فواتير المياه', 'exp_20' => 'المنظفات', 'exp_2_home' => 'المواصلات',
+        'exp_11' => 'دين', 'exp_21' => 'دخان', 'exp_22' => 'حيوانات أليفة', 'exp_10' => 'قيمة المصاريف الأخرى', 'aid_11' => 'سلة غذائية', 'aid_20' => 'طعام', 'aid_19' => 'رواتب مسنين',
+        'aid_14' => 'بدل محروقات', 'aid_12' => 'سلة منظفات', 'aid_17_home' => 'ترميم', 'aid_16_home' => 'أخرى',
+    ],
+    'grids' => ['assets' => 'الممتلكات', 'vehicles' => 'السيارات', 'incomes' => 'مصادر الدخل'],
+    'relatives' => 'مساعدة أصدقاء / أقارب',
+    'options' => [
+        'frequency' => ['monthly' => 'شهري', 'yearly' => 'سنوي'], 'usage' => ['public' => 'عمومي', 'private' => 'خاص'],
+        'ownership' => ['undamaged' => 'غير متضرر', 'main_income' => 'يشكّل مصدر الدخل الرئيسي', 'partially_damaged' => 'متضرر جزئياً', 'heavily_damaged' => 'متضرر بشكل كبير', 'destroyed' => 'مدمّر بالكامل', 'sold' => 'تم البيع'],
+        'food_level' => ['below' => 'أقل من المعدل', 'average' => 'ضمن المعدل', 'above' => 'أعلى من المعدل'], 'savings_status' => ['spending' => 'يوجد ويصرف', 'not_spending' => 'يوجد ولا يصرف', 'none' => 'لا يوجد'],
+        'device_state' => ['none' => 'لا يوجد', 'present' => 'يوجد', 'broken' => 'معطل'],
+        'devices' => ['fridge' => 'براد', 'washing_machine' => 'غسالة', 'oven' => 'فرن', 'electric_heater' => 'مدفأة كهربائية', 'fan' => 'مروحة', 'diesel_heater' => 'مدفأة مازوت', 'air_conditioner' => 'مكيف'],
+    ],
+    'errors' => [
+        'bool' => 'اختر نعم أو لا.', 'int' => 'أدخل عدداً صحيحاً بين 0 و999.', 'amps' => 'أدخل رقماً موجباً (منزلة عشرية واحدة).', 'money' => 'أدخل مبلغاً موجباً (منزلتان عشريتان كحد أقصى).',
+        'year' => 'أدخل سنة صحيحة.', 'frequency' => 'اختر شهري أو سنوي.', 'usage' => 'اختر عمومي أو خاص.', 'ownership' => 'اختر حالة الملك من القائمة.', 'list' => 'اختر قيمة مفعّلة من القائمة.',
+        'sold_year' => 'أدخل سنة البيع للملك المباع.', 'rows_with_no' => 'الإجابة «لا» لا تتفق مع وجود صفوف في :section. احذف الصفوف أو غيّر الإجابة.', 'text' => 'النص غير صالح.',
+        'summary' => 'لم يُحفظ الاستبيان. صحّح الحقول المعلّمة.',
+    ],
+];

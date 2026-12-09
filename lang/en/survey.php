@@ -1,0 +1,51 @@
+<?php
+
+return [
+    'family_tab' => 'Family questionnaire', 'details_tab' => 'Visit details', 'save' => 'Save questionnaire', 'saved' => 'Questionnaire saved.', 'nothing' => 'No changes to save.',
+    'progress' => 'Questionnaire sections', 'answered' => 'answered', 'not_done' => 'The questionnaire is filled in once an M&E visit is done.', 'read_only' => 'Read-only for your access.',
+    'empty' => 'This visit has no answers.', 'copy' => 'Copy the answers of :name', 'copy_hint' => 'The latest earlier visit\'s answers are copied as starting values and the fields you change are marked. Nothing is saved until "Save questionnaire".',
+    'copied' => 'Answers copied from :name. Review them, then save.', 'changed' => 'changed', 'draft_restored' => 'An unsaved draft from :time was restored.', 'draft_discard' => 'Discard draft',
+    'draft_saved' => 'Draft kept on the server for you', 'unsaved' => 'Unsaved changes', 'retired' => 'Question removed from the new questionnaire (old data, read-only)',
+    'add_row' => 'Add row', 'remove_row' => 'Remove row', 'no_rows' => 'No rows.', 'yes' => 'Yes', 'no' => 'No', 'unanswered' => 'Not answered', 'choose' => 'Choose…', 'inactive' => 'inactive',
+    'suggest' => 'From work records: :count', 'use' => 'Use', 'jump' => 'Go to section',
+    'sections' => [
+        'housing' => 'Living situation', 'devices' => 'Electrical devices', 'building' => 'Building condition', 'furniture' => 'Furniture', 'energy' => 'Home lighting costs',
+        'assets' => 'Family property', 'expenses' => 'Expenses (monthly)', 'income' => 'Fixed income (monthly)', 'aids' => 'Aid the family receives', 'notes' => 'Visit notes',
+    ],
+    'fields' => [
+        'home_type_id' => 'Current housing', 'displacement_status_id' => 'Displacement', 'rooms_count' => 'Rooms', 'heirs_count' => 'Heirs', 'home_description' => 'Place description',
+        'home_denomination_id' => 'Denomination', 'living_room_status_id' => 'Living room', 'bed_status_id' => 'Beds',
+        'has_generator_subscription' => 'Generator subscription?', 'generator_amps' => 'Amps', 'has_solar' => 'Solar power?', 'solar_amps' => 'Solar amps',
+        'has_led_battery' => 'LED lighting battery?', 'has_lithium_battery' => 'Large (lithium) battery?', 'has_battery' => 'Battery?',
+        'has_electricity' => 'Does electricity reach the home?', 'electricity_note' => 'Why not', 'sells_furniture' => 'Selling home items', 'sells_basic_furniture' => 'Basic items',
+        'sells_secondary_furniture' => 'Secondary items', 'savings_status' => 'Spending savings', 'has_other_assets' => 'Any property?', 'has_car' => 'Any car?',
+        'food_level' => 'Food expenses', 'other_expenses_note' => 'Other expenses', 'has_fixed_income' => 'Fixed monthly income?', 'working_members_count' => 'Working members in the home',
+        'has_relatives_support' => 'Help from friends / relatives?', 'relatives_support_relation_id' => 'Relation', 'relatives_support_residence' => 'Where they live',
+        'relatives_support_amount' => 'Amount', 'relatives_support_period_id' => 'How often', 'family_note' => 'Team notes',
+        'is_received' => 'Receives it', 'aid_source_id' => 'Provider', 'amount' => 'Amount', 'aid_period_id' => 'How often', 'frequency' => 'Expense period', 'note' => 'Note',
+        'asset_type_id' => 'Property type', 'rent_cost' => 'Rent', 'installment_cost' => 'Installment', 'rent_income' => 'Rent income', 'address' => 'Address', 'ownership_status' => 'Property condition',
+        'sold_year' => 'Year sold', 'was_lost' => 'Lost in the war', 'loss_note' => 'Loss reason', 'usage' => 'Public / private', 'release_year' => 'Model year', 'fuel_cost' => 'Fuel cost',
+        'fuel_frequency' => 'Fuel period', 'income_type_id' => 'Income type',
+    ],
+    'slots' => [
+        'exp_6_home2' => 'Rent', 'exp_6_12_home' => 'Loan / mortgage', 'aid_5_3_home' => 'Housing aid (loan / rent)', 'exp_7_home' => 'Generator cost',
+        'aid_4' => 'Generator allowance', 'aid_16' => 'Solar allowance', 'exp_3' => 'Phone bills', 'exp_19' => 'Water bills', 'exp_20' => 'Cleaning products', 'exp_2_home' => 'Transport',
+        'exp_11' => 'Debt', 'exp_21' => 'Tobacco', 'exp_22' => 'Pets', 'exp_10' => 'Other expenses', 'aid_11' => 'Food basket', 'aid_20' => 'Food', 'aid_19' => 'Elderly salaries',
+        'aid_14' => 'Fuel allowance', 'aid_12' => 'Hygiene basket', 'aid_17_home' => 'Repairs', 'aid_16_home' => 'Other',
+    ],
+    'grids' => ['assets' => 'Property', 'vehicles' => 'Cars', 'incomes' => 'Income sources'],
+    'relatives' => 'Help from friends / relatives',
+    'options' => [
+        'frequency' => ['monthly' => 'Monthly', 'yearly' => 'Yearly'], 'usage' => ['public' => 'Public', 'private' => 'Private'],
+        'ownership' => ['undamaged' => 'Undamaged', 'main_income' => 'Main source of income', 'partially_damaged' => 'Partly damaged', 'heavily_damaged' => 'Heavily damaged', 'destroyed' => 'Destroyed', 'sold' => 'Sold'],
+        'food_level' => ['below' => 'Below average', 'average' => 'Average', 'above' => 'Above average'], 'savings_status' => ['spending' => 'Has and spends', 'not_spending' => 'Has, does not spend', 'none' => 'None'],
+        'device_state' => ['none' => 'None', 'present' => 'Present', 'broken' => 'Broken'],
+        'devices' => ['fridge' => 'Fridge', 'washing_machine' => 'Washing machine', 'oven' => 'Oven', 'electric_heater' => 'Electric heater', 'fan' => 'Fan', 'diesel_heater' => 'Diesel heater', 'air_conditioner' => 'Air conditioner'],
+    ],
+    'errors' => [
+        'bool' => 'Choose yes or no.', 'int' => 'Enter a whole number from 0 to 999.', 'amps' => 'Enter a positive number (one decimal).', 'money' => 'Enter a positive amount (two decimals at most).',
+        'year' => 'Enter a valid year.', 'frequency' => 'Choose monthly or yearly.', 'usage' => 'Choose public or private.', 'ownership' => 'Choose the property condition.', 'list' => 'Choose an active value from the list.',
+        'sold_year' => 'Enter the year a sold property was sold.', 'rows_with_no' => '"No" does not match the rows in :section. Remove the rows or change the answer.', 'text' => 'Invalid text.',
+        'summary' => 'The questionnaire was not saved. Fix the marked fields.',
+    ],
+];
