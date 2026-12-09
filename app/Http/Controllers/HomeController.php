@@ -3,14 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Center;
+use App\Services\Desk\DeskCards;
 use App\Services\Desk\HomeFacts;
 use App\Support\CenterContext;
 use Illuminate\View\View;
 
-/** Home: the center summary. M4 turns it into "My desk", as in Micro Projects. */
+/** Home: "My desk" (the work waiting for this account, T26) and the center summary. */
 class HomeController
 {
-    public function __invoke(HomeFacts $facts, CenterContext $context): View
+    public function __invoke(HomeFacts $facts, CenterContext $context, DeskCards $desk): View
     {
         $center = Center::find($context->current());
 
@@ -18,6 +19,7 @@ class HomeController
             'center' => $center === null ? null : (app()->getLocale() === 'en' ? $center->name_en : $center->name_ar),
             'counts' => $facts->counts(),
             'programs' => $facts->programs(),
+            'desk' => $center === null ? [] : $desk->for(auth()->user(), $center->id),
         ]);
     }
 }

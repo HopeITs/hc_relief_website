@@ -244,3 +244,17 @@
 - `OperationsReports`: `ageGender($actor,$center,['scope'=>all|active,'program','distribution','partner'])` (أفراد فعّالون = بلا حالة أو حالة `is_active_member`، ولم يغادروا؛ العمر `max(سنة الآن − سنة الميلاد, 1)`)، `compare($actor,$center,$distribution,$partner?)` (السابق = أحدث توزيع بتاريخ أقدم)، `schedule($actor,$center,$year,$program?)` (أول موعد في `distribution_slots`)، `indicators($actor,$center,$year?)`، `productivity($actor,$center,$from,$to)` (حد أقصى 800 يوم).
 - مؤشرات الزيارات والتوزيعات والشكاوى تُحسب للسنة المختارة (حسب تاريخ الزيارة/التوزيع/الاستلام)، والبقية آنية؛ النقد المسلَّم من صفوف القوائم المعتمدة المستلمة (بلا العيني).
 - `OperationsExport::table()` يبني العناوين والصفوف نفسها للشاشة والملف؛ تقارير الشكاوى لدى T23 والمالية لدى T20.
+
+## T25 — سجل الأحداث
+
+- الملكية: `app/Services/Audit/AuditLog.php` و`app/Livewire/Audit/Index.php` و`app/Http/Controllers/AuditExportController.php` و`resources/views/livewire/audit/` و`lang/{ar,en}/audit.php` والمساران `admin.audit` و`admin.audit.export` (throttle 20/دقيقة).
+- الصلاحيات: `audit.view` في المركز للقراءة؛ التصدير يضيف `reports.export`. كل استدعاء يتحقق من جديد.
+- `AuditLog::page($actor,$center,$f)` و`rows()` بمرشحات `source` (`events`|`legacy`)، `from`، `to`، `module`، `outcome`، `account`، `q`. أحداث المركز + أحداث بلا مركز لحسابات لها صلاحية فيه. الأرشيف: `legacy_audit_log` للمركز، `module` هنا اسم الشاشة.
+- `download()` يسجل `exports.audit`؛ تصدير الأرشيف بلا `sql_text`. القراءة فقط: لا تعديل ولا حذف.
+
+## T26 — مكتبي والصفحات المجمعة
+
+- الملكية: `app/Services/Desk/DeskCards.php` و`app/Tables/{ActiveFamiliesTable,AidHistoryTable}.php` (مسجلتان في `TableRegistry::LISTS` بمفتاحي `active_families` و`aid_history`) و`app/Livewire/Desk/{Active,AidHistory}.php` والمساران `families.active` و`families.aid` و`lang/{ar,en}/desk.php`.
+- `DeskCards::for($actor,$center)`: بطاقات (مفتاح، عدد، مسار) تُعرض فقط عند وجود صلاحية فتح صفحتها؛ الاستعلامات مباشرة على الجداول مقيدة بالمركز.
+- `ActiveFamiliesTable`: `family_enrollments` الفعّالة غير المحذوفة؛ أول مساعدة = `first_received_on` وإلا أقدم استلام عبر الربط نفسه؛ عمود المجموع بصلاحية `distributions.view`.
+- `AidHistoryTable` (`distributions.view`): صفوف `payout_list_items` ذات `is_received`.

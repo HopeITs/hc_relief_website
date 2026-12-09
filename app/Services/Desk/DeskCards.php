@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Services\Desk;
+
+use App\Models\Account;
+use App\Services\AccountAccess;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * T26: "My desk" — the work waiting for this account in the current center, one card per task, each shown only when the account holds
+ * the capability that opens its page. A card is a count and a link; it never changes a statistic's definition.
+ */
+final class DeskCards
+{
+    public function __construct(private AccountAccess $access) {}
+
+    /** @return list<array{key: string, count: int, route: string, tone: string}> */
+    public function for(Account $actor, int $center): array
+    {
+        AccountAccess::forget();
+        $can = fn (string $capability) => $this->access->check($actor, $center, $capability);
+        $today = now()->toDateString();
+        $month = now()->startOfMonth()->toDateString();
+        $open = fn () => DB::table('complaints')->where('center_id', $center)->whereNull('deleted_at')->whereIn('status', ['new', 'under_review']);
+        $cards = [];
+
+        if ($can('complaints.view')) {
+            $cards[] = ['my_complaints', $open()->where('assigned_to', $actor->id)->count(), 'complaints.index', 'brand'];
+        }
+        if ($can('complaints.manage')) {
+            $cards[] = ['unassigned_complaints', $open()->whereNull('assigned_to')->count(), 'complaints.index', 'warn'];
+        }
+        if ($can('visits.view')) {
+            $cards[] = ['visits_due', DB::table('visits')->where('center_id', $center)->whereNull('deleted_at')->where('state', 'scheduled')->where('scheduled_on', '<=', $today)->count(), 'visits.index', 'warn'];
+        }
+        if ($can('distributions.view')) {
+            $cards[] = ['lists_pending', DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->where('dp.center_id', $center)
+                ->whereNull('dp.deleted_at')->whereNull('d.deleted_at')->where('dp.list_approved', false)->count(), 'distributions.index', 'warn'];
+            $cards[] = ['receipts_month', DB::table('payout_list_items')->where('center_id', $center)->whereNull('deleted_at')->where('is_received', true)->where('received_at', '>=', $month.' 00:00:00')->count(), 'families.aid', 'neutral'];
+        }
+        if ($can('families.view')) {
+            $cards[] = ['active_families', DB::table('family_enrollments')->where('center_id', $center)->where('is_active', true)->whereNull('deleted_at')->distinct()->count('family_id'), 'families.active', 'neutral'];
+            $cards[] = ['new_families', DB::table('families')->where('center_id', $center)->whereNull('deleted_at')->where('created_at', '>=', $month.' 00:00:00')->count(), 'families.index', 'neutral'];
+        }
+        if ($can('audit.view')) {
+            $cards[] = ['denied_today', DB::table('account_audit_events')->where('center_id', $center)->where('outcome', 'denied')->where('occurred_at', '>=', $today.' 00:00:00')->count(), 'admin.audit', 'danger'];
+        }
+
+        return array_map(fn ($c) => ['key' => $c[0], 'count' => (int) $c[1], 'route' => $c[2], 'tone' => $c[3]], $cards);
+    }
+}

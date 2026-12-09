@@ -7,6 +7,18 @@
                 @if($center)<p>{{ __('hc.home_intro', ['center' => $center]) }}</p>@endif
             </div>
         </header>
+        @if($desk !== [])
+        <section aria-labelledby="desk-title" style="margin-block-end:20px">
+            <h2 id="desk-title" style="margin-block-end:8px">{{ __('desk.title') }}</h2>
+            <div class="hc-grid hc-grid-stats">
+                @foreach($desk as $card)
+                    <a href="{{ route($card['route'], ['locale' => app()->getLocale()]) }}" class="row-link" style="text-decoration:none;color:inherit" data-desk="{{ $card['key'] }}">
+                        <x-hc.stat :label="__('desk.cards.'.$card['key'])" :value="number_format($card['count'])" :note="__('desk.notes.'.$card['key'])" :accent="['warn' => 'var(--warn, #b7791f)', 'danger' => 'var(--danger, #BE1F24)', 'neutral' => 'var(--muted)'][$card['tone']] ?? null"/>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+        @endif
         <div class="hc-grid hc-grid-stats" style="margin-block-end:20px">
             @foreach($counts as $key => $value)
                 <x-hc.stat :label="__('hc.stat_'.$key)" :value="number_format($value)" data-stat="{{ $key }}"/>
