@@ -29,7 +29,7 @@ class SchemaTest extends TestCase
     public function test_the_schema_file_is_the_approved_one(): void
     {
         [$approved, $schema] = $this->schema();
-        $this->assertSame('v4', $approved['version']);
+        $this->assertSame('v5', $approved['version']);
         $this->assertSame($approved['sha256'], $schema['sha256']);
         $this->assertSame([], $schema['validation_errors']);
     }
@@ -37,7 +37,7 @@ class SchemaTest extends TestCase
     public function test_every_table_and_column_of_the_schema_exists(): void
     {
         [, $schema] = $this->schema();
-        $this->assertCount(91, $schema['tables']);
+        $this->assertCount(92, $schema['tables']);
         foreach ($schema['tables'] as $table => $t) {
             $this->assertTrue(Schema::hasTable($table), "missing table {$table}");
             $this->assertSame(array_column($t['columns'], 'name'), Schema::getColumnListing($table), "columns of {$table}");
@@ -53,7 +53,7 @@ class SchemaTest extends TestCase
             $expected += count(array_filter($t['columns'], fn ($c) => isset($c['references'])));
             $found += count(Schema::getForeignKeys($table));
         }
-        $this->assertSame(257, $expected);
+        $this->assertSame(264, $expected);
         $this->assertSame($expected, $found);
     }
 

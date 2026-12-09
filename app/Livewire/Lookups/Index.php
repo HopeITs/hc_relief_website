@@ -3,10 +3,12 @@
 namespace App\Livewire\Lookups;
 
 use App\Services\AccountAccess;
+use App\Services\Attachments\AttachmentStore;
 use App\Services\Lookups\LookupCatalog;
 use App\Services\Lookups\LookupEditor;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -104,6 +106,10 @@ class Index extends Component
         session()->flash('lookup_status', __('lookups.deleted'));
     }
 
+    /** The attachments drawer added or removed a program file: refresh the counts. */
+    #[On('attachments-changed')]
+    public function attachmentsChanged(): void {}
+
     public function render(): mixed
     {
         $catalog = app(LookupCatalog::class);
@@ -113,6 +119,8 @@ class Index extends Component
             'rows' => $rows, 'tables' => $catalog->tables(), 'fields' => $catalog->fields($this->table),
             'scoped' => $catalog->definition($this->table)['scope'] === 'center_lookup',
             'centers' => app(AccountAccess::class)->centers(auth()->user(), 'lookups.manage'),
+            'attachmentCounts' => $this->table === 'programs'
+                ? app(AttachmentStore::class)->counts(auth()->user(), $this->centerId, 'program', collect($rows->items())->pluck('id')->all()) : [],
             'categories' => $this->table === 'diseases' ? DB::table('disease_categories')->orderBy('sort_order')->get() : collect(),
         ])->layout('components.layouts.hc', ['title' => __('lookups.title')]);
     }

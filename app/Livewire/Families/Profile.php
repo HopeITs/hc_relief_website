@@ -3,6 +3,7 @@
 namespace App\Livewire\Families;
 
 use App\Services\AccountAccess;
+use App\Services\Attachments\AttachmentStore;
 use App\Services\Families\FamilyCohabitations;
 use App\Services\Families\FamilyFlags;
 use App\Services\Families\FamilyService;
@@ -10,6 +11,7 @@ use App\Services\FamilyScreens\Workspace;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -94,6 +96,10 @@ class Profile extends Component
         session()->flash('family_saved', __('family-ui.link_removed'));
     }
 
+    /** The attachments drawer added or removed a file: refresh the count on the button. */
+    #[On('attachments-changed')]
+    public function attachmentsChanged(): void {}
+
     public function render()
     {
         $profile = $this->profile();
@@ -109,7 +115,9 @@ class Profile extends Component
             'area_id' => DB::table('areas')->where('center_id', $this->centerId)->where('id', $profile['family']['area_id'])->value($name)];
         $actors = $history ? DB::table('accounts')->whereIn('id', collect($history->items())->pluck('account_id')->filter())->pluck('name', 'id')->all() : [];
 
-        return view('livewire.families.profile', compact('profile', 'tabs', 'canManage', 'rows', 'history', 'candidates', 'labels', 'actors'))
+        $attachmentCount = app(AttachmentStore::class)->counts(auth()->user(), $this->centerId, 'family', [$this->familyId])[$this->familyId] ?? 0;
+
+        return view('livewire.families.profile', compact('profile', 'tabs', 'canManage', 'rows', 'history', 'candidates', 'labels', 'actors', 'attachmentCount'))
             ->layout('components.layouts.hc', ['title' => __('family-ui.file').' · '.$profile['family']['code']]);
     }
 }

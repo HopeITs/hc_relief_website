@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>F2F — مقترح المخطط v5: المرفقات</title>
+<style>
+body{font-family:"Somar Sans",Tahoma,sans-serif;margin:0;background:#f7f7f8;color:#1d1d1f;line-height:1.7}
+header{background:#BE1F24;color:#fff;padding:24px 32px}header h1{margin:0 0 4px;font-size:22px}header p{margin:0;opacity:.9}
+main{max-width:1000px;margin:0 auto;padding:24px}
+h2{font-size:18px;margin:28px 0 10px}
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:16px 20px;margin:0 0 16px}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid #eee;padding:7px 8px;text-align:start;vertical-align:top}
+th{background:#fafafa;font-weight:600}
+code{direction:ltr;unicode-bidi:embed;font-family:Consolas,monospace;font-size:12.5px;background:#f3f3f5;border-radius:4px;padding:0 4px}
+.b{display:inline-block;border-radius:999px;padding:0 10px;font-size:12px}
+.new{background:#e7f6ec;color:#1e6b3a}.del{background:#fdecea;color:#9b1c1c}.same{background:#eef1f6;color:#33415c}
+.ask{border:1px solid #BE1F24;background:#fdf3f3}
+.sha{display:inline-block;direction:ltr;font-family:Consolas,monospace;font-size:12px;word-break:break-all}
+@media (max-width:640px){main{padding:12px}td,th{padding:6px 4px;font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>مقترح المخطط v5 — قسم مرفقات لكل سجل</h1>
+  <p>معتمدة من المالك (2026-12-08)، مع شرط زر إضافة واستعراض للمرفقات عند كل قسم معني إلى جانب الصفحة المركزية.</p>
+</header>
+<main>
+
+<div class="card">
+  <p><strong>الهدف:</strong> مكان واحد لرفع الأوراق الممسوحة (PDF أو صور) وعرضها وتحميلها لكل عائلة وفرد وزيارة وجهة وبرنامج/ممول وتوزيع وشكوى، مع تصنيف وملاحظة لكل ملف.</p>
+  <p><strong>ما لا يتغيّر:</strong></p>
+  <ul>
+    <li>التوقيع الرقمي يبقى في <code>payout_list_items.signature_path</code> مع كل سطر استلام (T18).</li>
+    <li>الشعارات تبقى في <code>logo_path</code> للجهات والبرامج.</li>
+  </ul>
+  <p>بصمة v5 المقترحة: <span class="sha">dc8b6a4a9a5a9f4549655780f6c800e4ae081bc4e14c43e4d7f7d1aefd335db4</span><br>
+  بصمة v4 المعتمدة: <span class="sha">b5e8140f759ec27f2775802bae420a40980f7710ea36174b4f8af8cc09fd5b42</span></p>
+  <p>92 جدولاً و1,095 عموداً. الأعمدة القديمة مغطاة كلها (953 من 953)، ولا أخطاء تحقق. البرنامج المكتبي لم يكن فيه مرفقات، فلا بيانات قديمة تُنقل إلى هذه الجداول.</p>
+</div>
+
+<h2>التغييرات</h2>
+<div class="card">
+<table>
+  <tr><th>الجدول</th><th>التغيير</th><th>السبب</th></tr>
+  <tr><td><code>attachments</code></td><td><span class="b new">جديد</span></td><td>كل ملف مرتبط بسجل واحد فقط</td></tr>
+  <tr><td><code>attachment_categories</code></td><td><span class="b new">جديد</span></td><td>تصنيفات الوثائق؛ قائمة قابلة للتعديل من «القوائم والبرامج»</td></tr>
+  <tr><td><code>distribution_attachments</code></td><td><span class="b del">يُستبدل</span></td><td>جدول جديد منذ v2 بلا بيانات قديمة؛ دوره (قوائم التوقيع الورقية لكل توزيع ولكل جهة منه) ينتقل إلى <code>attachments</code></td></tr>
+  <tr><td>بقية الجداول</td><td><span class="b same">بلا تغيير</span></td><td>—</td></tr>
+</table>
+</div>
+
+<h2><code>attachments</code></h2>
+<div class="card">
+<table>
+  <tr><th>العمود</th><th>النوع</th><th>المعنى</th></tr>
+  <tr><td><code>center_id</code></td><td>مرجع، إلزامي</td><td>المركز؛ كل ملف معزول ضمن مركزه</td></tr>
+  <tr><td><code>family_id</code></td><td>مرجع، اختياري</td><td>العائلة</td></tr>
+  <tr><td><code>person_id</code></td><td>مرجع، اختياري</td><td>الفرد</td></tr>
+  <tr><td><code>visit_id</code></td><td>مرجع، اختياري</td><td>الزيارة</td></tr>
+  <tr><td><code>partner_id</code></td><td>مرجع، اختياري</td><td>الجهة</td></tr>
+  <tr><td><code>program_id</code></td><td>مرجع، اختياري</td><td>البرنامج / الممول</td></tr>
+  <tr><td><code>distribution_id</code></td><td>مرجع، اختياري</td><td>التوزيع</td></tr>
+  <tr><td><code>distribution_partner_id</code></td><td>مرجع، اختياري</td><td>جهة ضمن التوزيع؛ لا يُملأ إلا مع <code>distribution_id</code></td></tr>
+  <tr><td><code>complaint_id</code></td><td>مرجع، اختياري</td><td>الشكوى</td></tr>
+  <tr><td><code>category_id</code></td><td>مرجع، اختياري</td><td>التصنيف</td></tr>
+  <tr><td><code>title</code></td><td>نص 150</td><td>عنوان قصير</td></tr>
+  <tr><td><code>note</code></td><td>نص طويل</td><td>ملاحظة</td></tr>
+  <tr><td><code>document_date</code></td><td>تاريخ</td><td>تاريخ الوثيقة الورقية، وهو غير تاريخ الرفع</td></tr>
+  <tr><td><code>file_path</code>، <code>original_name</code>، <code>mime_type</code>، <code>size_bytes</code></td><td>—</td><td>الملف على القرص الخاص كما في T05</td></tr>
+  <tr><td><code>created_by</code>، <code>created_at</code>، <code>updated_by</code>، <code>updated_at</code>، <code>deleted_at</code></td><td>قياسية</td><td>من رفع ومتى. الحذف منطقي، ويبقى الملف</td></tr>
+</table>
+<p><strong>القاعدة:</strong> يُملأ مرجع مالك واحد فقط، والاستثناء جهة التوزيع مع توزيعها. صيغة المخطط لا تدعم قيد CHECK، فتفرضها خدمة المرفقات وتغطيها الاختبارات.</p>
+<p>اخترنا أعمدة مرجع حقيقية بدل نوع+رقم عام. بهذا تبقى المفاتيح الأجنبية في القاعدة، ويستمر منع حذف أي سجل له ملفات كما في بقية النظام.</p>
+</div>
+
+<h2>التصنيفات المقترحة للبذر (قابلة للتعديل)</h2>
+<div class="card">
+<table>
+  <tr><th>الرمز</th><th>التصنيف</th><th>يظهر في</th></tr>
+  <tr><td><code>signed_list</code></td><td>قائمة توقيع موقّعة ورقياً</td><td>التوزيع</td></tr>
+  <tr><td><code>delivery_proof</code></td><td>إثبات تسليم</td><td>التوزيع، العائلة</td></tr>
+  <tr><td><code>item_list</code></td><td>قائمة الأصناف</td><td>التوزيع</td></tr>
+  <tr><td><code>approval</code></td><td>موافقة / اعتماد</td><td>التوزيع، البرنامج، الجهة</td></tr>
+  <tr><td><code>donor_document</code></td><td>وثيقة الممول</td><td>البرنامج، التوزيع</td></tr>
+  <tr><td><code>agreement</code></td><td>اتفاقية / عقد</td><td>الجهة، البرنامج</td></tr>
+  <tr><td><code>financial</code></td><td>وثيقة مالية</td><td>الجهة، البرنامج، التوزيع</td></tr>
+  <tr><td><code>identity</code></td><td>وثيقة شخصية</td><td>العائلة، الفرد</td></tr>
+  <tr><td><code>medical</code></td><td>تقرير طبي</td><td>الفرد، العائلة</td></tr>
+  <tr><td><code>education</code></td><td>وثيقة تعليمية</td><td>الفرد</td></tr>
+  <tr><td><code>visit_document</code></td><td>ورقة الزيارة</td><td>الزيارة</td></tr>
+  <tr><td><code>complaint_document</code></td><td>وثيقة الشكوى</td><td>الشكوى</td></tr>
+  <tr><td><code>other</code></td><td>أخرى</td><td>الكل</td></tr>
+</table>
+</div>
+
+<h2>الصلاحيات (من الصلاحيات الحالية، بلا أدوار جديدة)</h2>
+<div class="card">
+<table>
+  <tr><th>المرفق تابع لـ</th><th>العرض والتحميل</th><th>الرفع والإزالة</th></tr>
+  <tr><td>عائلة</td><td><code>families.view</code></td><td><code>families.manage</code></td></tr>
+  <tr><td>فرد</td><td><code>people.view</code></td><td><code>people.manage</code></td></tr>
+  <tr><td>زيارة</td><td><code>visits.view</code></td><td><code>visits.manage</code></td></tr>
+  <tr><td>جهة</td><td><code>partners.view</code></td><td><code>partners.manage</code></td></tr>
+  <tr><td>برنامج / ممول</td><td>أي حساب فعّال في مركز الملف</td><td><code>lookups.manage</code></td></tr>
+  <tr><td>توزيع وجهة توزيع</td><td><code>distributions.view</code></td><td><code>distributions.manage</code></td></tr>
+  <tr><td>شكوى</td><td><code>complaints.view</code></td><td><code>complaints.manage</code></td></tr>
+</table>
+<p>الأنواع المسموحة والحجم كما في T05: PDF وJPG وPNG وWEBP حتى 10 ميغابايت، ويُفحص النوع من محتوى الملف. كل رفع وتحميل وإزالة يُسجَّل في التدقيق.</p>
+</div>
+
+<h2>بعد الاعتماد</h2>
+<div class="card">
+<ol>
+  <li>تثبيت v5 في <code>database/schema/approved.php</code>، وتوليد الـ migrations والنماذج بالأمر المعتاد. migration إضافية تنشئ الجدولين على القواعد القائمة وتنقل أي صف موجود في <code>distribution_attachments</code> إليه بملفه وتاريخه، ثم تحذف الجدول القديم. الرجوع يعيدها كما كانت.</li>
+  <li>تعميم خدمة T05 لأي مالك من القائمة، مع مكوّن واحد <code>attachments.manager</code> يُضمَّن هكذا: <code>owner="family" :owner-id</code>.</li>
+  <li>ربط القسم في T12 بكل شاشة عند جاهزيتها:
+    <ul>
+      <li>الجهات والبرامج الآن.</li>
+      <li>العائلة (T08)، والفرد (T10)، والزيارة (T13)، والتوزيع (T15)، والشكوى (T23) عند بنائها.</li>
+    </ul>
+  </li>
+  <li>تقرير وفلتر «له مرفقات» يدخلان في البحث والتقارير (T22/T24).</li>
+</ol>
+</div>
+
+<div class="card ask">
+  <p><strong>للاعتماد:</strong> أرسل «موافق على v5»، أو اكتب ما تريد تعديله: أماكن أخرى، أو تصنيفات، أو صلاحيات.</p>
+</div>
+
+</main>
+</body>
+</html>

@@ -20,16 +20,21 @@
 - الحفظ والحذف مع التدقيق في معاملة واحدة. الحذف مرفوض عند وجود أي مرجع في المخطط، ولو في مركز آخر أو سجل محذوف منطقياً، أو في `lookup_legacy_map`. التعطيل متاح دون مسح التاريخ.
 - لا تُضاف أنواع أسئلة أو قواعد أهلية أو حقول مخطط ضمن هذه الوحدة. ترتيب العرض رقمي مع فصل التعادل بالمعرّف، والبحث بالاسمين مع صفحات من 25 قيمة.
 
-## T05 — المرفقات الخاصة
+## T05 — المرفقات الخاصة (معمّمة في المخطط v5)
 
-- الملكية: `app/Services/Attachments/AttachmentStore.php` و`app/Http/Controllers/AttachmentController.php` و`app/Livewire/Attachments/{Manager,Logo}.php` و`resources/views/livewire/attachments` و`lang/{ar,en}/attachments.php` و`tests/Feature/AttachmentsTest.php`.
-- التخزين مقصور على المخطط المعتمد: `distribution_attachments` (عدة ملفات لكل توزيع، واختيارياً لجهة منه)، و`logo_path` في `partners` (حسب المركز) و`programs` (مشترك). التوقيع `payout_list_items.signature_path` تملكه T18، و`accounts.avatar_path` بلا شاشة بعد.
-- القرص الخاص `local` (`storage/app/private`)؛ لا رابط عام. المسارات: `attachments/{center}/distributions/{distribution}/{ulid}.{ext}` و`logos/{center}/partners/{id}/…` و`logos/programs/{id}/…`.
-- المسارات: `/{locale}/attachments/{id}` باسم `attachments.show` (عرض داخل المتصفح، و`?download=1` للتحميل)، و`/{locale}/logos/{partner|program}/{id}` باسم `attachments.logo`؛ داخل حراس الدخول والحساب والمراكز.
-- الصلاحيات تُفحص في الخدمة لكل استدعاء: المرفقات `distributions.view` للعرض و`distributions.manage` للرفع والإزالة في مركز التوزيع؛ شعار الجهة `partners.view`/`partners.manage` في مركزها؛ شعار البرنامج يعرضه أي حساب فعّال، ويغيّره من يملك `lookups.manage` في المركز المحدد. معرّف من مركز غير مسموح يُجاب بـ 404 ويُسجل كمرفوض.
-- الفحص: النوع من محتوى الملف (`finfo`) لا من الاسم أو المتصفح، مع الامتداد والحجم. المرفقات: PDF/JPG/PNG/WEBP حتى 10 ميغابايت؛ الشعارات: JPG/PNG/WEBP حتى 2 ميغابايت (لا SVG). الاسم الأصلي يُنظّف من المسارات والمحارف الخاصة. الملفات القديمة بنوع غير معروف تُحمّل كبايتات فقط، والمسارات التي تخرج عن القرص ترفض.
-- لا فقدان بيانات: الإزالة حذف منطقي للصف ويبقى الملف؛ تبديل الشعار أو إزالته يبقي الملف السابق. الرفع والإزالة وتغيير الشعار والتحميل تُسجل في `account_audit_events`؛ عند فشل الحفظ يُحذف الملف الجديد.
-- التضمين: `<livewire:attachments.manager :center-id :distribution-id :distribution-partner-id />` و`<livewire:attachments.logo owner="partner|program" :owner-id :center-id />`. ربطهما بشاشات التوزيع والجهات والبرامج يتم في T12/T09/T15 دون تعديل الخدمة.
+- الملكية: `app/Services/Attachments/AttachmentStore.php` و`app/Http/Controllers/AttachmentController.php` و`app/Livewire/Attachments/{Panel,Index,Logo}.php` و`resources/views/livewire/attachments` و`resources/views/components/attachments/button.blade.php` و`lang/{ar,en}/attachments.php` و`tests/Feature/{AttachmentsTest,AttachmentLinksTest}.php`.
+- التخزين حسب v5: جدول `attachments`، كل ملف تابع لسجل واحد من سبعة (`AttachmentStore::OWNERS`): عائلة، فرد، زيارة، جهة، برنامج/ممول، توزيع (واختيارياً جهة منه عبر `distribution_partner_id`)، شكوى. معه تصنيف من `attachment_categories` (قائمة تُحرَّر من «القوائم والبرامج»؛ `applies_to` يحدد الأقسام التي يظهر فيها) وعنوان وملاحظة وتاريخ الوثيقة. والشعارات في `logo_path` للجهات والبرامج. التوقيع `payout_list_items.signature_path` تملكه T18.
+- القرص الخاص `local`؛ لا رابط عام. المسار `attachments/{center}/{families|people|visits|partners|programs|distributions|complaints}/{id}/{ulid}.{ext}`، والشعارات `logos/{center}/partners/{id}/…` و`logos/programs/{id}/…`.
+- المسارات: `/{locale}/attachments` (الصفحة المركزية `attachments.index`)، و`/{locale}/attachments/{id}` (`attachments.show`، و`?download=1` للتحميل)، و`/{locale}/logos/{partner|program}/{id}`.
+- الصلاحيات تُفحص في الخدمة لكل استدعاء بصلاحية قسم السجل في مركز الملف: `families|people|visits|partners|distributions|complaints.view` للعرض و`.manage` للرفع والتعديل والإزالة. ملفات البرنامج يقرؤها أي حساب في المركز ويغيّرها `lookups.manage`. ملف من مركز أو قسم غير مسموح يُجاب بـ 404 ويُسجَّل كمرفوض.
+- الفحص: النوع من محتوى الملف (`finfo`)، PDF/JPG/PNG/WEBP حتى 10 ميغابايت؛ الشعارات JPG/PNG/WEBP حتى 2 ميغابايت. التصنيف يجب أن يناسب القسم، والعنوان حتى 150، والملاحظة حتى 5000، وتاريخ الوثيقة ليس في المستقبل.
+- لا فقدان بيانات: الإزالة حذف منطقي ويبقى الملف. الرفع والتعديل والإزالة والتحميل وتغيير الشعار تُسجَّل في `account_audit_events` (`subject_type = attachments`).
+- التضمين في أي شاشة: الزر `<x-attachments.button owner="family" :id :center :count :name />` بجانب السجل، و`<livewire:attachments.panel />` مرة واحدة في الصفحة. العدّ لأزرار قائمة: `AttachmentStore::counts($actor, $center, $owner, $ids)`. الصفحة التي فيها أزرار تستمع لـ `attachments-changed` لتحديث العدّ.
+
+## T12 — ربط المرفقات بالأقسام
+
+- مربوط ومختبر: الجهات (زر في كل صف)، البرامج في «القوائم والبرامج» (زر في كل صف، مع الشعار في المحرر)، ملف العائلة (زر في رأس الصفحة)، والصفحة المركزية «المرفقات» (كل ما يحق للحساب رؤيته، مع فلاتر وإضافة مرفق لأي سجل عبر اختيار القسم والسجل).
+- يبقى على أصحاب الشاشات، بسطرين من البند السابق: ملف الفرد (T10)، الزيارة (T13)، التوزيع وجهاته (T15/T17، مع `:partner`)، الشكوى (T23). حتى ذلك الحين تُضاف ملفاتها من الصفحة المركزية.
 
 ## T06 — أدوات القوائم والبحث العربي والتصدير الخاص
 

@@ -60,4 +60,9 @@ class Complaint extends CenterModel
     {
         return $this->hasMany(ComplaintUpdate::class, 'complaint_id');
     }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class, 'complaint_id');
+    }
 }

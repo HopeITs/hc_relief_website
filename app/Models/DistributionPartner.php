@@ -75,8 +75,8 @@ class DistributionPartner extends CenterModel
         return $this->hasMany(PayoutListItem::class, 'distribution_partner_id');
     }
 
-    public function distributionAttachments(): HasMany
+    public function attachments(): HasMany
     {
-        return $this->hasMany(DistributionAttachment::class, 'distribution_partner_id');
+        return $this->hasMany(Attachment::class, 'distribution_partner_id');
     }
 }

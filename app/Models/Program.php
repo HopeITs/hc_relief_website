@@ -38,4 +38,9 @@ class Program extends Model
     {
         return $this->hasMany(EligibilityCriterion::class, 'program_id');
     }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class, 'program_id');
+    }
 }

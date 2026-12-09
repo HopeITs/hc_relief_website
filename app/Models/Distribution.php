@@ -59,8 +59,8 @@ class Distribution extends CenterModel
         return $this->hasMany(DistributionPartner::class, 'distribution_id');
     }
 
-    public function distributionAttachments(): HasMany
+    public function attachments(): HasMany
     {
-        return $this->hasMany(DistributionAttachment::class, 'distribution_id');
+        return $this->hasMany(Attachment::class, 'distribution_id');
     }
 }

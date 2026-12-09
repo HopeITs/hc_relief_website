@@ -35,7 +35,7 @@ return [
     ],
     'scales' => ['none' => 'None', 'general' => 'General', 'motor' => 'Motor', 'visual' => 'Visual', 'hearing' => 'Hearing', 'cancer' => 'Cancer'],
     'tables' => [
-        'programs' => 'Programs', 'denominations' => 'Denominations', 'areas' => 'Areas',
+        'programs' => 'Programs', 'attachment_categories' => 'Attachment categories', 'denominations' => 'Denominations', 'areas' => 'Areas',
         'nationalities' => 'Nationalities', 'relations' => 'Family relationships', 'marital_statuses' => 'Marital statuses',
         'education_levels' => 'Education levels', 'education_types' => 'Education types', 'education_fields' => 'Education fields',
         'home_types' => 'Home types', 'displacement_statuses' => 'Displacement statuses', 'bed_statuses' => 'Bed statuses',

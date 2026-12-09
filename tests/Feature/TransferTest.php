@@ -122,7 +122,7 @@ class TransferTest extends TestCase
 
     public function test_approved_schema_loader_verifies_the_canonical_sha(): void
     {
-        $this->assertSame('f2f-unified-v4', UnifiedSchema::load()['meta']['version']);
+        $this->assertSame('f2f-unified-v5', UnifiedSchema::load()['meta']['version']);
     }
 
     public function test_source_float_is_converted_from_its_stored_value_before_php_formats_it(): void

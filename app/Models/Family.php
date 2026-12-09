@@ -122,4 +122,9 @@ class Family extends CenterModel
     {
         return $this->hasMany(Complaint::class, 'family_id');
     }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class, 'family_id');
+    }
 }

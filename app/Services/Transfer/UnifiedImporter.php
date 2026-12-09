@@ -57,7 +57,8 @@ final class UnifiedImporter
                 $this->accounts();
                 $this->programs();
                 foreach ($this->schema['tables'] as $table => $definition) {
-                    if (in_array($definition['scope'], ['lookup', 'center_lookup'], true)) {
+                    // Lists new in the web app (no desktop source, e.g. attachment_categories) are seeded by their migration.
+                    if (in_array($definition['scope'], ['lookup', 'center_lookup'], true) && isset($definition['source'])) {
                         $this->lookup($table, $definition);
                     }
                 }

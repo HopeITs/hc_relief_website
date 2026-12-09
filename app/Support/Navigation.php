@@ -29,6 +29,7 @@ final class Navigation
             ['key' => 'balances', 'icon' => 'coins', 'route' => 'balances.index', 'capability' => 'balances.view', 'task' => 'M4.8'],
         ],
         'follow' => [
+            ['key' => 'attachments', 'icon' => 'file', 'route' => 'attachments.index', 'capability' => null],
             ['key' => 'complaints', 'icon' => 'clipboard', 'route' => 'complaints.index', 'capability' => 'complaints.view', 'task' => 'M4.13'],
             ['key' => 'criteria', 'icon' => 'shield', 'route' => 'criteria.index', 'capability' => 'criteria.manage', 'task' => 'M4.13'],
             ['key' => 'reports', 'icon' => 'chart', 'route' => 'reports.index', 'capability' => 'reports.view', 'task' => 'M4.9'],

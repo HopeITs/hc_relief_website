@@ -2,7 +2,7 @@
     @include('livewire.families.styles')
     @vite('resources/js/family-map.js')
     @php($family=$profile['family'])
-    <header class="hc-page-head"><div><p class="hc-eyebrow">{{ __('family-ui.file') }}</p><h1 class="ltr">{{ $family['code'] }}</h1><p>{{ $labels['area_id'] ?? __('family-ui.none') }}</p></div><div class="family-actions"><x-hc.button variant="secondary" :href="route('families.index',['locale'=>app()->getLocale()])">{{ __('family-ui.back') }}</x-hc.button>@if($canManage)<x-hc.button :href="route('families.edit',['locale'=>app()->getLocale(),'center'=>$centerId,'family'=>$familyId])">{{ __('family-ui.edit') }}</x-hc.button>@endif</div></header>
+    <header class="hc-page-head"><div><p class="hc-eyebrow">{{ __('family-ui.file') }}</p><h1 class="ltr">{{ $family['code'] }}</h1><p>{{ $labels['area_id'] ?? __('family-ui.none') }}</p></div><div class="family-actions"><x-hc.button variant="secondary" :href="route('families.index',['locale'=>app()->getLocale()])">{{ __('family-ui.back') }}</x-hc.button><x-attachments.button owner="family" :id="$familyId" :center="$centerId" :count="$attachmentCount" :name="$family['code']" size="" />@if($canManage)<x-hc.button :href="route('families.edit',['locale'=>app()->getLocale(),'center'=>$centerId,'family'=>$familyId])">{{ __('family-ui.edit') }}</x-hc.button>@endif</div></header>
     @if(session('family_saved'))<div class="family-notice"><x-hc.alert type="success">{{ session('family_saved') }}</x-hc.alert></div>@endif
     <nav class="family-tabs" role="tablist" aria-label="{{ __('family-ui.file') }}">@foreach($tabs as $key)<button type="button" class="family-tab" role="tab" id="family-tab-{{ $key }}" aria-controls="family-tab-content" aria-selected="{{ $tab===$key?'true':'false' }}" wire:click="selectTab('{{ $key }}')">{{ __('family-ui.'.$key) }}</button>@endforeach</nav>
     <div role="tabpanel" id="family-tab-content" aria-labelledby="family-tab-{{ $tab }}" class="family-sections">
@@ -36,4 +36,5 @@
         @include('livewire.families.records')
     @endif
     </div>
+    <livewire:attachments.panel />
 </div>

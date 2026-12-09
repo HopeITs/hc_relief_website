@@ -59,6 +59,12 @@
                         <x-hc.button variant="secondary" wire:click="cancel">{{ __('lookups.cancel') }}</x-hc.button>
                     </div>
                 </form>
+                @if($table === 'programs' && $editingId)
+                    {{-- T12: a program's logo; shared across centers, managed with lookups.manage in the chosen center. --}}
+                    <div style="margin-block-start:20px">
+                        <livewire:attachments.logo owner="program" :owner-id="$editingId" :center-id="$centerId" :key="'program-logo-'.$editingId" />
+                    </div>
+                @endif
             </x-hc.card>
         </div>
     @endif
@@ -70,12 +76,18 @@
                     <tbody>
                         @forelse($rows as $row)
                             <tr wire:key="{{ $table }}-{{ $row->id }}">
-                                <td data-label="{{ __('lookups.fields.name_ar') }}" dir="rtl">{{ $row->name_ar }}</td>
+                                <td data-label="{{ __('lookups.fields.name_ar') }}" dir="rtl">
+                                    @if($table === 'programs')
+                                        @php($logo = App\Services\Attachments\AttachmentStore::logoUrl('program', $row->id, $row->logo_path ?? null))
+                                        <span style="display:inline-flex;align-items:center;gap:8px">@if($logo)<img src="{{ $logo }}" alt="" width="28" height="28" loading="lazy" style="object-fit:contain;border-radius:var(--radius-sm);background:var(--surface)">@endif{{ $row->name_ar }}</span>
+                                    @else{{ $row->name_ar }}@endif
+                                </td>
                                 <td data-label="{{ __('lookups.fields.name_en') }}" dir="ltr">{{ $row->name_en ?: '—' }}</td>
                                 <td data-label="{{ __('lookups.fields.sort_order') }}">{{ $row->sort_order }}</td>
                                 <td data-label="{{ __('lookups.fields.is_active') }}">{{ __($row->is_active ? 'lookups.active' : 'lookups.inactive') }}</td>
                                 <td class="full"><div style="display:flex;flex-wrap:wrap;gap:8px">
                                     <x-hc.button variant="secondary" wire:click="edit({{ $row->id }})" wire:loading.attr="disabled">{{ __('lookups.edit') }}</x-hc.button>
+                                    @if($table === 'programs')<x-attachments.button owner="program" :id="$row->id" :center="$centerId" :count="$attachmentCounts[$row->id] ?? 0" :name="app()->getLocale() === 'ar' ? $row->name_ar : ($row->name_en ?: $row->name_ar)" size="" />@endif
                                     <x-hc.button variant="danger" wire:click="delete({{ $row->id }})" wire:confirm="{{ __('lookups.confirm_delete') }}" wire:loading.attr="disabled">{{ __('lookups.delete') }}</x-hc.button>
                                 </div></td>
                             </tr>
@@ -86,4 +98,5 @@
             <div style="padding:16px">{{ $rows->links() }}</div>
         </x-hc.card>
     </div>
+    <livewire:attachments.panel />
 </div>

@@ -130,4 +130,9 @@ class Visit extends CenterModel
     {
         return $this->hasMany(LegacyFamilyScore::class, 'visit_id');
     }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class, 'visit_id');
+    }
 }

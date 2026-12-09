@@ -56,4 +56,9 @@ class Partner extends CenterModel
     {
         return $this->hasMany(PartnerBalanceAdjustment::class, 'partner_id');
     }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class, 'partner_id');
+    }
 }

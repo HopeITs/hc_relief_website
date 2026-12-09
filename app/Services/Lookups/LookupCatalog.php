@@ -13,10 +13,10 @@ final class LookupCatalog
         return $this->schema ??= UnifiedSchema::load()['tables'];
     }
 
-    /** Only approved, named lookup tables and programs may be edited. */
+    /** Only approved, named lookup tables, programs and attachment categories may be edited. */
     public function tables(): array
     {
-        return array_filter($this->schema(), fn (array $table, string $name) => $name === 'programs' || ($table['group'] === 'lookups' && in_array('name_ar', array_column($table['columns'], 'name'), true)), ARRAY_FILTER_USE_BOTH);
+        return array_filter($this->schema(), fn (array $table, string $name) => in_array($name, ['programs', 'attachment_categories'], true) || ($table['group'] === 'lookups' && in_array('name_ar', array_column($table['columns'], 'name'), true)), ARRAY_FILTER_USE_BOTH);
     }
 
     public function definition(string $table): array
@@ -28,7 +28,7 @@ final class LookupCatalog
 
     public function fields(string $table): array
     {
-        return array_values(array_filter($this->definition($table)['columns'], fn (array $column) => ! in_array($column['name'], ['id', 'center_id', 'created_at', 'updated_at', 'logo_path'], true)));
+        return array_values(array_filter($this->definition($table)['columns'], fn (array $column) => ! in_array($column['name'], ['id', 'center_id', 'created_at', 'updated_at', 'logo_path', 'applies_to'], true)));
     }
 
     public function defaults(string $table): array

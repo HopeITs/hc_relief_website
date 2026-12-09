@@ -3,9 +3,11 @@
 namespace App\Livewire\Partners;
 
 use App\Services\AccountAccess;
+use App\Services\Attachments\AttachmentStore;
 use App\Services\Partners\PartnerDirectory;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -124,14 +126,21 @@ class Index extends Component
         $this->service()->unlink(auth()->user(), $this->centerId, $link);
     }
 
+    /** The attachments drawer added or removed a file: refresh the counts. */
+    #[On('attachments-changed')]
+    public function attachmentsChanged(): void {}
+
     public function render(): mixed
     {
         $user = auth()->user();
         $service = $this->service();
         $editing = $this->editingId ? $service->find($user, $this->centerId, $this->editingId) : null;
 
+        $rows = $service->list($user, $this->centerId, ['search' => $this->search, 'group' => $this->group, 'program' => $this->program, 'status' => $this->status]);
+
         return view('livewire.partners.index', [
-            'rows' => $service->list($user, $this->centerId, ['search' => $this->search, 'group' => $this->group, 'program' => $this->program, 'status' => $this->status]),
+            'rows' => $rows,
+            'attachmentCounts' => app(AttachmentStore::class)->counts($user, $this->centerId, 'partner', collect($rows->items())->pluck('id')->all()),
             'canManage' => $service->canManage($user, $this->centerId),
             'centers' => app(AccountAccess::class)->centers($user, 'partners.view'),
             'groups' => DB::table('partner_groups')->orderBy('sort_order')->orderBy('id')->get(['id', 'name_ar', 'name_en', 'is_active']),

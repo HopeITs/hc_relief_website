@@ -6,29 +6,33 @@ use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
 use finfo;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 /**
- * T05: private files, limited to what the approved schema stores.
- *  - distribution_attachments: many files per distribution, optionally tied to one of its partners (signed paper lists).
+ * T05 + schema v5: private files.
+ *  - attachments: paper documents of one record each (OWNERS): family, person, visit, partner, program, distribution
+ *    (optionally one partner of it: signed paper lists) or complaint, with category, title, note and document date.
  *  - logo_path on partners (per center) and programs (shared by all centers): one image each.
  * Files live on the private "local" disk and are only served through this service after a capability check in the
- * owning row's center. Deleting an attachment soft-deletes its row and keeps the file (zero data loss); replacing or
- * removing a logo keeps the old file too. Signatures (payout_list_items.signature_path) belong to T18.
+ * file's center, with the capability of the record kind it belongs to. Deleting an attachment soft-deletes its row
+ * and keeps the file (zero data loss); replacing or removing a logo keeps the old file too.
+ * Signatures (payout_list_items.signature_path) belong to T18.
  */
 final class AttachmentStore
 {
     public const DISK = 'local';
 
-    /** Real content types accepted for distribution attachments (checked from the bytes, not the name). */
+    /** Real content types accepted for attachments (checked from the bytes, not the name). */
     public const DOCUMENT_TYPES = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
 
     public const IMAGE_TYPES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
@@ -36,6 +40,24 @@ final class AttachmentStore
     public const DOCUMENT_MAX_KB = 10240;
 
     public const LOGO_MAX_KB = 2048;
+
+    /**
+     * Record kinds that carry attachments: table, owner column, folder, capability to see and to change.
+     * Programs are shared by all centers: their files belong to the center they were added in, any account of that
+     * center may read them (view null) and lookups.manage changes them.
+     */
+    public const OWNERS = [
+        'family' => ['table' => 'families', 'column' => 'family_id', 'folder' => 'families', 'view' => 'families.view', 'manage' => 'families.manage', 'scoped' => true],
+        'person' => ['table' => 'people', 'column' => 'person_id', 'folder' => 'people', 'view' => 'people.view', 'manage' => 'people.manage', 'scoped' => true],
+        'visit' => ['table' => 'visits', 'column' => 'visit_id', 'folder' => 'visits', 'view' => 'visits.view', 'manage' => 'visits.manage', 'scoped' => true],
+        'partner' => ['table' => 'partners', 'column' => 'partner_id', 'folder' => 'partners', 'view' => 'partners.view', 'manage' => 'partners.manage', 'scoped' => true],
+        'program' => ['table' => 'programs', 'column' => 'program_id', 'folder' => 'programs', 'view' => null, 'manage' => 'lookups.manage', 'scoped' => false],
+        'distribution' => ['table' => 'distributions', 'column' => 'distribution_id', 'folder' => 'distributions', 'view' => 'distributions.view', 'manage' => 'distributions.manage', 'scoped' => true],
+        'complaint' => ['table' => 'complaints', 'column' => 'complaint_id', 'folder' => 'complaints', 'view' => 'complaints.view', 'manage' => 'complaints.manage', 'scoped' => true],
+    ];
+
+    /** Columns an uploader may set besides the file. */
+    public const DETAILS = ['category_id', 'title', 'note', 'document_date'];
 
     /** Logo owners: table, center scoped or shared, capability to see and to change. */
     public const LOGOS = [
@@ -46,72 +68,262 @@ final class AttachmentStore
     public function __construct(private AccountAccess $access, private AccountAuditTrail $audit) {}
 
     /** Refuses and audits. A row found by id answers 404, so other centers cannot learn which ids exist. */
-    private function allow(Account $actor, int $center, string $capability, string $event, ?string $subject = null, ?int $id = null, int $status = 403): void
+    private function allow(Account $actor, int $center, ?string $capability, string $event, ?string $subject = null, ?int $id = null, int $status = 403): void
     {
-        AccountAccess::forget();
-        if (! $this->access->check($actor, $center, $capability)) {
+        if (! $this->may($actor, $center, $capability)) {
             $this->audit->record($actor->id, $event, 'denied', $center, $subject, $id);
             abort($status);
         }
     }
 
-    // Distribution attachments ------------------------------------------------------------------------------------
-
-    /** The distribution in that center (and the partner row of it, when given); 404 for anything else. */
-    private function distribution(int $center, int $distribution, ?int $partner): object
-    {
-        $row = DB::table('distributions')->where('center_id', $center)->where('id', $distribution)->whereNull('deleted_at')->first(['id', 'center_id']);
-        abort_if($row === null, 404);
-        if ($partner !== null) {
-            abort_unless(DB::table('distribution_partners')->where('center_id', $center)->where('distribution_id', $distribution)
-                ->where('id', $partner)->whereNull('deleted_at')->exists(), 404);
-        }
-
-        return $row;
-    }
-
-    public function canManage(Account $actor, int $center): bool
+    /** A null capability means "any grant in that center". */
+    private function may(Account $actor, int $center, ?string $capability): bool
     {
         AccountAccess::forget();
 
-        return $this->access->check($actor, $center, 'distributions.manage');
+        return $capability === null ? $this->access->anyCenters($actor)->contains('id', $center) : $this->access->check($actor, $center, $capability);
+    }
+
+    // Attachments -------------------------------------------------------------------------------------------------
+
+    /** @return array{table: string, column: string, folder: string, view: ?string, manage: string, scoped: bool} */
+    public static function owner(string $owner): array
+    {
+        return self::OWNERS[$owner] ?? abort(404);
+    }
+
+    /** The owner kind of a stored row: the one owner column that is set. */
+    public static function ownerOf(object $row): string
+    {
+        foreach (self::OWNERS as $kind => $definition) {
+            if ($row->{$definition['column']} !== null) {
+                return $kind;
+            }
+        }
+        throw new \LogicException("Attachment {$row->id} has no owner.");
+    }
+
+    /** The record in that center (shared programs: anywhere), and the partner row of a distribution when given; 404 otherwise. */
+    private function record(int $center, string $owner, int $id, ?int $partner = null): void
+    {
+        $definition = self::owner($owner);
+        abort_unless(DB::table($definition['table'])->where('id', $id)
+            ->when($definition['scoped'], fn ($q) => $q->where('center_id', $center))
+            ->when($owner !== 'program', fn ($q) => $q->whereNull('deleted_at'))->exists(), 404);
+        abort_if($partner !== null && $owner !== 'distribution', 404);
+        if ($partner !== null) {
+            abort_unless(DB::table('distribution_partners')->where('center_id', $center)->where('distribution_id', $id)
+                ->where('id', $partner)->whereNull('deleted_at')->exists(), 404);
+        }
+    }
+
+    public function canView(Account $actor, int $center, string $owner): bool
+    {
+        return $this->may($actor, $center, self::owner($owner)['view']);
+    }
+
+    public function canManage(Account $actor, int $center, string $owner = 'distribution'): bool
+    {
+        return $this->may($actor, $center, self::owner($owner)['manage']);
+    }
+
+    /** Owner kinds the account may read in that center. @return list<string> */
+    public function visibleOwners(Account $actor, int $center): array
+    {
+        return array_values(array_filter(array_keys(self::OWNERS), fn ($owner) => $this->canView($actor, $center, $owner)));
+    }
+
+    /** Owner kinds the account may add files to in that center. @return list<string> */
+    public function manageableOwners(Account $actor, int $center): array
+    {
+        return array_values(array_filter(array_keys(self::OWNERS), fn ($owner) => $this->canManage($actor, $center, $owner)));
+    }
+
+    private function base(): Builder
+    {
+        return DB::table('attachments as a')->leftJoin('accounts as u', 'u.id', '=', 'a.created_by')
+            ->leftJoin('attachment_categories as c', 'c.id', '=', 'a.category_id')->whereNull('a.deleted_at')
+            ->select(['a.*', 'u.name as uploaded_by', 'c.name_ar as category_ar', 'c.name_en as category_en']);
     }
 
     /**
-     * Attachments of a distribution. With a partner: that partner's files plus those of the whole distribution;
-     * without one: every file of the distribution.
+     * Attachments of one record. For a distribution with a partner: that partner's files plus those of the whole
+     * distribution; without one: every file of the distribution.
      *
      * @return Collection<int, object>
      */
-    public function list(Account $actor, int $center, int $distribution, ?int $partner = null): Collection
+    public function list(Account $actor, int $center, string $owner, int $id, ?int $partner = null): Collection
     {
-        $this->allow($actor, $center, 'distributions.view', 'attachments.listed', 'distributions', $distribution);
-        $this->distribution($center, $distribution, $partner);
+        $definition = self::owner($owner);
+        $this->allow($actor, $center, $definition['view'], 'attachments.listed', $definition['table'], $id);
+        $this->record($center, $owner, $id, $partner);
 
-        return DB::table('distribution_attachments as a')->leftJoin('accounts as u', 'u.id', '=', 'a.created_by')
-            ->where('a.center_id', $center)->where('a.distribution_id', $distribution)->whereNull('a.deleted_at')
+        return $this->base()->where('a.center_id', $center)->where('a.'.$definition['column'], $id)
             ->when($partner !== null, fn ($q) => $q->where(fn ($q) => $q->where('a.distribution_partner_id', $partner)->orWhereNull('a.distribution_partner_id')))
-            ->orderByDesc('a.created_at')->orderByDesc('a.id')
-            ->get(['a.id', 'a.distribution_partner_id', 'a.original_name', 'a.mime_type', 'a.size_bytes', 'a.legacy_id', 'a.created_at', 'u.name as uploaded_by']);
+            ->orderByDesc('a.created_at')->orderByDesc('a.id')->get();
     }
 
-    public function store(Account $actor, int $center, int $distribution, ?int $partner, mixed $file): int
+    /**
+     * Number of live files per record id, for the buttons in a list. Ids the account may not read count as 0.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, int>
+     */
+    public function counts(Account $actor, int $center, string $owner, array $ids): array
     {
-        $this->allow($actor, $center, 'distributions.manage', 'attachments.uploaded', 'distributions', $distribution);
-        $this->distribution($center, $distribution, $partner);
+        $definition = self::owner($owner);
+        if ($ids === [] || ! $this->canView($actor, $center, $owner)) {
+            return [];
+        }
+
+        return DB::table('attachments')->where('center_id', $center)->whereIn($definition['column'], $ids)->whereNull('deleted_at')
+            ->groupBy($definition['column'])->pluck(DB::raw('COUNT(*)'), $definition['column'])->map(fn ($n) => (int) $n)->all();
+    }
+
+    /**
+     * Every attachment the account may read, newest first, for the central page.
+     * Filters: center (required), owner, category, search (file name, title or note), from/to (upload date).
+     */
+    public function browse(Account $actor, int $center, array $filters = []): Builder
+    {
+        $owners = $this->visibleOwners($actor, $center);
+        $owner = $filters['owner'] ?? null;
+        $query = $this->base()->where('a.center_id', $center);
+        if ($owner !== null && $owner !== '') {
+            $owners = in_array($owner, $owners, true) ? [$owner] : [];
+        }
+        $query->where(function ($q) use ($owners) {
+            $q->whereRaw('1 = 0');
+            foreach ($owners as $kind) {
+                $q->orWhereNotNull('a.'.self::OWNERS[$kind]['column']);
+            }
+        });
+        $search = trim((string) ($filters['search'] ?? ''));
+
+        return $query
+            ->when(($filters['category'] ?? null) !== null && $filters['category'] !== '', fn ($q) => $q->where('a.category_id', (int) $filters['category']))
+            ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('a.original_name', 'like', '%'.$search.'%')
+                ->orWhere('a.title', 'like', '%'.$search.'%')->orWhere('a.note', 'like', '%'.$search.'%')))
+            ->when(! empty($filters['from']), fn ($q) => $q->where('a.created_at', '>=', $filters['from'].' 00:00:00'))
+            ->when(! empty($filters['to']), fn ($q) => $q->where('a.created_at', '<=', $filters['to'].' 23:59:59'))
+            ->orderByDesc('a.created_at')->orderByDesc('a.id');
+    }
+
+    /** Active categories offered for that owner kind (applies_to null = every kind). @return Collection<int, object> */
+    public function categories(?string $owner = null): Collection
+    {
+        return DB::table('attachment_categories')->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()
+            ->filter(function ($row) use ($owner) {
+                $applies = $row->applies_to === null ? null : json_decode($row->applies_to, true);
+
+                return $owner === null || ! is_array($applies) || in_array($owner, $applies, true);
+            })->values();
+    }
+
+    /** @return array<string, mixed> the validated details (category, title, note, document date) */
+    private function details(string $owner, array $input): array
+    {
+        $allowed = $this->categories($owner)->pluck('id')->all();
+        $data = Validator::make($input, [
+            'category_id' => ['nullable', 'integer', Rule::in($allowed)],
+            'title' => ['nullable', 'string', 'max:150'],
+            'note' => ['nullable', 'string', 'max:5000'],
+            'document_date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+        ], [
+            'category_id.in' => __('attachments.errors.category'), 'title.max' => __('attachments.errors.title'),
+            'note.max' => __('attachments.errors.note'), 'document_date.*' => __('attachments.errors.date'),
+        ])->validate();
+        $out = [];
+        foreach (self::DETAILS as $field) {
+            $value = $data[$field] ?? null;
+            $out[$field] = is_string($value) ? (trim($value) === '' ? null : trim($value)) : $value;
+        }
+
+        return $out;
+    }
+
+    /** Readable names of records, for the central page and the record picker. @param list<int> $ids @return array<int, string> */
+    public static function labels(string $owner, array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        if ($ids === []) {
+            return [];
+        }
+        $ar = app()->getLocale() === 'ar';
+        $rows = self::labelQuery($owner, $ar)->whereIn('r.id', $ids)->get();
+
+        return $rows->mapWithKeys(fn ($row) => [(int) $row->id => trim((string) $row->label) !== '' ? trim((string) $row->label) : '#'.$row->id])->all();
+    }
+
+    private static function labelQuery(string $owner, bool $ar): Builder
+    {
+        $definition = self::owner($owner);
+        $query = DB::table($definition['table'].' as r');
+
+        return match ($owner) {
+            'family' => $query->select('r.id', DB::raw("CONCAT_WS(' · ', r.code, NULLIF(r.booklet_number, '')) as label"), 'r.center_id'),
+            'person' => $query->select('r.id', DB::raw($ar ? "CONCAT_WS(' ', r.first_name, r.father_name, r.last_name) as label"
+                : "CONCAT_WS(' ', COALESCE(r.first_name_en, r.first_name), COALESCE(r.father_name_en, r.father_name), COALESCE(r.last_name_en, r.last_name)) as label"), 'r.center_id'),
+            'visit' => $query->leftJoin('families as f', 'f.id', '=', 'r.family_id')
+                ->select('r.id', DB::raw("CONCAT_WS(' · ', f.code, NULLIF(r.name, ''), COALESCE(r.visited_on, r.scheduled_on)) as label"), 'r.center_id'),
+            'partner', 'program' => $query->select('r.id', DB::raw($ar ? 'r.name_ar as label' : 'COALESCE(r.name_en, r.name_ar) as label'), $owner === 'partner' ? 'r.center_id' : DB::raw('NULL as center_id')),
+            'distribution' => $query->select('r.id', DB::raw("CONCAT_WS(' · ', r.name, r.distributed_on) as label"), 'r.center_id'),
+            'complaint' => $query->leftJoin('families as f', 'f.id', '=', 'r.family_id')
+                ->select('r.id', DB::raw("CONCAT_WS(' · ', f.code, r.received_on) as label"), 'r.center_id'),
+        };
+    }
+
+    /** Records of one kind in that center matching a name or number, for adding a file from the central page. @return Collection<int, object> */
+    public function findRecords(Account $actor, int $center, string $owner, string $term): Collection
+    {
+        $definition = self::owner($owner);
+        if (! $this->canManage($actor, $center, $owner)) {
+            return collect();
+        }
+        $term = trim($term);
+        $query = self::labelQuery($owner, app()->getLocale() === 'ar')
+            ->when($definition['scoped'], fn ($q) => $q->where('r.center_id', $center))
+            ->when($owner !== 'program', fn ($q) => $q->whereNull('r.deleted_at'));
+        if ($term !== '') {
+            $like = '%'.$term.'%';
+            $query->where(function ($q) use ($owner, $term, $like) {
+                if (ctype_digit($term)) {
+                    $q->orWhere('r.id', (int) $term);
+                }
+                match ($owner) {
+                    'family' => $q->orWhere('r.code', 'like', $like)->orWhere('r.booklet_number', 'like', $like),
+                    'person' => $q->orWhereRaw("CONCAT_WS(' ', r.first_name, r.father_name, r.last_name) like ?", [$like])
+                        ->orWhereRaw("CONCAT_WS(' ', r.first_name_en, r.father_name_en, r.last_name_en) like ?", [$like])->orWhere('r.national_number', 'like', $like),
+                    'visit', 'complaint' => $q->orWhere('f.code', 'like', $like),
+                    'partner', 'program' => $q->orWhere('r.name_ar', 'like', $like)->orWhere('r.name_en', 'like', $like),
+                    'distribution' => $q->orWhere('r.name', 'like', $like),
+                };
+            });
+        }
+
+        return $query->orderByDesc('r.id')->limit(20)->get();
+    }
+
+    /** Stores one file for one record. $details: category_id, title, note, document_date. */
+    public function store(Account $actor, int $center, string $owner, int $id, mixed $file, array $details = [], ?int $partner = null): int
+    {
+        $definition = self::owner($owner);
+        $this->allow($actor, $center, $definition['manage'], 'attachments.uploaded', $definition['table'], $id);
+        $this->record($center, $owner, $id, $partner);
+        $details = $this->details($owner, $details);
         [$mime, $extension] = $this->validated($file, self::DOCUMENT_TYPES, self::DOCUMENT_MAX_KB);
-        $path = $this->put($file, "attachments/{$center}/distributions/{$distribution}", $extension);
+        $path = $this->put($file, "attachments/{$center}/{$definition['folder']}/{$id}", $extension);
         try {
-            return DB::transaction(function () use ($actor, $center, $distribution, $partner, $file, $mime, $path) {
-                $this->distribution($center, $distribution, $partner);
-                $data = ['center_id' => $center, 'distribution_id' => $distribution, 'distribution_partner_id' => $partner, 'file_path' => $path,
+            return DB::transaction(function () use ($actor, $center, $owner, $definition, $id, $partner, $file, $mime, $path, $details) {
+                $this->record($center, $owner, $id, $partner);
+                $data = ['center_id' => $center, $definition['column'] => $id, 'distribution_partner_id' => $partner] + $details + ['file_path' => $path,
                     'original_name' => self::cleanName($file->getClientOriginalName(), self::DOCUMENT_TYPES[$mime]), 'mime_type' => $mime,
                     'size_bytes' => (int) $file->getSize(), 'created_by' => $actor->id, 'updated_by' => $actor->id, 'created_at' => now(), 'updated_at' => now()];
-                $id = (int) DB::table('distribution_attachments')->insertGetId($data);
-                $this->audit->record($actor->id, 'attachments.uploaded', 'succeeded', $center, 'distribution_attachments', $id,
-                    AccountAuditTrail::changes([], array_intersect_key($data, array_flip(['distribution_id', 'distribution_partner_id', 'original_name', 'mime_type', 'size_bytes']))));
+                $attachment = (int) DB::table('attachments')->insertGetId($data);
+                $this->audit->record($actor->id, 'attachments.uploaded', 'succeeded', $center, 'attachments', $attachment,
+                    AccountAuditTrail::changes([], array_intersect_key($data, array_flip([$definition['column'], 'distribution_partner_id', ...self::DETAILS, 'original_name', 'mime_type', 'size_bytes']))));
 
-                return $id;
+                return $attachment;
             });
         } catch (Throwable $exception) {
             Storage::disk(self::DISK)->delete($path);
@@ -119,33 +331,51 @@ final class AttachmentStore
         }
     }
 
-    /** The attachment row, only through a center the account may read distributions in; 404 when unknown or deleted. */
-    private function attachment(Account $actor, int $id, string $capability, string $event): object
+    /** The attachment row, only through the capability of its record kind in its center; 404 when unknown, deleted or unreadable. */
+    private function attachment(Account $actor, int $id, string $action, string $event): object
     {
-        $row = DB::table('distribution_attachments')->where('id', $id)->whereNull('deleted_at')->first();
+        $row = DB::table('attachments')->where('id', $id)->whereNull('deleted_at')->first();
         abort_if($row === null, 404);
-        $this->allow($actor, (int) $row->center_id, $capability, $event, 'distribution_attachments', $id,
-            $this->access->check($actor, (int) $row->center_id, 'distributions.view') ? 403 : 404);
+        $definition = self::owner(self::ownerOf($row));
+        $center = (int) $row->center_id;
+        $this->allow($actor, $center, $definition[$action], $event, 'attachments', $id, $this->may($actor, $center, $definition['view']) ? 403 : 404);
 
         return $row;
     }
 
+    /** Changes the category, title, note or document date of a file. */
+    public function update(Account $actor, int $id, array $details): void
+    {
+        $row = $this->attachment($actor, $id, 'manage', 'attachments.updated');
+        $details = $this->details(self::ownerOf($row), $details);
+        DB::transaction(function () use ($actor, $row, $details) {
+            $before = DB::table('attachments')->where('id', $row->id)->whereNull('deleted_at')->lockForUpdate()->first();
+            abort_if($before === null, 404);
+            $changes = AccountAuditTrail::changes(array_intersect_key((array) $before, $details), $details);
+            if ($changes === null || $changes === []) {
+                return;
+            }
+            DB::table('attachments')->where('id', $row->id)->update($details + ['updated_at' => now(), 'updated_by' => $actor->id]);
+            $this->audit->record($actor->id, 'attachments.updated', 'succeeded', (int) $row->center_id, 'attachments', (int) $row->id, $changes);
+        });
+    }
+
     public function delete(Account $actor, int $id): void
     {
-        $row = $this->attachment($actor, $id, 'distributions.manage', 'attachments.deleted');
+        $row = $this->attachment($actor, $id, 'manage', 'attachments.deleted');
         DB::transaction(function () use ($actor, $row) {
-            $updated = DB::table('distribution_attachments')->where('id', $row->id)->whereNull('deleted_at')
+            $updated = DB::table('attachments')->where('id', $row->id)->whereNull('deleted_at')
                 ->update(['deleted_at' => now(), 'updated_at' => now(), 'updated_by' => $actor->id]);
             abort_if($updated === 0, 404);
-            $this->audit->record($actor->id, 'attachments.deleted', 'succeeded', (int) $row->center_id, 'distribution_attachments', (int) $row->id,
+            $this->audit->record($actor->id, 'attachments.deleted', 'succeeded', (int) $row->center_id, 'attachments', (int) $row->id,
                 [['field' => 'original_name', 'before' => $row->original_name, 'after' => null]]);
         });
     }
 
     public function download(Account $actor, int $id, bool $asAttachment = false): StreamedResponse
     {
-        $row = $this->attachment($actor, $id, 'distributions.view', 'attachments.downloaded');
-        $this->audit->record($actor->id, 'attachments.downloaded', 'succeeded', (int) $row->center_id, 'distribution_attachments', (int) $row->id);
+        $row = $this->attachment($actor, $id, 'view', 'attachments.downloaded');
+        $this->audit->record($actor->id, 'attachments.downloaded', 'succeeded', (int) $row->center_id, 'attachments', (int) $row->id);
 
         return $this->respond($row->file_path, $row->mime_type, $row->original_name, $asAttachment, self::DOCUMENT_TYPES);
     }

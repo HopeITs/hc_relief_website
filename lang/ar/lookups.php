@@ -35,7 +35,7 @@ return [
     ],
     'scales' => ['none' => 'دون مقياس', 'general' => 'عام', 'motor' => 'حركي', 'visual' => 'بصري', 'hearing' => 'سمعي', 'cancer' => 'سرطان'],
     'tables' => [
-        'programs' => 'البرامج', 'denominations' => 'الطوائف', 'areas' => 'المناطق',
+        'programs' => 'البرامج', 'attachment_categories' => 'تصنيفات المرفقات', 'denominations' => 'الطوائف', 'areas' => 'المناطق',
         'nationalities' => 'الجنسيات', 'relations' => 'صلة القرابة', 'marital_statuses' => 'الحالات الاجتماعية',
         'education_levels' => 'المستويات التعليمية', 'education_types' => 'أنواع التعليم', 'education_fields' => 'مجالات التعليم',
         'home_types' => 'أنواع السكن', 'displacement_statuses' => 'حالات النزوح', 'bed_statuses' => 'حالات الأسرّة',

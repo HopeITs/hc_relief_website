@@ -58,7 +58,10 @@
                         </td>
                         <td data-label="{{ __('partners.active_families') }}">{{ number_format($row->active_families) }}</td>
                         <td data-label="{{ __('partners.status') }}"><x-hc.badge :tone="$row->is_active ? 'ok' : 'warn'">{{ __($row->is_active ? 'partners.statuses.active' : 'partners.statuses.inactive') }}</x-hc.badge></td>
-                        <td class="full"><x-hc.button variant="secondary" size="sm" :icon="$canManage ? 'pencil' : 'eye'" wire:click="edit({{ $row->id }})" wire:loading.attr="disabled">{{ __($canManage ? 'partners.edit' : 'partners.view') }}</x-hc.button></td>
+                        <td class="full"><div style="display:flex;flex-wrap:wrap;gap:8px">
+                            <x-hc.button variant="secondary" size="sm" :icon="$canManage ? 'pencil' : 'eye'" wire:click="edit({{ $row->id }})" wire:loading.attr="disabled">{{ __($canManage ? 'partners.edit' : 'partners.view') }}</x-hc.button>
+                            <x-attachments.button owner="partner" :id="$row->id" :center="$centerId" :count="$attachmentCounts[$row->id] ?? 0" :name="$name($row)" />
+                        </div></td>
                     </tr>
                 @empty
                     <tr><td colspan="6"><x-hc.empty :title="__('partners.empty')" icon="layers">{{ __('partners.empty_hint') }}</x-hc.empty></td></tr>
@@ -148,4 +151,5 @@
         </x-slot:footer>
     </x-hc.drawer>
     @endif
+    <livewire:attachments.panel />
 </div>

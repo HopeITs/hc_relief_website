@@ -3,14 +3,13 @@
 namespace Tests\Feature;
 
 use App\Livewire\Attachments\Logo;
-use App\Livewire\Attachments\Manager;
+use App\Livewire\Attachments\Panel;
 use App\Services\Attachments\AttachmentStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
-use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
@@ -61,9 +60,9 @@ class AttachmentsTest extends TestCase
         $other = $this->secondCenter();
         [$distribution, $partnerRow] = $this->distribution($center);
         $clerk = $this->account('clerk', 'data_entry', $center);
-        $id = app(AttachmentStore::class)->store($clerk, $center, $distribution, $partnerRow, $this->pdf('../../evil\\name.pdf'));
+        $id = app(AttachmentStore::class)->store($clerk, $center, 'distribution', $distribution, $this->pdf('../../evil\\name.pdf'), [], $partnerRow);
 
-        $row = DB::table('distribution_attachments')->find($id);
+        $row = DB::table('attachments')->find($id);
         $this->assertSame('application/pdf', $row->mime_type);
         $this->assertSame('name.pdf', $row->original_name);
         $this->assertStringStartsWith("attachments/{$center}/distributions/{$distribution}/", $row->file_path);
@@ -94,7 +93,7 @@ class AttachmentsTest extends TestCase
 
         $viewer = $this->account('reader', 'viewer', $center);
         try {
-            $store->store($viewer, $center, $distribution, null, $this->pdf());
+            $store->store($viewer, $center, 'distribution', $distribution, $this->pdf());
             $this->fail('A viewer uploaded a file.');
         } catch (HttpException $e) {
             $this->assertSame(403, $e->getStatusCode());
@@ -104,13 +103,13 @@ class AttachmentsTest extends TestCase
         $clerk = $this->account('clerk', 'data_entry', $center);
         foreach ([[$center, $foreign, null], [$center, $distribution, $foreignPartner], [$other, $foreign, null]] as [$c, $d, $p]) {
             try {
-                $store->store($clerk, $c, $d, $p, $this->pdf());
+                $store->store($clerk, $c, 'distribution', $d, $this->pdf(), [], $p);
                 $this->fail('A file was attached outside the clerk\'s center.');
             } catch (HttpException $e) {
                 $this->assertContains($e->getStatusCode(), [403, 404]);
             }
         }
-        $this->assertSame(0, DB::table('distribution_attachments')->count());
+        $this->assertSame(0, DB::table('attachments')->count());
         $this->assertSame([], Storage::disk(AttachmentStore::DISK)->allFiles());
     }
 
@@ -129,16 +128,16 @@ class AttachmentsTest extends TestCase
         ];
         foreach ($bad as $file) {
             try {
-                $store->store($clerk, $center, $distribution, null, $file);
+                $store->store($clerk, $center, 'distribution', $distribution, $file);
                 $this->fail('Accepted '.$file->getClientOriginalName());
             } catch (ValidationException) {
             }
         }
-        $this->assertSame(0, DB::table('distribution_attachments')->count());
+        $this->assertSame(0, DB::table('attachments')->count());
         $this->assertSame([], Storage::disk(AttachmentStore::DISK)->allFiles());
 
-        $id = $store->store($clerk, $center, $distribution, null, self::image('scan.png'));
-        $this->assertSame('image/png', DB::table('distribution_attachments')->where('id', $id)->value('mime_type'));
+        $id = $store->store($clerk, $center, 'distribution', $distribution, self::image('scan.png'));
+        $this->assertSame('image/png', DB::table('attachments')->where('id', $id)->value('mime_type'));
     }
 
     public function test_delete_soft_deletes_keeps_the_file_and_hides_it(): void
@@ -147,8 +146,8 @@ class AttachmentsTest extends TestCase
         [$distribution] = $this->distribution($center);
         $clerk = $this->account('clerk', 'data_entry', $center);
         $store = app(AttachmentStore::class);
-        $id = $store->store($clerk, $center, $distribution, null, $this->pdf());
-        $path = DB::table('distribution_attachments')->where('id', $id)->value('file_path');
+        $id = $store->store($clerk, $center, 'distribution', $distribution, $this->pdf());
+        $path = DB::table('attachments')->where('id', $id)->value('file_path');
 
         $viewer = $this->account('reader', 'viewer', $center);
         try {
@@ -159,9 +158,9 @@ class AttachmentsTest extends TestCase
         }
 
         $store->delete($clerk, $id);
-        $this->assertNotNull(DB::table('distribution_attachments')->where('id', $id)->value('deleted_at'));
+        $this->assertNotNull(DB::table('attachments')->where('id', $id)->value('deleted_at'));
         Storage::disk(AttachmentStore::DISK)->assertExists($path);
-        $this->assertCount(0, $store->list($clerk, $center, $distribution));
+        $this->assertCount(0, $store->list($clerk, $center, 'distribution', $distribution));
         $this->assertDatabaseHas('account_audit_events', ['event_type' => 'attachments.deleted', 'subject_id' => $id, 'outcome' => 'succeeded']);
         $this->actingAs($clerk)->get("/en/attachments/{$id}")->assertNotFound();
     }
@@ -173,8 +172,8 @@ class AttachmentsTest extends TestCase
         $clerk = $this->account('clerk', 'data_entry', $center);
         Storage::disk(AttachmentStore::DISK)->put('transfer/old/list.doc', 'legacy bytes');
         $base = ['center_id' => $center, 'distribution_id' => $distribution, 'original_name' => 'old.doc', 'mime_type' => 'text/html', 'size_bytes' => 12, 'created_at' => now(), 'updated_at' => now()];
-        $legacy = DB::table('distribution_attachments')->insertGetId([...$base, 'legacy_id' => 1, 'file_path' => 'transfer/old/list.doc']);
-        $escape = DB::table('distribution_attachments')->insertGetId([...$base, 'legacy_id' => 2, 'file_path' => 'transfer/../../../.env']);
+        $legacy = DB::table('attachments')->insertGetId([...$base, 'legacy_id' => 1, 'file_path' => 'transfer/old/list.doc']);
+        $escape = DB::table('attachments')->insertGetId([...$base, 'legacy_id' => 2, 'file_path' => 'transfer/../../../.env']);
 
         $response = $this->actingAs($clerk)->get("/ar/attachments/{$legacy}");
         $response->assertOk()->assertHeader('Content-Type', 'application/octet-stream');
@@ -182,36 +181,41 @@ class AttachmentsTest extends TestCase
         $this->get("/ar/attachments/{$escape}")->assertNotFound();
     }
 
-    public function test_manager_component_uploads_lists_and_deletes_with_partner_scope(): void
+    public function test_panel_uploads_lists_and_deletes_with_partner_scope(): void
     {
         $center = $this->seedBase();
         [$distribution, $partnerRow] = $this->distribution($center);
+        [$foreign] = $this->distribution($this->secondCenter(), 'Elsewhere');
         $clerk = $this->account('clerk', 'data_entry', $center);
-        $wholeId = app(AttachmentStore::class)->store($clerk, $center, $distribution, null, $this->pdf('whole.pdf'));
+        $wholeId = app(AttachmentStore::class)->store($clerk, $center, 'distribution', $distribution, $this->pdf('whole.pdf'));
 
-        $component = Livewire::actingAs($clerk)->test(Manager::class, ['centerId' => $center, 'distributionId' => $distribution, 'distributionPartnerId' => $partnerRow])
+        $component = Livewire::actingAs($clerk)->test(Panel::class)
+            ->call('openFor', 'distribution', $distribution, $center, $partnerRow)
             ->set('uploads', [$this->pdf('partner list.pdf'), UploadedFile::fake()->createWithContent('bad.pdf', 'not a pdf')])
             ->call('save')
             ->assertHasErrors('uploads.1')
             ->assertSee('partner list.pdf')->assertSee('whole.pdf');
-        $this->assertSame(2, DB::table('distribution_attachments')->count());
-        $this->assertSame($partnerRow, (int) DB::table('distribution_attachments')->where('original_name', 'partner list.pdf')->value('distribution_partner_id'));
+        $this->assertSame(2, DB::table('attachments')->count());
+        $this->assertSame($partnerRow, (int) DB::table('attachments')->where('original_name', 'partner list.pdf')->value('distribution_partner_id'));
         $component->call('delete', $wholeId)->assertDontSee('whole.pdf');
 
-        $this->expectException(CannotUpdateLockedPropertyException::class);
-        $component->set('centerId', $this->secondCenter());
+        // A forged record id goes back through the service: another center's distribution is unknown here.
+        // (Uploads to it are refused in test_writes_need_manage_rights_and_the_distribution_and_partner_must_match_the_center.)
+        $partnerFile = (int) DB::table('attachments')->where('original_name', 'partner list.pdf')->value('id');
+        $component->set('ownerId', $foreign)->assertStatus(404);
+        $this->assertNull(DB::table('attachments')->where('id', $partnerFile)->value('deleted_at'));
     }
 
-    public function test_manager_is_read_only_for_viewers_and_refused_to_outsiders(): void
+    public function test_panel_is_read_only_for_viewers_and_refused_to_outsiders(): void
     {
         $center = $this->seedBase();
         [$distribution] = $this->distribution($center);
         $viewer = $this->account('reader', 'viewer', $center);
-        Livewire::actingAs($viewer)->test(Manager::class, ['centerId' => $center, 'distributionId' => $distribution])
+        Livewire::actingAs($viewer)->test(Panel::class)->call('openFor', 'distribution', $distribution, $center)
             ->assertOk()->assertDontSee(__('attachments.upload'))->call('delete', 1)->assertStatus(404);
 
         $outsider = $this->account('outsider', 'administrator', $this->secondCenter());
-        Livewire::actingAs($outsider)->test(Manager::class, ['centerId' => $center, 'distributionId' => $distribution])->assertForbidden();
+        Livewire::actingAs($outsider)->test(Panel::class)->call('openFor', 'distribution', $distribution, $center)->assertForbidden();
     }
 
     public function test_partner_and_program_logos_are_private_replaced_and_removed_with_audit(): void

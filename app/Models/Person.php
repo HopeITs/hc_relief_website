@@ -94,4 +94,9 @@ class Person extends CenterModel
     {
         return $this->hasMany(PersonMicroprojectRecord::class, 'person_id');
     }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class, 'person_id');
+    }
 }
