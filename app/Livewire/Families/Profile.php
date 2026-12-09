@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -25,6 +26,7 @@ class Profile extends Component
     #[Locked]
     public int $familyId;
 
+    #[Url(except: 'overview')]
     public string $tab = 'overview';
 
     public array $flagStates = [];
@@ -117,7 +119,7 @@ class Profile extends Component
 
         $attachmentCount = app(AttachmentStore::class)->counts(auth()->user(), $this->centerId, 'family', [$this->familyId])[$this->familyId] ?? 0;
 
-        return view('livewire.families.profile', compact('profile', 'tabs', 'canManage', 'rows', 'history', 'candidates', 'labels', 'actors', 'attachmentCount'))
+        return view('livewire.families.profile', compact('profile', 'tabs', 'canManage', 'rows', 'history', 'candidates', 'labels', 'actors', 'attachmentCount') + ['canAddVisit' => $this->tab === 'visits' && app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'visits.manage')])
             ->layout('components.layouts.hc', ['title' => __('family-ui.file').' · '.$profile['family']['code']]);
     }
 }

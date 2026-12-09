@@ -85,6 +85,7 @@ class Index extends Component
         return match ($owner) {
             'family' => Route::has('families.show') ? route('families.show', ['locale' => $locale, 'center' => $center, 'family' => $id]) : null,
             'person' => Route::has('people.show') ? route('people.show', ['locale' => $locale, 'center' => $center, 'person' => $id]) : null,
+            'visit' => route('visits.show', ['locale' => $locale, 'center' => $center, 'visit' => $id]),
             default => null,
         };
     }

@@ -40,6 +40,10 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
         Route::get('/admin/centers', Centers::class)->name('admin.centers.index');
         Route::get('/lookups', Index::class)->name('lookups.index');
         Route::get('/partners', PartnersIndex::class)->name('partners.index');
+        Route::get('/visits', \App\Livewire\Visits\Index::class)->name('visits.index');
+        Route::get('/visits/create/{center}/{family}', \App\Livewire\Visits\Editor::class)->whereNumber('center')->whereNumber('family')->name('visits.create');
+        Route::get('/visits/{center}/{visit}/edit', \App\Livewire\Visits\Editor::class)->whereNumber('center')->whereNumber('visit')->name('visits.edit');
+        Route::get('/visits/{center}/{visit}', \App\Livewire\Visits\Show::class)->whereNumber('center')->whereNumber('visit')->name('visits.show');
         Route::get('/attachments', \App\Livewire\Attachments\Index::class)->name('attachments.index');
         Route::get('/attachments/{attachment}', [AttachmentController::class, 'show'])->whereNumber('attachment')->name('attachments.show');
         Route::get('/exports/{list}', TableExportController::class)->where('list', '[a-z][a-z0-9_]{0,40}')->middleware('throttle:30,1')->name('exports.table');

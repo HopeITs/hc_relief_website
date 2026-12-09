@@ -21,7 +21,7 @@ final class Navigation
             ['key' => 'families', 'icon' => 'home-heart', 'route' => 'families.index', 'capability' => 'families.view', 'task' => 'M4.3'],
             ['key' => 'active_families', 'icon' => 'check', 'route' => 'families.active', 'capability' => 'families.view', 'task' => 'M4.13'],
             ['key' => 'people', 'icon' => 'user', 'route' => 'people.index', 'capability' => 'people.view', 'task' => 'M4.4'],
-            ['key' => 'visits', 'icon' => 'calendar', 'route' => 'visits.index', 'capability' => 'visits.view', 'task' => 'M4.6'],
+            ['key' => 'visits', 'icon' => 'calendar', 'route' => 'visits.index', 'capability' => 'visits.view'],
         ],
         'distributions' => [
             ['key' => 'partners', 'icon' => 'layers', 'route' => 'partners.index', 'capability' => 'partners.view', 'task' => 'M4.5'],

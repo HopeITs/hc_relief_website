@@ -109,3 +109,13 @@
 - التسميات: حالة «N/A» القديمة تظهر «رب الأسرة» (قاعدة النسخة المكتبية v1.4.38)؛ درجات الإعاقة خفيفة/متوسطة/شديدة/كاملة مع وصف الحركية والبصرية والسمعية، والسرطان «ما زالت تتلقى العلاج / متعافية» حسب قائمة تعديلات المالك. `PersonLabels` هو المصدر الوحيد لها.
 - العمل والصحة من جداول الزيارات (`person_work_records` و`person_visit_diseases`)، يكتبها T13 ويعرضها T10 للقراءة فقط.
 - القائمة جدول T06 بالمفتاح `people`؛ عمود الرقم الوطني يحتاج `contacts.view`، والبحث برقم مطابق يجد رقم السجل.
+
+## T13 — الزيارات (المرحلة 1: سجل الزيارة)
+
+- الملكية: `app/Services/Visits` و`app/Livewire/Visits` و`app/Tables/VisitsTable.php` و`resources/views/livewire/visits` و`lang/{ar,en}/visits.php` و`tests/Feature/VisitsTest.php`. المراحل التالية (استبيان العائلة ثم الفرد) تضاف إلى المجلدات نفسها.
+- `VisitService`: `find` و`profile` و`lookups` و`form` و`save($actor, $center, ?$id, $input)` و`delete`. الحالات `scheduled|done|cancelled|cancelled_final`، وجولات M&E الجديدة 0..3 والاسم `M&E - n` يُشتق منها.
+- قواعد المكتبي: تاريخ الجدولة إلزامي؛ لا تاريخ زيارة إلا لـ«تمت»؛ الإلغاء يحتاج سبباً؛ «تمت» تحتاج تاريخ زيارة لا يسبق الجدولة ولا يتجاوز اليوم. جديد: لا جولتي M&E بالرقم نفسه لعائلة واحدة.
+- الصلاحيات في مركز الزيارة: `visits.view` للقراءة، `visits.manage` للجدولة والتعديل (ومنها دور monitoring)، `visits.delete` للحذف المنطقي. كل كتابة في `account_audit_events` (`subject_type = visits`).
+- المتطوعون `visit_visitors` (المكانان 1 و2 = «مدخل البيانات 1/2») والروابط `visit_links` (1..3): التغيير يخفي الصف القديم ولا يحذفه، والمتطوع المحذوف يعود بصفه نفسه لأن (visit, visitor) فريد.
+- المسارات: `visits.index` و`visits.create/{center}/{family}` و`visits.edit` و`visits.show`. ملف العائلة: تبويب الزيارات يربط كل زيارة بصفحتها وزر «إضافة زيارة»، والتبويب صار في العنوان `?tab=visits`.
+- صفحة الزيارة تضم زر المرفقات (T12) وأرشيف العلامات من T14 (`legacy-scoring.visit-score`) إن وُجد.

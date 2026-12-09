@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Livewire\Visits;
+
+use App\Services\AccountAccess;
+use App\Services\Attachments\AttachmentStore;
+use App\Services\Visits\VisitService;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
+use Livewire\Component;
+
+class Show extends Component
+{
+    #[Locked]
+    public int $centerId = 0;
+
+    #[Locked]
+    public int $visitId = 0;
+
+    public function mount(int $center, int $visit): void
+    {
+        $this->centerId = $center;
+        $this->visitId = $visit;
+        app(VisitService::class)->find(auth()->user(), $center, $visit);
+    }
+
+    /** The attachments drawer added or removed a file: refresh the count on the button. */
+    #[On('attachments-changed')]
+    public function attachmentsChanged(): void {}
+
+    public function delete(): void
+    {
+        $family = app(VisitService::class)->find(auth()->user(), $this->centerId, $this->visitId, 'visits.delete')->family_id;
+        app(VisitService::class)->delete(auth()->user(), $this->centerId, $this->visitId);
+        session()->flash('family_saved', __('visits.deleted'));
+        $this->redirectRoute('families.show', ['locale' => app()->getLocale(), 'center' => $this->centerId, 'family' => $family, 'tab' => 'visits']);
+    }
+
+    public function render()
+    {
+        $profile = app(VisitService::class)->profile(auth()->user(), $this->centerId, $this->visitId);
+        $access = app(AccountAccess::class);
+
+        return view('livewire.visits.show', ['profile' => $profile,
+            'canManage' => $access->check(auth()->user(), $this->centerId, 'visits.manage'),
+            'canDelete' => $access->check(auth()->user(), $this->centerId, 'visits.delete'),
+            'canFamily' => $access->check(auth()->user(), $this->centerId, 'families.view'),
+            'attachmentCount' => app(AttachmentStore::class)->counts(auth()->user(), $this->centerId, 'visit', [$this->visitId])[$this->visitId] ?? 0])
+            ->layout('components.layouts.hc', ['title' => __('visits.visit').' · '.($profile['family']['code'] ?? '')]);
+    }
+}

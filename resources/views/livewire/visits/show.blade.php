@@ -1,0 +1,31 @@
+<div class="visit-screen">
+    @include('livewire.visits.styles')
+    @php($v = $profile['visit'])
+    @php($familyUrl = $profile['family'] && $canFamily ? route('families.show', ['locale' => app()->getLocale(), 'center' => $centerId, 'family' => $profile['family']['id']]) : null)
+    <p style="margin-block-end:12px"><a class="hc-btn hc-btn-ghost hc-btn-sm" href="{{ $familyUrl ?? route('visits.index', ['locale' => app()->getLocale()]) }}"><x-hc.icon name="arrow" :size="16" class="hc-back-icon"/>{{ $familyUrl ? __('visits.back_family') : __('visits.title') }}</a></p>
+    <header class="hc-page-head">
+        <div><p class="hc-eyebrow">{{ $profile['type']['name'] ?? __('visits.visit') }}</p><h1>{{ $v['name'] ?: __('visits.visit') }}</h1>
+            <p>@if($familyUrl)<a class="row-link ltr" href="{{ $familyUrl }}">{{ $profile['family']['code'] }}</a>@else<span class="ltr">{{ $profile['family']['code'] ?? '' }}</span>@endif · @include('livewire.visits.state', ['state' => $v['state']])</p></div>
+        <div class="visit-actions">
+            <x-attachments.button owner="visit" :id="$visitId" :center="$centerId" :count="$attachmentCount" :name="($profile['family']['code'] ?? '').' · '.($v['name'] ?? '')" size="" />
+            @if($canManage)<x-hc.button :href="route('visits.edit', ['locale' => app()->getLocale(), 'center' => $centerId, 'visit' => $visitId])">{{ __('visits.edit') }}</x-hc.button>@endif
+            @if($canDelete)<x-hc.button variant="secondary" wire:click="delete" wire:confirm="{{ __('visits.delete_confirm') }}">{{ __('visits.delete') }}</x-hc.button>@endif
+        </div>
+    </header>
+    @if(session('visit_saved'))<div class="visit-notice"><x-hc.alert type="success">{{ session('visit_saved') }}</x-hc.alert></div>@endif
+    <div class="visit-sections">
+        <x-hc.card :title="__('visits.details')"><dl class="visit-details">
+            <div><dt>{{ __('visits.fields.scheduled_on') }}</dt><dd>{{ $v['scheduled_on'] ?: '—' }}@if($v['scheduled_time']) <span class="ltr">· {{ $v['scheduled_time'] }}</span>@endif</dd></div>
+            <div><dt>{{ __('visits.fields.visited_on') }}</dt><dd>{{ $v['visited_on'] ?: '—' }}</dd></div>
+            @if($v['cancel_reason'] !== null || in_array($v['state'], ['cancelled', 'cancelled_final'], true))<div class="visit-wide"><dt>{{ __('visits.fields.cancel_reason') }}</dt><dd>{{ $v['cancel_reason'] ?: '—' }}</dd></div>@endif
+            <div><dt>{{ __('visits.fields.team') }}</dt><dd>{{ collect($profile['visitors'])->pluck('name')->join('، ') ?: '—' }}</dd></div>
+            <div><dt>{{ __('visits.fields.other_visitors') }}</dt><dd>{{ $v['other_visitors'] ?: '—' }}</dd></div>
+            <div class="visit-wide"><dt>{{ __('visits.fields.links') }}</dt><dd>@if($profile['links'])<ul class="visit-links">@foreach($profile['links'] as $link)<li><a class="row-link ltr" href="{{ $link['url'] }}" target="_blank" rel="noopener noreferrer">{{ $link['url'] }}</a></li>@endforeach</ul>@else—@endif</dd></div>
+            <div class="visit-wide"><dt>{{ __('visits.fields.story') }}</dt><dd>{{ $v['story'] ?: '—' }}</dd></div>
+            @if($profile['copied_from'])<div class="visit-wide"><dt>{{ __('visits.fields.copied_from') }}</dt><dd>{{ $profile['copied_from'] }}</dd></div>@endif
+        </dl></x-hc.card>
+        {{-- T14: archived desktop marks, read-only; renders nothing for visits without them. --}}
+        @if(class_exists(\App\Livewire\LegacyScoring\VisitScore::class))<livewire:legacy-scoring.visit-score :center="$centerId" :visit="$visitId" embedded />@endif
+    </div>
+    <livewire:attachments.panel />
+</div>
