@@ -133,23 +133,32 @@ final class EligibilityEvaluator
     }
 
     /**
-     * The ids of the eligible families of the centers (all active families of each), for the list filter.
+     * The eligible families of the centers (all active families of each) with the criterion each one matches, for list columns and filters.
      *
+     * @param  list<int>  $centers
+     * @return array<int, string> family id => criterion name
+     */
+    public function eligibleMap(Account $actor, array $centers, ?int $year = null): array
+    {
+        $map = [];
+        foreach ($centers as $center) {
+            $this->authorize($actor, (int) $center);
+            DB::table('families')->where('center_id', $center)->whereNull('deleted_at')->orderBy('id')->chunkById(2000, function ($rows) use ($actor, $center, $year, &$map) {
+                foreach ($this->evaluate($actor, (int) $center, $rows->pluck('id')->map(fn ($i) => (int) $i)->all(), $year) as $id => $r) {
+                    $r['eligible'] && $map[$id] = (string) $r['criterion'];
+                }
+            });
+        }
+
+        return $map;
+    }
+
+    /**
      * @param  list<int>  $centers
      * @return list<int>
      */
     public function eligibleIds(Account $actor, array $centers, ?int $year = null): array
     {
-        $ids = [];
-        foreach ($centers as $center) {
-            $this->authorize($actor, (int) $center);
-            DB::table('families')->where('center_id', $center)->whereNull('deleted_at')->orderBy('id')->chunkById(2000, function ($rows) use ($actor, $center, $year, &$ids) {
-                foreach ($this->evaluate($actor, (int) $center, $rows->pluck('id')->map(fn ($i) => (int) $i)->all(), $year) as $id => $r) {
-                    $r['eligible'] && $ids[] = $id;
-                }
-            });
-        }
-
-        return $ids;
+        return array_keys($this->eligibleMap($actor, $centers, $year));
     }
 }
