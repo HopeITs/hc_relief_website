@@ -30,7 +30,7 @@ final class Workspace
                 ->select('v.id', 'v.name', 'v.state', 'v.scheduled_on', 'v.visited_on', 't.'.$name.' as type')->orderByDesc('v.id'),
             'payouts' => DB::table('payout_list_items as i')->join('distribution_partners as dp', fn ($j) => $j->on('dp.id', '=', 'i.distribution_partner_id')->on('dp.center_id', '=', 'i.center_id'))
                 ->join('distributions as d', fn ($j) => $j->on('d.id', '=', 'dp.distribution_id')->on('d.center_id', '=', 'dp.center_id'))->whereNull('i.deleted_at')->whereNull('d.deleted_at')->where('i.center_id', $center)->where('i.family_id', $family)
-                ->select('i.id', 'i.members_count', 'i.amount', 'i.is_received', 'd.name', 'd.distributed_on', 'd.kind')->orderByDesc('d.distributed_on')->orderByDesc('i.id'),
+                ->select('i.id', 'i.members_count', 'i.amount', 'i.items', 'i.is_received', 'i.received_at', 'i.receipt_method', 'd.name', 'd.distributed_on', 'd.kind')->orderByDesc('d.distributed_on')->orderByDesc('i.id'),
             'complaints' => DB::table('complaints')->whereNull('deleted_at')->where('center_id', $center)->where('family_id', $family)->select('id', 'received_on', 'description', 'status', 'within_criteria', 'is_priority')->orderByDesc('id'),
             default => null,
         };

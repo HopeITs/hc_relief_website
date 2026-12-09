@@ -273,4 +273,16 @@ final class PayoutLists
             $this->audit->record($actor->id, 'payouts.late_added', 'succeeded', $center, 'distribution_partners', $partnerId, ['family_id' => $familyId]);
         });
     }
+
+    /** Funded families through this partner's link that are on no list of the distribution yet (for late additions), at most 100. */
+    public function lateCandidates(Account $actor, int $center, int $partnerId): array
+    {
+        $this->authorize($actor, $center, 'distributions.view');
+        ['distribution' => $d, 'partner' => $p] = $this->load($center, $partnerId);
+
+        return $this->candidates($center, $d, $p)
+            ->whereNotExists(fn ($q) => $q->from('payout_list_items as pl')->join('distribution_partners as dp2', 'dp2.id', '=', 'pl.distribution_partner_id')
+                ->whereColumn('pl.family_id', 'f.id')->where('dp2.distribution_id', $d->id)->whereNull('pl.deleted_at')->whereNull('dp2.deleted_at'))
+            ->limit(100)->get()->map(fn ($r) => ['id' => (int) $r->id, 'code' => $r->code])->all();
+    }
 }

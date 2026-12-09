@@ -1,0 +1,175 @@
+<?php
+
+namespace App\Services\Payouts;
+
+use App\Models\Account;
+use App\Services\AccountAccess;
+use App\Services\AccountAuditTrail;
+use App\Services\Funding\FamilyFunding;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * T17: reading a partner's payout list and recording receipt. This is the one receipt contract: T18 (signature) calls
+ * `receive()` with method `signature` and the stored PNG path; the manual confirmation of the screen uses `manual` with a
+ * mandatory reason. Receipt is allowed only on an approved list whose receipt is not yet approved, once per family row.
+ * `approveReceipt()` (payouts.approve) closes the list: no more receipts and no late additions.
+ * Checks distributions.view / payouts.receive / payouts.approve in the given center on every call.
+ */
+final class PayoutReceipts
+{
+    public const METHODS = ['manual', 'signature'];
+
+    public function __construct(private AccountAccess $access, private AccountAuditTrail $audit, private FamilyFunding $funding) {}
+
+    private function authorize(Account $actor, int $center, string $capability): void
+    {
+        AccountAccess::forget();
+        abort_unless($this->access->check($actor, $center, $capability), 403);
+    }
+
+    public function can(Account $actor, int $center, string $capability): bool
+    {
+        AccountAccess::forget();
+
+        return $this->access->check($actor, $center, $capability);
+    }
+
+    /** Distribution, partner, program and counts of one list. */
+    public function header(Account $actor, int $center, int $partnerId): object
+    {
+        $this->authorize($actor, $center, 'distributions.view');
+        $h = DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->join('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
+            ->join('partners as pa', 'pa.id', '=', 'pp.partner_id')->join('programs as pr', 'pr.id', '=', 'pp.program_id')
+            ->where('dp.id', $partnerId)->where('dp.center_id', $center)->where('d.center_id', $center)->whereNull('dp.deleted_at')->whereNull('d.deleted_at')
+            ->first(['dp.id', 'dp.list_approved', 'dp.list_approved_at', 'dp.receipt_approved', 'dp.receipt_approved_at', 'd.id as distribution_id', 'd.name', 'd.kind', 'd.distributed_on', 'd.notes',
+                'pa.name_ar as partner_ar', 'pa.name_en as partner_en', 'pr.id as program_id', 'pr.code as program_code', 'pr.name_ar as program_ar', 'pr.name_en as program_en', 'pr.logo_path as program_logo']);
+        abort_if($h === null, 404);
+        $rows = $this->rows($center, $partnerId);
+        $h->state = $h->receipt_approved ? 'receipt_approved' : ($h->list_approved ? 'approved' : 'draft');
+        $h->rows = (clone $rows)->count();
+        $h->received = (clone $rows)->where('pl.is_received', true)->count();
+        $h->total = (string) ((clone $rows)->sum('pl.amount') ?? '0');
+        $h->received_total = (string) ((clone $rows)->where('pl.is_received', true)->sum('pl.amount') ?? '0');
+        $h->slots = DB::table('distribution_slots')->where('distribution_partner_id', $partnerId)->whereNull('deleted_at')->orderByRaw('slot_date IS NULL')->orderBy('slot_date')->orderBy('id')->get(['slot_date', 'slot_time']);
+        $h->can_receive = $h->state === 'approved' && $this->access->check($actor, $center, 'payouts.receive');
+        $h->can_approve_receipt = $h->state === 'approved' && $this->access->check($actor, $center, 'payouts.approve');
+
+        return $h;
+    }
+
+    private function rows(int $center, int $partnerId): Builder
+    {
+        return DB::table('payout_list_items as pl')->where('pl.center_id', $center)->where('pl.distribution_partner_id', $partnerId)->whereNull('pl.deleted_at');
+    }
+
+    private function detailed(int $center, int $partnerId): Builder
+    {
+        $receiver = DB::table('family_members as fm')->join('people as p', 'p.id', '=', 'fm.person_id')->whereColumn('fm.family_id', 'pl.family_id')->where('fm.is_receiver', true)
+            ->whereNull('fm.deleted_at')->whereNull('p.deleted_at')->limit(1);
+
+        return $this->rows($center, $partnerId)->join('families as f', 'f.id', '=', 'pl.family_id')->leftJoin('accounts as a', 'a.id', '=', 'pl.received_by')
+            ->select(['pl.id', 'pl.family_id', 'f.code', 'pl.members_count', 'pl.amount', 'pl.items', 'pl.is_received', 'pl.received_at', 'pl.receipt_method', 'pl.manual_reason', 'pl.legacy_id', 'a.name as received_by_name'])
+            ->selectSub((clone $receiver)->selectRaw("TRIM(CONCAT_WS(' ', p.first_name, p.father_name, p.last_name))"), 'receiver')
+            ->orderBy('f.code')->orderBy('pl.id');
+    }
+
+    /** @param array{search?: string, status?: string, family_id?: int} $filters */
+    public function page(Account $actor, int $center, int $partnerId, array $filters = []): LengthAwarePaginator
+    {
+        $this->authorize($actor, $center, 'distributions.view');
+        $search = trim((string) ($filters['search'] ?? ''));
+        $status = $filters['status'] ?? '';
+
+        return $this->detailed($center, $partnerId)
+            ->when($search !== '', fn (Builder $q) => $q->where('f.code', 'like', '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_substr($search, 0, 20)).'%'))
+            ->when(isset($filters['family_id']), fn (Builder $q) => $q->where('pl.family_id', (int) $filters['family_id']))
+            ->when($status === 'received', fn (Builder $q) => $q->where('pl.is_received', true))
+            ->when($status === 'pending', fn (Builder $q) => $q->where('pl.is_received', false))
+            ->paginate(50)->through(fn ($r) => $this->decode($r));
+    }
+
+    /** Every row, for the A4 print. */
+    public function all(Account $actor, int $center, int $partnerId): Collection
+    {
+        $this->authorize($actor, $center, 'distributions.view');
+
+        return $this->detailed($center, $partnerId)->get()->map(fn ($r) => $this->decode($r));
+    }
+
+    private function decode(object $row): object
+    {
+        $row->lines = $row->items === null ? [] : (json_decode($row->items, true) ?: []);
+
+        return $row;
+    }
+
+    /**
+     * Records the receipt of one family row.
+     *
+     * @param  array{method?: string, reason?: mixed, date?: mixed, signature_path?: mixed}  $how
+     */
+    public function receive(Account $actor, int $center, int $partnerId, int $familyId, array $how): void
+    {
+        $this->authorize($actor, $center, 'payouts.receive');
+        $method = $how['method'] ?? 'manual';
+        $errors = [];
+        if (! in_array($method, self::METHODS, true)) {
+            $errors['method'] = __('payouts.errors.method');
+        }
+        $reason = is_string($how['reason'] ?? null) ? trim(preg_replace('/\s+/u', ' ', $how['reason'])) : '';
+        if ($method === 'manual' && (mb_strlen($reason) < 3 || mb_strlen($reason) > 255)) {
+            $errors['reason'] = __('payouts.errors.reason');
+        }
+        $path = $how['signature_path'] ?? null;
+        if ($method === 'signature' && (! is_string($path) || $path === '' || mb_strlen($path) > 255)) {
+            $errors['signature_path'] = __('payouts.errors.signature');
+        }
+        $date = $how['date'] ?? now()->toDateString();
+        if (! is_string($date) || preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $date) !== 1 || ! checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4))
+            || $date < '2000-01-01' || $date > now()->toDateString()) {
+            $errors['date'] = __('payouts.errors.date');
+        }
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        DB::transaction(function () use ($actor, $center, $partnerId, $familyId, $method, $reason, $path, $date) {
+            $partner = DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->where('dp.id', $partnerId)->where('dp.center_id', $center)
+                ->where('d.center_id', $center)->whereNull('dp.deleted_at')->whereNull('d.deleted_at')->lockForUpdate()->first(['dp.id', 'dp.partner_program_id', 'dp.list_approved', 'dp.receipt_approved']);
+            abort_if($partner === null, 404);
+            if (! $partner->list_approved || $partner->receipt_approved) {
+                throw ValidationException::withMessages(['state' => __('payouts.errors.receive_state')]);
+            }
+            $row = $this->rows($center, $partnerId)->where('pl.family_id', $familyId)->lockForUpdate()->first(['pl.id', 'pl.is_received']);
+            abort_if($row === null, 404);
+            if ($row->is_received) {
+                throw ValidationException::withMessages(['family_id' => __('payouts.errors.already_received')]);
+            }
+            DB::table('payout_list_items')->where('id', $row->id)->update([
+                'is_received' => true, 'received_at' => $date.' '.now()->format('H:i:s'), 'received_by' => $actor->id, 'receipt_method' => $method,
+                'manual_reason' => $method === 'manual' ? $reason : null, 'signature_path' => $method === 'signature' ? $path : null, 'updated_at' => now(), 'updated_by' => $actor->id,
+            ]);
+            $this->funding->noteReceipt($center, $familyId, (int) $partner->partner_program_id, $date);
+            $this->audit->record($actor->id, 'payouts.received', 'succeeded', $center, 'distribution_partners', $partnerId, ['family_id' => $familyId, 'method' => $method, 'date' => $date]);
+        });
+    }
+
+    /** Closes the list: receipts and late additions stop. */
+    public function approveReceipt(Account $actor, int $center, int $partnerId): void
+    {
+        $this->authorize($actor, $center, 'payouts.approve');
+        DB::transaction(function () use ($actor, $center, $partnerId) {
+            $partner = DB::table('distribution_partners')->where('id', $partnerId)->where('center_id', $center)->whereNull('deleted_at')->lockForUpdate()->first();
+            abort_if($partner === null, 404);
+            if (! $partner->list_approved || $partner->receipt_approved) {
+                throw ValidationException::withMessages(['state' => __('payouts.errors.receipt_state')]);
+            }
+            DB::table('distribution_partners')->where('id', $partnerId)->update(['receipt_approved' => true, 'receipt_approved_at' => now(), 'receipt_approved_by' => $actor->id, 'updated_at' => now(), 'updated_by' => $actor->id]);
+            $this->audit->record($actor->id, 'payouts.receipt_approved', 'succeeded', $center, 'distribution_partners', $partnerId, null);
+        });
+    }
+}

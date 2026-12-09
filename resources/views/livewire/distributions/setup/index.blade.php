@@ -163,6 +163,7 @@
                                 @if($p->list_items)<div class="hc-hint">{{ __('distributions.list_started', ['count' => $p->list_items]) }}</div>@endif</div>
                             <div style="display:flex;gap:8px;align-items:center">
                                 @if($p->list_approved)<x-hc.badge tone="ok">{{ __('distributions.list_approved') }}</x-hc.badge>@endif
+                                <x-hc.button variant="secondary" size="sm" icon="clipboard" :href="route('payouts.show', ['locale' => app()->getLocale(), 'center' => $centerId, 'partner' => $p->id])">{{ __('distributions.open_list') }}</x-hc.button>
                                 <x-attachments.button owner="distribution" :id="$editing->id" :center="$centerId" :partner="$p->id" :name="$ar ? $p->name_ar : ($p->name_en ?: $p->name_ar)" />
                                 @if($canManage && $p->removable)<x-hc.button variant="danger" size="sm" wire:click="removePartner({{ $p->id }})" wire:confirm="{{ __('distributions.confirm_remove_partner') }}" wire:loading.attr="disabled">{{ __('distributions.remove') }}</x-hc.button>@endif
                             </div>

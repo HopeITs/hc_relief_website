@@ -76,4 +76,5 @@ return [
         'in_use' => 'The scale is used by distributions, so it cannot be deleted.',
         'delete_default' => 'The default scale cannot be deleted; make another scale the default first.',
     ],
+    'open_list' => 'Payout list',
 ];
