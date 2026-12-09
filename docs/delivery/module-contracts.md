@@ -236,3 +236,11 @@
 - `ComplaintService`: `create` (الحالة جديدة؛ `within_criteria` الافتراضي من `suggest()`، أي `not_studied` إن لم توجد معايير مفعّلة)، `update` (لا على المغلقة)، `transition` (جديدة←قيد الدراسة|مغلقة، قيد الدراسة←مغلقة، مغلقة←قيد الدراسة؛ الإغلاق بملاحظة وقرار مدروس، يسجل `resolved_at/by`، وإعادة الفتح بسبب وتمسحهما)، `addNote`، `assign` (حساب فعّال بصلاحية `complaints.manage` في المركز)، `updates`. كلها معاملة بصف مقفل وسطر في `complaint_updates` وحدث تدقيق `complaints.created|updated|status_changed|assigned|note_added`.
 - سطور النظام في `complaint_updates.note` تبدأ بـ`sys:` (`created`، `status`، `within:<قيمة>`، `assigned:<اسم>`، `unassigned`) وتُترجم عند العرض.
 - `ComplaintReport::report($actor,$center,$year)`: مجاميع الحالة وقرار الأهلية والشهر والمسؤول بحسب `received_on`؛ كل تفصيل يجمع إلى `total`.
+
+## T24 — تقارير التشغيل
+
+- الملكية: `app/Services/Reports/Operations/{OperationsReports,OperationsExport}.php` و`app/Livewire/Reports/Operations/Index.php` و`app/Http/Controllers/OperationsExportController.php` و`resources/views/livewire/reports/operations/` و`lang/{ar,en}/operations.php` و`tests/Feature/OperationsReportsTest.php`. مشترك: مساران `reports.index` (`/{locale}/reports`) و`reports.export` (`/{locale}/reports/export/{report}`، 20 طلباً في الدقيقة).
+- الصلاحيات في المركز: `reports.view` لكل التقارير؛ الإنتاجية تضيف `audit.view`؛ التصدير يضيف `reports.export`. كل استدعاء يتحقق من جديد.
+- `OperationsReports`: `ageGender($actor,$center,['scope'=>all|active,'program','distribution','partner'])` (أفراد فعّالون = بلا حالة أو حالة `is_active_member`، ولم يغادروا؛ العمر `max(سنة الآن − سنة الميلاد, 1)`)، `compare($actor,$center,$distribution,$partner?)` (السابق = أحدث توزيع بتاريخ أقدم)، `schedule($actor,$center,$year,$program?)` (أول موعد في `distribution_slots`)، `indicators($actor,$center,$year?)`، `productivity($actor,$center,$from,$to)` (حد أقصى 800 يوم).
+- مؤشرات الزيارات والتوزيعات والشكاوى تُحسب للسنة المختارة (حسب تاريخ الزيارة/التوزيع/الاستلام)، والبقية آنية؛ النقد المسلَّم من صفوف القوائم المعتمدة المستلمة (بلا العيني).
+- `OperationsExport::table()` يبني العناوين والصفوف نفسها للشاشة والملف؛ تقارير الشكاوى لدى T23 والمالية لدى T20.
