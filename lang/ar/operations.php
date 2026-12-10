@@ -11,6 +11,8 @@ return [
     'previous' => 'التوزيع السابق', 'none' => 'لا يوجد', 'compare_counts' => 'جديدة: :new — توقفت: :dropped — مستمرة: :kept', 'new_families' => 'عائلات جديدة', 'dropped_families' => 'عائلات توقفت', 'kind' => 'النوع', 'family' => 'العائلة', 'receiver' => 'المستلم',
     'no_date' => 'لم يُحدد تاريخ بعد', 'empty' => 'لا توجد بيانات.', 'group' => 'المجموعة', 'indicator' => 'المؤشر', 'value' => 'القيمة', 'account' => 'الحساب',
     'indicators_note' => 'كل رقم استعلام واحد بتعريف ثابت؛ مؤشرات الزيارات والتوزيعات والشكاوى تحسب للسنة المختارة، والبقية حالية.',
+    'count' => 'العدد', 'chart_summary' => 'مقارنة مؤشرات :group. القيم الدقيقة في الجدول أدناه.',
+    'chart_cash_note' => 'الأعمدة تقارن الأعداد. النقد المسلَّم معروض منفصلاً في الجدول.',
     'groups' => ['families' => 'العائلات', 'people' => 'الأفراد', 'visits' => 'الزيارات', 'distributions' => 'التوزيعات', 'complaints' => 'الشكاوى'],
     'indicators' => [
         'families_total' => 'كل العائلات', 'families_active' => 'عائلات فعّالة (مرتبطة ببرنامج)', 'families_inactive' => 'عائلات غير فعّالة', 'families_shared_housing' => 'عائلات تسكن مع عائلة أخرى', 'families_visited' => 'عائلات لها زيارة منجزة', 'families_never_visited' => 'عائلات بلا زيارة منجزة', 'families_inside_criteria' => 'عائلات داخل المعايير',

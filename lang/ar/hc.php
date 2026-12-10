@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'nav_family_map' => 'خريطة العائلات',
     'brand' => 'Hope Relief', 'brand_short' => 'Hope Relief', 'organization' => 'مركز الرجاء', 'skip' => 'انتقل إلى المحتوى', 'menu' => 'القائمة', 'close_menu' => 'إغلاق القائمة',
     'collapse_menu' => 'طيّ القائمة', 'expand_menu' => 'توسيع القائمة',
     'navigation' => 'التنقل الرئيسي', 'bottom_navigation' => 'التنقل السريع', 'bottom_more' => 'المزيد',
@@ -29,7 +30,7 @@ return [
     'home_title' => 'أهلاً :name', 'home_intro' => 'ملخص المركز :center.',
     'stat_families' => 'العائلات', 'stat_active_families' => 'عائلات فعّالة', 'stat_people' => 'الأفراد', 'stat_beneficiaries' => 'المستفيدون',
     'stat_visits' => 'الزيارات', 'stat_visits_scheduled' => 'زيارات مجدولة', 'stat_distributions' => 'التوزيعات', 'stat_open_complaints' => 'شكاوى مفتوحة',
-    'home_programs' => 'البرامج', 'home_next' => 'قيد البناء', 'home_next_note' => 'هذه المرحلة (M2) هي أساس الموقع. الشاشات تُضاف وحدةً وحدة في المرحلة M4 بنفس ترتيب البرنامج المكتبي.',
+    'home_programs' => 'البرامج', 'home_next' => 'التنقل بين الأقسام', 'home_next_note' => 'استخدم القائمة للوصول إلى العائلات والزيارات والتوزيعات والتقارير المتاحة لحسابك، أو افتح بطاقات مكتبي لمتابعة العمل.',
     'not_set' => '—',
 
     // errors

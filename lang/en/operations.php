@@ -11,6 +11,8 @@ return [
     'previous' => 'Previous distribution', 'none' => 'None', 'compare_counts' => 'New: :new — dropped: :dropped — continuing: :kept', 'new_families' => 'New families', 'dropped_families' => 'Dropped families', 'kind' => 'Type', 'family' => 'Family', 'receiver' => 'Receiver',
     'no_date' => 'No date yet', 'empty' => 'No data.', 'group' => 'Group', 'indicator' => 'Indicator', 'value' => 'Value', 'account' => 'Account',
     'indicators_note' => 'Each number is one query with a fixed definition; visit, distribution and complaint indicators use the chosen year, the rest are current.',
+    'count' => 'Count', 'chart_summary' => ':group indicator comparison. Exact values are in the table below.',
+    'chart_cash_note' => 'Bars compare counts. Cash delivered is shown separately in the table.',
     'groups' => ['families' => 'Families', 'people' => 'People', 'visits' => 'Visits', 'distributions' => 'Distributions', 'complaints' => 'Complaints'],
     'indicators' => [
         'families_total' => 'All families', 'families_active' => 'Active families (linked to a program)', 'families_inactive' => 'Inactive families', 'families_shared_housing' => 'Families sharing housing', 'families_visited' => 'Families with a completed visit', 'families_never_visited' => 'Families without a completed visit', 'families_inside_criteria' => 'Families inside the criteria',

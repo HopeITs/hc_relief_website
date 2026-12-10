@@ -7,6 +7,7 @@
     $ready = ! (in_array($report, ['distribution_age_gender', 'compare'], true) && $distribution === '');
 @endphp
 <div>
+    @vite('resources/js/operation-charts.js')
     <header class="hc-page-head"><div><p class="hc-eyebrow">{{ __('hc.group_follow') }}</p><h1>{{ __('operations.title') }}</h1><p>{{ __('operations.intro') }}</p></div>
         @if($canExport && $ready)<div style="display:flex;gap:8px"><x-hc.button variant="secondary" icon="file" :href="route('reports.export', $params + ['format' => 'xlsx'])">Excel</x-hc.button><x-hc.button variant="secondary" icon="file" :href="route('reports.export', $params + ['format' => 'csv'])">CSV</x-hc.button></div>@endif</header>
 
@@ -65,7 +66,19 @@
     @elseif($report === 'indicators')
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px">
             @foreach($data as $group => $items)
-            <x-hc.card flush wire:key="ig-{{ $group }}"><div class="hc-table-wrap"><table class="hc-table"><caption class="sr-only">{{ __('operations.groups.'.$group) }}</caption><thead><tr><th scope="col">{{ __('operations.groups.'.$group) }}</th><th scope="col" class="num">{{ __('operations.value') }}</th></tr></thead>
+            @php
+                $chartItems = array_diff_key($items, ['cash_delivered' => true]);
+                $chartData = ['labels' => array_map(fn ($key) => __('operations.indicators.'.$key), array_keys($chartItems)), 'values' => array_values($chartItems), 'unit' => __('operations.count')];
+            @endphp
+            <x-hc.card :title="__('operations.groups.'.$group)" flush wire:key="ig-{{ $group }}">
+                <figure style="margin:0;padding:16px" aria-describedby="indicators-table-{{ $group }}">
+                    <figcaption class="sr-only">{{ __('operations.chart_summary', ['group' => __('operations.groups.'.$group)]) }}</figcaption>
+                    <operation-indicator-chart style="display:block;position:relative;block-size:{{ max(200, count($chartItems) * 58) }}px;min-inline-size:0" data-chart="{{ json_encode($chartData, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) }}" wire:key="chart-{{ $group }}">
+                        <div data-chart-canvas wire:ignore style="position:relative;block-size:100%"></div>
+                    </operation-indicator-chart>
+                    @if($group === 'distributions')<p class="muted" style="font-size:.85rem;margin-block-start:8px">{{ __('operations.chart_cash_note') }}</p>@endif
+                </figure>
+                <div class="hc-table-wrap"><table class="hc-table" id="indicators-table-{{ $group }}"><caption class="sr-only">{{ __('operations.groups.'.$group) }}</caption><thead><tr><th scope="col">{{ __('operations.groups.'.$group) }}</th><th scope="col" class="num">{{ __('operations.value') }}</th></tr></thead>
                 <tbody>@foreach($items as $key => $value)<tr><td>{{ __('operations.indicators.'.$key) }}</td><td class="num ltr"><strong>{{ is_int($value) ? number_format($value) : number_format((float) $value, 2) }}</strong></td></tr>@endforeach</tbody></table></div></x-hc.card>
             @endforeach
         </div>

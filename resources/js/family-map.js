@@ -46,3 +46,55 @@ if (!customElements.get('family-location-map')) customElements.define('family-lo
         } catch { this.button.textContent=this.getAttribute('error-label');this.button.disabled=false; }
     }
 });
+
+// The aggregate view uses canvas markers; popups contain only a family code and a scoped profile link.
+if (!customElements.get('family-locations-map')) customElements.define('family-locations-map', class extends HTMLElement {
+    connectedCallback() {
+        if (this.ready) return;
+        this.ready = true;
+        this.generation ??= 0;
+        this.button = document.createElement('button');
+        this.button.type = 'button'; this.button.className = 'hc-btn hc-btn-secondary';
+        this.button.textContent = this.getAttribute('open-label');
+        this.append(this.button);
+        this.button.addEventListener('click', () => this.open());
+    }
+    disconnectedCallback() {
+        this.generation = (this.generation ?? 0) + 1;
+        if (this.map) this.map.remove();
+        this.map = null; this.ready = false; this.replaceChildren();
+    }
+    async open() {
+        if (this.map) return;
+        const generation = this.generation;
+        this.button.disabled = true; this.button.textContent = this.getAttribute('loading-label');
+        try {
+            const L = await import('leaflet');
+            if (!this.isConnected || this.generation !== generation) return;
+            const points = JSON.parse(this.getAttribute('data-points') || '[]');
+            const canvas = document.createElement('div'); canvas.className = 'family-map-canvas';
+            canvas.style.height = 'min(65vh, 640px)'; canvas.style.minHeight = '280px';
+            canvas.setAttribute('aria-label', this.getAttribute('hint')); this.append(canvas);
+            this.map = L.map(canvas, {preferCanvas: true}).setView([36.2021, 37.1343], 12);
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(this.map);
+            const bounds = [];
+            for (const point of points) {
+                const pair = [point.latitude, point.longitude]; bounds.push(pair);
+                const link = document.createElement('a'); link.textContent = point.code; link.href = point.url;
+                L.circleMarker(pair, {radius: 7, color: '#BE1F24', fillColor: '#BE1F24', fillOpacity: 0.75, weight: 2})
+                    .addTo(this.map).bindPopup(link).bindTooltip(point.code);
+            }
+            if (bounds.length) this.map.fitBounds(bounds, {padding: [25, 25], maxZoom: 16});
+            this.button.hidden = true;
+            const hint = document.createElement('p'); hint.className = 'hc-hint'; hint.textContent = this.getAttribute('hint'); this.append(hint);
+            requestAnimationFrame(() => {
+                if (this.isConnected && this.generation === generation) this.map?.invalidateSize();
+            });
+        } catch {
+            if (!this.isConnected || this.generation !== generation) return;
+            if (this.map) { this.map.remove(); this.map = null; }
+            this.querySelector('.family-map-canvas')?.remove();
+            this.button.textContent = this.getAttribute('error-label'); this.button.disabled = false;
+        }
+    }
+});

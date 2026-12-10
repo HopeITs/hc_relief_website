@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'nav_family_map' => 'Family map',
     'brand' => 'Hope Relief', 'brand_short' => 'Hope Relief', 'organization' => 'Hope Center', 'skip' => 'Skip to content', 'menu' => 'Menu', 'close_menu' => 'Close menu',
     'collapse_menu' => 'Collapse menu', 'expand_menu' => 'Expand menu',
     'navigation' => 'Main navigation', 'bottom_navigation' => 'Quick navigation', 'bottom_more' => 'More',
@@ -27,7 +28,7 @@ return [
     'home_title' => 'Welcome, :name', 'home_intro' => 'Summary of the :center center.',
     'stat_families' => 'Families', 'stat_active_families' => 'Active families', 'stat_people' => 'People', 'stat_beneficiaries' => 'Beneficiaries',
     'stat_visits' => 'Visits', 'stat_visits_scheduled' => 'Scheduled visits', 'stat_distributions' => 'Distributions', 'stat_open_complaints' => 'Open complaints',
-    'home_programs' => 'Programs', 'home_next' => 'Being built', 'home_next_note' => 'This phase (M2) is the foundation of the site. Screens are added one module at a time in phase M4, in the desktop program\'s order.',
+    'home_programs' => 'Programs', 'home_next' => 'Find your workspace', 'home_next_note' => 'Use the menu to open the families, visits, distributions and reports available to your account, or follow the My desk cards to continue your work.',
     'not_set' => '—',
 
     'back_home' => 'Go to the home page', 'error_code' => 'Error :code',

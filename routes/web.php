@@ -20,6 +20,7 @@ use App\Livewire\Desk\Active;
 use App\Livewire\Desk\AidHistory;
 use App\Livewire\Distributions\Setup\Scales;
 use App\Livewire\Families\Editor;
+use App\Livewire\Families\Map;
 use App\Livewire\Families\Profile;
 use App\Livewire\LegacyScoring\Rules;
 use App\Livewire\LegacyScoring\VisitScore;
@@ -44,6 +45,7 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
         Route::post('/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::get('/', HomeController::class)->name('home');
         Route::get('/families', App\Livewire\Families\Index::class)->name('families.index');
+        Route::get('/families/map', Map::class)->name('families.map');
         Route::get('/families/create', Editor::class)->name('families.create');
         Route::get('/families/{center}/{family}/edit', Editor::class)->whereNumber('center')->whereNumber('family')->name('families.edit');
         Route::get('/families/{center}/{family}', Profile::class)->whereNumber('center')->whereNumber('family')->name('families.show');

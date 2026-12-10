@@ -82,6 +82,6 @@ class Index extends Component
             'canExport' => $log->canExport($user, $this->centerId),
             'log' => $log,
             'params' => $f + ['center' => $this->centerId, 'locale' => app()->getLocale()],
-        ]);
+        ])->layout('components.layouts.hc', ['title' => __('audit.title')]);
     }
 }
