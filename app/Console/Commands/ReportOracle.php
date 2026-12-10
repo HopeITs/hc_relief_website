@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Services\AccessRoles;
 use App\Services\Reports\Finance\FinanceReport;
 use App\Services\Reports\Operations\OperationsReports;
+use App\Services\Reports\Statistics\StatisticsReports;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -25,7 +26,7 @@ class ReportOracle extends Command
 
     private PDO $legacy;
 
-    public function handle(FinanceReport $finance, OperationsReports $operations, AccessRoles $roles): int
+    public function handle(FinanceReport $finance, OperationsReports $operations, StatisticsReports $statistics, AccessRoles $roles): int
     {
         $source = (string) $this->option('source-db');
         if (! app()->environment(['local', 'testing']) || ! preg_match('/^f2f_oracle_[a-zA-Z0-9_]+$/D', $source)
@@ -37,6 +38,7 @@ class ReportOracle extends Command
         config(['database.connections.f2f_oracle' => ['database' => $source] + config('transfer.source')]);
         $this->legacy = DB::connection('f2f_oracle')->getPdo();
         ini_set('memory_limit', '2G');
+        app()->setLocale('ar'); // rows are matched by the Arabic names of the desktop lists
         set_time_limit(0);
 
         DB::beginTransaction();
@@ -52,6 +54,7 @@ class ReportOracle extends Command
                 'age_gender' => fn () => $this->ageGender($operations, $actor, $center),
                 'compare' => fn () => $this->compare($operations, $actor, $center),
                 'schedule' => fn () => $this->schedule($operations, $actor, $center),
+                'statistics' => fn () => $this->statistics($statistics, $actor, $center),
             ] as $name => $check) {
                 $report[$name] = $check();
                 $this->line(sprintf('%-12s checked %d, different %d', $name, $report[$name]['checked'], count($report[$name]['differences'])));
@@ -232,6 +235,115 @@ class ReportOracle extends Command
         }
 
         return $this->diff($legacy, $web, ['at' => null]);
+    }
+
+    /**
+     * The statistics use corrected definitions, so the desktop screen is not their reference. Each is recomputed here from the
+     * legacy tables by an independent query with the same definition. Not recomputed: summary, aid_members, aid_age, position,
+     * disease_kind, project_sources (their rules are covered by StatisticsTest).
+     */
+    private function statistics(StatisticsReports $statistics, Account $actor, int $center): array
+    {
+        $web = [];
+        foreach (array_keys(StatisticsReports::GROUPS) as $group) {
+            foreach ($statistics->group($actor, $center, $group) as $key => $table) {
+                foreach ($table['rows'] as $row) {
+                    $web[$key.' | '.trim($row[0])] = array_slice($row, 1);
+                }
+            }
+        }
+        $legacy = [];
+        $yes = __('statistics.yes');
+        $no = __('statistics.no');
+        $unspecified = __('statistics.unspecified');
+        $put = function (string $key, string $sql) use (&$legacy, $unspecified): void {
+            foreach ($this->rows($sql) as $row) {
+                $label = trim((string) ($row['label'] ?? $unspecified));
+                $values = array_map('intval', array_values(array_diff_key($row, ['label' => 1])));
+                $at = $key.' | '.$label;
+                $legacy[$at] = isset($legacy[$at]) ? array_map(fn ($a, $b) => $a + $b, $legacy[$at], $values) : $values;
+            }
+        };
+        $yesNo = fn (string $inner) => "SELECT CASE WHEN val <> 0 THEN '$yes' ELSE '$no' END label, COUNT(*) n FROM ($inner) t GROUP BY label";
+        $latest = fn (string $select, string $partition, string $from, string $where) => "SELECT * FROM (SELECT $select, ROW_NUMBER() OVER (PARTITION BY $partition
+            ORDER BY COALESCE(NULLIF(v.Visit_date, '0000-00-00'), NULLIF(v.Scedualed_Visit_date, '0000-00-00')) DESC, v.id DESC) rn FROM $from WHERE $where) x WHERE rn = 1";
+        $household = 'family_visitdetails d JOIN family_visit v ON v.id = d.family_visit_id JOIN family f ON f.id = v.family_id';
+
+        $put('living_with', $yesNo('SELECT LivingWithFamily val FROM family'));
+        $put('members_per_family', 'SELECT size label, COUNT(*) n FROM (SELECT pf.family_id, COUNT(DISTINCT pf.person_id) size FROM person_family pf JOIN family f ON f.id = pf.family_id GROUP BY pf.family_id) t GROUP BY size');
+        $put('denominations', 'SELECT p.name label, COUNT(*) n FROM family f LEFT JOIN parish p ON p.id = f.parish_id AND p.id <> 0 GROUP BY p.name');
+        foreach (['generator' => 'expenses_7_home', 'solar' => 'expenses_17_home', 'battery' => 'expenses_16_home', 'electricity' => 'isElectricity'] as $key => $column) {
+            $put($key, $yesNo($latest("d.$column val", 'v.family_id', $household, "d.$column IS NOT NULL AND d.$column <> -1")));
+        }
+        // an unfilled yes/no is NULL, -1 or a blank in the old column
+        $unfilled = fn (string $c) => "($c IS NULL OR TRIM($c) IN ('', '-1'))";
+        $aid = fn (string $suffix) => $latest(
+            "CASE WHEN d.aid_$suffix > 0 THEN 1 WHEN {$unfilled("d.aid_$suffix")} AND d.aidsource_$suffix > 0 THEN 1 ELSE 0 END val, d.aidsource_$suffix source",
+            'v.family_id', $household, "NOT {$unfilled("d.aid_$suffix")} OR d.aidsource_$suffix > 0");
+        $sources = fn (string $suffix) => "SELECT s.name label, COUNT(*) n FROM ({$aid($suffix)}) t LEFT JOIN aidsource s ON s.id = t.source AND s.id <> 0 WHERE t.val = 1 GROUP BY s.name";
+        $put('generator_aid', $yesNo($aid('4')));
+        $put('generator_aid_sources', $sources('4'));
+        $put('solar_aid_sources', $sources('16'));
+        $put('aid_sources', $sources('11'));
+        $names = array_column($this->rows('SELECT id, name FROM aid'), 'name', 'id');
+        foreach (['4' => 4, '16' => null, '11' => 11, '12' => 12, '20' => 20, '19' => 19, '14' => 14, '17_home' => 17, '16_home' => 16] as $suffix => $id) {
+            $label = $id === null ? 'بدل طاقة شمسية' : $names[$id];
+            $put('aid_types', "SELECT '$label' label, COUNT(*) n FROM ({$aid((string) $suffix)}) t WHERE t.val = 1");
+        }
+        // rent support has a source but no yes/no question
+        $put('aid_types', "SELECT '{$names[5]}' label, COUNT(*) n FROM ({$latest('d.aidsource_5_3_home val', 'v.family_id', $household, 'd.aidsource_5_3_home > 0')}) t");
+        $put('aid_types', "SELECT '".__('statistics.relatives')."' label, COUNT(*) n FROM ({$latest('d.income_12 val', 'v.family_id', $household, 'd.income_12 IS NOT NULL AND d.income_12 <> -1')}) t WHERE t.val <> 0");
+
+        // one row per current member, with the current status
+        $members = "SELECT p.id, p.sex_id, YEAR(CURDATE()) - YEAR(NULLIF(p.DOB, '0000-00-00')) age,
+            MAX(CASE WHEN t.type IS NULL OR t.type = 'Active' THEN 1 ELSE 0 END) active, MAX(s.personstate_id) status, MAX(s.personstate_year) y, MAX(s.stateaddress_id) country
+            FROM person_family pf JOIN family f ON f.id = pf.family_id JOIN person p ON p.id = pf.person_id
+            LEFT JOIN person_state s ON s.person_id = pf.person_id AND s.family_id = pf.family_id AND s.current_state = '1'
+            LEFT JOIN personstate t ON t.id = s.personstate_id GROUP BY p.id, p.sex_id, p.DOB";
+        $this->legacy->exec("CREATE TEMPORARY TABLE o_members (PRIMARY KEY (id)) $members");
+        $put('gender', "SELECT CASE sex_id WHEN 1 THEN '".__('statistics.male')."' WHEN 2 THEN '".__('statistics.female')."' ELSE '$unspecified' END label, COUNT(*) n FROM o_members m GROUP BY label");
+        $put('status', 'SELECT s.name label, COUNT(*) n FROM o_members m LEFT JOIN personstate s ON s.id = m.status GROUP BY s.name');
+        $put('beneficiary', "SELECT CASE active WHEN 1 THEN '".__('statistics.beneficiary_yes')."' ELSE '".__('statistics.beneficiary_no')."' END label, COUNT(*) n FROM o_members m GROUP BY label");
+        $put('age_gender', "SELECT r.name label, SUM(m.sex_id = 1) male, SUM(m.sex_id = 2) female FROM agerange r LEFT JOIN o_members m ON m.age BETWEEN r.min_age AND IFNULL(r.max_age, 200) WHERE r.name <> 'N/A' GROUP BY r.id, r.name");
+
+        $answer = fn (string $column) => $latest("pd.person_id, pd.$column val", 'pd.person_id',
+            'person_visitdetails pd JOIN family_visit v ON v.id = pd.family_visit_id JOIN o_members m ON m.id = pd.person_id', "pd.$column IS NOT NULL AND pd.$column <> -1");
+        foreach (['haswork', 'hasdisease'] as $column) {
+            $this->legacy->exec("CREATE TEMPORARY TABLE o_$column (PRIMARY KEY (person_id)) {$answer($column)}");
+        }
+        $put('working', "SELECT CASE WHEN w.val <> 0 THEN '".__('statistics.working_yes')."' ELSE '".__('statistics.working_no')."' END label, SUM(m.sex_id = 1) male, SUM(m.sex_id = 2) female
+            FROM o_members m JOIN o_haswork w ON w.person_id = m.id WHERE m.active = 1 GROUP BY label");
+        // the rows of the person's latest visit that has any
+        $rows = fn (string $table, string $column, string $extra = '') => "SELECT person_id, val FROM (SELECT r.person_id, r.$column val, DENSE_RANK() OVER (PARTITION BY r.person_id
+            ORDER BY COALESCE(NULLIF(v.Visit_date, '0000-00-00'), NULLIF(v.Scedualed_Visit_date, '0000-00-00')) DESC, v.id DESC) rn
+            FROM $table r JOIN family_visit v ON v.id = r.visit_id JOIN o_members m ON m.id = r.person_id $extra) x WHERE rn = 1";
+        $top = function (string $key, string $sql) use (&$legacy, &$web, $put): void {
+            $put($key, $sql);
+            // a top-10 list: ties at the edge may pick different names, so only names present on both sides are compared
+            foreach (array_keys($legacy + $web) as $at) {
+                if (str_starts_with($at, $key.' | ') && ! (isset($legacy[$at]) && isset($web[$at]))) {
+                    unset($legacy[$at], $web[$at]);
+                }
+            }
+        };
+        $top('professions', "SELECT k.name label, COUNT(DISTINCT t.person_id) n FROM ({$rows('person_workexp', 'workexp_id')}) t JOIN workexp k ON k.id = t.val AND k.id <> 0 GROUP BY k.id, k.name");
+        $top('diseases', "SELECT k.name label, COUNT(DISTINCT t.person_id) n FROM ({$rows('person_disease', 'disease_id')}) t JOIN disease k ON k.id = t.val AND k.id <> 0
+            JOIN o_hasdisease ill ON ill.person_id = t.person_id AND ill.val <> 0 GROUP BY k.id, k.name");
+        foreach ([21 => 'medicine_boxes', 1 => 'medicine_money'] as $id => $label) {
+            $received = $id === 1 ? 'CASE WHEN pd.aid_1 > 0 THEN 1 WHEN (pd.aid_1 IS NULL OR pd.aid_1 = -1) AND pd.aidsource_1 > 0 THEN 1 ELSE 0 END' : 'CASE WHEN pd.aidsource_21 > 0 THEN 1 ELSE 0 END';
+            $answered = $id === 1 ? '(pd.aid_1 IS NOT NULL AND pd.aid_1 <> -1) OR pd.aidsource_1 > 0' : 'pd.aidsource_21 > 0';
+            $given = $latest("pd.person_id, $received val", 'pd.person_id', 'person_visitdetails pd JOIN family_visit v ON v.id = pd.family_visit_id JOIN o_members m ON m.id = pd.person_id', $answered);
+            $put('medicine_aid', "SELECT '".__('statistics.'.$label)."' label, COUNT(*) n FROM ($given) t JOIN o_hasdisease ill ON ill.person_id = t.person_id AND ill.val <> 0 WHERE t.val = 1");
+        }
+        $put('migration_year', 'SELECT y label, COUNT(*) n FROM o_members m WHERE status IN (2, 12) AND y > 0 GROUP BY y ORDER BY y DESC LIMIT 20');
+        $top('migration_country', 'SELECT s.name label, COUNT(*) n FROM o_members m LEFT JOIN stateaddress s ON s.id = m.country AND s.id <> 0 WHERE m.status IN (2, 12) GROUP BY s.name');
+
+        $compared = array_unique(array_map(fn ($at) => explode(' | ', $at)[0], array_keys($legacy)));
+        $web = array_filter($web, fn ($at) => in_array(explode(' | ', $at)[0], $compared, true), ARRAY_FILTER_USE_KEY);
+        // a count of zero and a missing row are the same
+        $nonZero = fn (array $values) => array_filter($values, fn ($v) => array_sum($v) != 0);
+
+        return $this->diff($nonZero($legacy), $nonZero($web), []) + ['statistics_compared' => count($compared)];
     }
 
     /** @return array{checked: int, differences: array<string, array{legacy: mixed, web: mixed}>} */

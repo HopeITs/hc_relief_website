@@ -77,6 +77,7 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
         Route::get('/balances', App\Livewire\Balances\Index::class)->name('balances.index');
         Route::get('/reports', App\Livewire\Reports\Operations\Index::class)->name('reports.index');
         Route::get('/reports/export/{report}', OperationsExportController::class)->where('report', '[a-z_]{3,40}')->middleware('throttle:20,1')->name('reports.export');
+        Route::get('/reports/statistics', App\Livewire\Reports\Statistics\Index::class)->name('reports.statistics');
         Route::get('/reports/finance', App\Livewire\Reports\Finance\Index::class)->name('reports.finance');
         Route::get('/reports/finance/export', FinanceExportController::class)->middleware('throttle:20,1')->name('reports.finance.export');
         Route::get('/visits', App\Livewire\Visits\Index::class)->name('visits.index');
