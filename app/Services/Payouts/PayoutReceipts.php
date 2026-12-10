@@ -72,7 +72,8 @@ final class PayoutReceipts
         $receiver = DB::table('family_members as fm')->join('people as p', 'p.id', '=', 'fm.person_id')->whereColumn('fm.family_id', 'pl.family_id')->where('fm.is_receiver', true)
             ->whereNull('fm.deleted_at')->whereNull('p.deleted_at')->limit(1);
 
-        return $this->rows($center, $partnerId)->join('families as f', 'f.id', '=', 'pl.family_id')->leftJoin('accounts as a', 'a.id', '=', 'pl.received_by')
+        // Left join: an archived desktop row may have no family (schema v6); it still belongs to the list and its totals.
+        return $this->rows($center, $partnerId)->leftJoin('families as f', 'f.id', '=', 'pl.family_id')->leftJoin('accounts as a', 'a.id', '=', 'pl.received_by')
             ->select(['pl.id', 'pl.family_id', 'f.code', 'pl.members_count', 'pl.amount', 'pl.items', 'pl.is_received', 'pl.received_at', 'pl.receipt_method', 'pl.manual_reason', 'pl.legacy_id', 'a.name as received_by_name'])
             ->selectSub((clone $receiver)->selectRaw("TRIM(CONCAT_WS(' ', p.first_name, p.father_name, p.last_name))"), 'receiver')
             ->orderBy('f.code')->orderBy('pl.id');
@@ -104,6 +105,7 @@ final class PayoutReceipts
     private function decode(object $row): object
     {
         $row->lines = $row->items === null ? [] : (json_decode($row->items, true) ?: []);
+        $row->code ??= __('payouts.no_family');
 
         return $row;
     }

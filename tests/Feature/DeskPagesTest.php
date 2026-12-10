@@ -59,34 +59,34 @@ class DeskPagesTest extends TestCase
 
     public function test_active_page_lists_only_active_links_with_first_and_last_aid(): void
     {
-        $a = $this->family('A1', 'سامر', '2026-03-05');
-        $this->family('A2', 'ليلى', '2025-12-01', active: false);
-        $this->family('A3', 'نادر');
+        $a = $this->family('Q-A1', 'سامر', '2026-03-05');
+        $this->family('Q-A2', 'ليلى', '2025-12-01', active: false);
+        $this->family('Q-A3', 'نادر');
         $this->receipt($a, 'Jan', '2026-04-10', '50.00');
         $this->receipt($a, 'Feb', '2026-05-10', '70.00');
         $this->receipt($a, 'Mar', '2026-06-10', '99.00', received: false);
 
-        Livewire::actingAs($this->admin)->test(Active::class)->assertSee('A1')->assertDontSee('A2')->assertDontSee('A3')->assertSee('سامر')->assertSee('2026-03')
+        Livewire::actingAs($this->admin)->test(Active::class)->assertSee('Q-A1')->assertDontSee('Q-A2')->assertDontSee('Q-A3')->assertSee('سامر')->assertSee('2026-03')
             ->assertSee('2026-04-10')->assertSee('2026-05-10')->assertSee('120');
     }
 
     public function test_first_aid_prefers_the_stored_date_and_the_filters_work(): void
     {
-        $a = $this->family('B1', 'أحمد', '2026-03-05', first: '2026-03-20');
-        $b = $this->family('B2', 'منى', '2026-04-02');
+        $a = $this->family('Q-B1', 'أحمد', '2026-03-05', first: '2026-03-20');
+        $b = $this->family('Q-B2', 'منى', '2026-04-02');
         $this->receipt($b, 'Jan', '2026-05-01', '10.00');
-        $this->family('B3', 'رنا', '2026-04-15');
+        $this->family('Q-B3', 'رنا', '2026-04-15');
 
         $c = Livewire::actingAs($this->admin)->test(Active::class)->assertSee('2026-03-20');
-        $c->set('filters.month', '2026-04')->assertSee('B2')->assertSee('B3')->assertDontSee('B1');
-        $c->set('filters', ['aid' => 'none'])->assertSee('B3')->assertDontSee('B2')->assertDontSee('B1');
-        $c->set('filters', ['aid' => 'received'])->assertSee('B1')->assertSee('B2')->assertDontSee('B3');
-        $c->set('filters', [])->set('search', 'منى')->assertSee('B2')->assertDontSee('B1');
+        $c->set('filters.month', '2026-04')->assertSee('Q-B2')->assertSee('Q-B3')->assertDontSee('Q-B1');
+        $c->set('filters', ['aid' => 'none'])->assertSee('Q-B3')->assertDontSee('Q-B2')->assertDontSee('Q-B1');
+        $c->set('filters', ['aid' => 'received'])->assertSee('Q-B1')->assertSee('Q-B2')->assertDontSee('Q-B3');
+        $c->set('filters', [])->set('search', 'منى')->assertSee('Q-B2')->assertDontSee('Q-B1');
     }
 
     public function test_aid_history_shows_only_received_items_newest_first(): void
     {
-        $a = $this->family('C1', 'سامر', '2026-03-05');
+        $a = $this->family('Q-C1', 'سامر', '2026-03-05');
         $this->receipt($a, 'OldDist', '2026-01-10', '10.00');
         $this->receipt($a, 'NewDist', '2026-02-10', '20.00');
         $this->receipt($a, 'LastYear', '2025-02-10', '5.00');
@@ -96,14 +96,27 @@ class DeskPagesTest extends TestCase
             ->set('filters.year', '2026')->assertSee('NewDist')->assertDontSee('LastYear')->set('filters', ['year' => '2025'])->assertDontSee('NewDist')->assertSee('LastYear');
     }
 
+    public function test_a_payout_row_without_a_family_still_shows_in_its_list_and_in_the_aid_history(): void
+    {
+        $d = (int) DB::table('distributions')->insertGetId(['center_id' => $this->center, 'name' => 'Archive', 'kind' => 'cash', 'distributed_on' => '2022-05-01', 'program_id' => $this->program] + $this->now());
+        $dp = (int) DB::table('distribution_partners')->insertGetId(['center_id' => $this->center, 'distribution_id' => $d, 'partner_program_id' => $this->link, 'list_approved' => true] + $this->now());
+        foreach ([[true, '40.00', 1], [false, '5.00', 2]] as [$received, $amount, $legacy]) {
+            DB::table('payout_list_items')->insert(['center_id' => $this->center, 'distribution_partner_id' => $dp, 'family_id' => null, 'legacy_id' => $legacy, 'members_count' => 2, 'amount' => $amount, 'is_received' => $received, 'received_at' => $received ? '2022-05-02 10:00:00' : null] + $this->now());
+        }
+
+        Livewire::actingAs($this->admin)->test(AidHistory::class)->assertSee('Archive')->assertSee(__('payouts.no_family'));
+        $this->actingAs($this->admin)->get("/ar/distributions/{$this->center}/{$dp}")->assertOk()->assertSee('عائلة غير مسجلة')->assertSee('40.00')->assertDontSee('openReceive(', false);
+        $this->actingAs($this->admin)->get("/ar/distributions/{$this->center}/{$dp}/print")->assertOk()->assertSee('عائلة غير مسجلة');
+    }
+
     public function test_pages_follow_capabilities_and_centers(): void
     {
         $other = $this->secondCenter();
         $outsider = $this->account('outsider', 'administrator', $other);
-        $f = $this->family('D1', 'سامر', '2026-03-05');
+        $f = $this->family('Q-D1', 'سامر', '2026-03-05');
         $this->receipt($f, 'Mine', '2026-01-10', '10.00');
 
-        Livewire::actingAs($outsider)->test(Active::class)->assertDontSee('D1');
+        Livewire::actingAs($outsider)->test(Active::class)->assertDontSee('Q-D1');
         Livewire::actingAs($outsider)->test(AidHistory::class)->assertDontSee('Mine');
         $nobody = $this->account('nobody', null);
         $this->actingAs($nobody)->get('/ar/families/active')->assertForbidden();
@@ -114,18 +127,18 @@ class DeskPagesTest extends TestCase
 
     public function test_amounts_need_the_distribution_capability(): void
     {
-        $a = $this->family('E1', 'سامر', '2026-03-05');
+        $a = $this->family('Q-E1', 'سامر', '2026-03-05');
         $this->receipt($a, 'Jan', '2026-04-10', '50.00');
         $viewer = $this->account('reader', 'administrator', $this->center);
         DB::table('account_center_capabilities')->where('account_id', $viewer->id)->where('capability', 'distributions.view')->delete();
 
-        Livewire::actingAs($viewer)->test(Active::class)->assertSee('E1')->assertDontSee(__('desk.cols.aid_total'));
+        Livewire::actingAs($viewer)->test(Active::class)->assertSee('Q-E1')->assertDontSee(__('desk.cols.aid_total'));
         $this->actingAs($viewer)->get('/ar/families/aid-history')->assertForbidden();
     }
 
     public function test_desk_cards_count_the_work_of_this_account_and_center(): void
     {
-        $f = $this->family('F1', 'سامر', '2026-03-05');
+        $f = $this->family('Q-F1', 'سامر', '2026-03-05');
         $cid = fn (string $status, ?int $to) => DB::table('complaints')->insertGetId(['center_id' => $this->center, 'family_id' => $f, 'status' => $status, 'assigned_to' => $to, 'received_on' => now()->toDateString(), 'within_criteria' => 'not_studied'] + $this->now());
         $cid('new', $this->admin->id);
         $cid('under_review', null);

@@ -32,6 +32,7 @@ return [
     'state_approved' => 'معتمدة',
     'state_receipt_approved' => 'الاستلام معتمد',
     'family' => 'العائلة',
+    'no_family' => 'عائلة غير مسجلة',
     'receiver' => 'المستلم',
     'members' => 'الأفراد',
     'amount' => 'المبلغ',

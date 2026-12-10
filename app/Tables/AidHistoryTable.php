@@ -35,8 +35,9 @@ final class AidHistoryTable extends TableDefinition
     {
         return DB::table('payout_list_items as pli')->join('distribution_partners as dp', 'dp.id', '=', 'pli.distribution_partner_id')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')
             ->join('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->join('partners as pa', 'pa.id', '=', 'pp.partner_id')->join('programs as pr', 'pr.id', '=', 'pp.program_id')
-            ->join('families as f', 'f.id', '=', 'pli.family_id')->join('centers as c', 'c.id', '=', 'pli.center_id')
-            ->where('pli.is_received', true)->whereNull('pli.deleted_at')->whereNull('dp.deleted_at')->whereNull('d.deleted_at')->whereNull('f.deleted_at')
+            ->leftJoin('families as f', 'f.id', '=', 'pli.family_id')->join('centers as c', 'c.id', '=', 'pli.center_id')
+            ->where('pli.is_received', true)->whereNull('pli.deleted_at')->whereNull('dp.deleted_at')->whereNull('d.deleted_at')->whereNull('f.deleted_at') // a row with no family passes too
+
             ->select('pli.id', 'pli.center_id', 'pli.family_id');
     }
 
@@ -46,7 +47,7 @@ final class AidHistoryTable extends TableDefinition
 
         return [
             new Column('received', 'desk.cols.received_on', 'DATE(pli.received_at)', sortable: true),
-            new Column('code', 'families.fields.code', 'f.code', sortable: true, searchable: true),
+            new Column('code', 'families.fields.code', 'f.code', sortable: true, searchable: true, value: fn ($r) => $r->code ?? __('payouts.no_family')),
             new Column('receiver', 'desk.cols.receiver', ActiveFamiliesTable::RECEIVER, searchable: true),
             new Column('distribution', 'desk.cols.distribution', 'd.name', sortable: true, searchable: true),
             new Column('kind', 'desk.cols.kind', 'd.kind', sortable: true, value: fn ($r) => __('distributions.kinds.'.$r->kind)),

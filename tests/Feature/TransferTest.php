@@ -71,8 +71,10 @@ class TransferTest extends TestCase
         Storage::fake('local');
         $source = new SyntheticLegacySource;
         $source->seedSample();
-        $source->table('signature_list')->insert(['id' => 3, 'family_id' => 1, 'partner_distribution_id' => 999, 'NumberOfBeneficiaries' => 1, 'RecievedMoney' => 0]);
-        $source->table('family_partner')->insert(['id' => 2, 'family_id' => 1, 'partner_donor_id' => 1, 'IsActive' => 1]);
+        // Neither case is covered by an approved decision, so both are still refused.
+        $source->table('partner')->insert(['id' => 2, 'name' => 'Second synthetic partner']);
+        $source->table('partner_donor')->insert(['id' => 2, 'partner_id' => 2, 'donor_id' => 1]);
+        $source->table('family_partner')->insert([['id' => 2, 'family_id' => 1, 'partner_donor_id' => 2, 'IsActive' => 1], ['id' => 3, 'family_id' => null, 'partner_donor_id' => 1, 'IsActive' => 1]]);
         $sample = new SamplePlan($source, null);
         $this->assertSame([], $sample->excludedFamilies);
         $center = $this->secondCenter();
@@ -81,13 +83,53 @@ class TransferTest extends TestCase
         $result = app(UnifiedImporter::class)->dryRun($source, $sample, $run, $center);
 
         $refused = collect($result['refused']);
-        $this->assertSame(['3'], $refused->firstWhere('table', 'signature_list > payout_list_items')['rows']);
-        $this->assertSame(['2'], $refused->firstWhere('table', 'family_partner > family_enrollments')['rows']);
+        $this->assertEqualsCanonicalizing(['2', '3'], $refused->flatMap(fn ($f) => $f['rows'])->all());
         $this->assertSame(1, $result['imported']['families']);
         $this->assertSame(1, $result['imported']['family_enrollments'], 'a row the database refused is not counted as imported');
         foreach (['families', 'accounts', 'payout_list_items', 'migration_exceptions'] as $table) {
             $this->assertDatabaseCount($table, 0);
         }
+    }
+
+    public function test_approved_decisions_archive_or_import_every_exception_without_refusals(): void
+    {
+        Storage::fake('local');
+        $source = new SyntheticLegacySource;
+        $source->seedSample();
+        $source->table('signature_list')->insert([
+            ['id' => 3, 'family_id' => 1, 'partner_distribution_id' => 999, 'NumberOfBeneficiaries' => 1, 'RecievedMoney' => 1],
+            ['id' => 4, 'family_id' => null, 'partner_distribution_id' => 1, 'NumberOfBeneficiaries' => 1, 'RecievedMoney' => 1],
+            ['id' => 5, 'family_id' => 777, 'partner_distribution_id' => 1, 'NumberOfBeneficiaries' => 1, 'RecievedMoney' => 0],
+        ]);
+        $source->table('family_partner')->insert([['id' => 2, 'family_id' => null, 'partner_donor_id' => 1, 'IsActive' => 0], ['id' => 3, 'family_id' => 1, 'partner_donor_id' => 1, 'IsActive' => 1]]);
+        $source->table('family_visit')->where('id', 1)->update(['visitor1_id' => 5, 'visitor2_id' => 5]);
+        $source->table('visitor')->insert(['id' => 5, 'name' => 'Synthetic visitor']);
+        $source->table('person_visitdetails')->insert(['id' => 2, 'family_visit_id' => 1, 'person_id' => 1, 'needs/0' => 1, 'hasdisease' => 9]);
+        $source->table('family_visitdetails')->insert([['id' => 2, 'family_visit_id' => 1], ['id' => 3, 'family_visit_id' => 888]]);
+        $source->table('family_livingwith')->insert(['id' => 1, 'family_id1' => 1, 'family_id2' => 0, 'note' => 'synthetic cohabitation note']);
+        $source->table('family_income')->insert(['id' => 1, 'family_id' => 777]);
+        $source->table('tmarks')->insert(['Family_ID' => 777, 'Visit_ID' => 888]);
+        $center = $this->secondCenter();
+        $run = DB::table('migration_runs')->insertGetId(['center_id' => $center, 'source_database' => 'synthetic', 'archive_sha256' => str_repeat('a', 64), 'status' => 'running', 'started_at' => now()]);
+
+        $this->assertSame([], app(UnifiedImporter::class)->dryRun($source, new SamplePlan($source, null), $run, $center)['refused']);
+        app(UnifiedImporter::class)->run($source, new SamplePlan($source, null), $run, $center);
+
+        $this->assertEqualsCanonicalizing([1, 2, 4, 5], DB::table('payout_list_items')->pluck('legacy_id')->all());
+        $this->assertSame(2, DB::table('payout_list_items')->whereNull('family_id')->count());
+        $this->assertDatabaseCount('family_enrollments', 1);
+        $this->assertDatabaseCount('visit_visitors', 1);
+        $this->assertDatabaseCount('person_visit_records', 1);
+        $this->assertDatabaseCount('person_visit_needs', 1);
+        $this->assertDatabaseCount('visit_households', 1);
+        $this->assertDatabaseHas('visit_households', ['legacy_id' => 1]);
+        $reasons = DB::table('migration_exceptions')->pluck('reason')->countBy()->all();
+        foreach (['payout_list_missing' => 1, 'payout_without_family' => 1, 'enrollment_without_family' => 1, 'duplicate_active_enrollment' => 1, 'duplicate_visitor' => 1,
+            'duplicate_person_record' => 1, 'duplicate_visit_details' => 1, 'orphan_row' => 3, 'cohabitation_invalid' => 1] as $reason => $count) {
+            $this->assertSame($count, $reasons[$reason] ?? 0, $reason);
+        }
+        $this->assertSame(0, DB::table('migration_exceptions')->whereNull('resolution')->count());
+        $this->assertStringContainsString('synthetic cohabitation note', DB::table('migration_exceptions')->where('reason', 'cohabitation_invalid')->value('value'));
     }
 
     public function test_sample_excludes_a_whole_incomplete_family_without_dropping_its_source_rows(): void
@@ -146,7 +188,7 @@ class TransferTest extends TestCase
 
     public function test_approved_schema_loader_verifies_the_canonical_sha(): void
     {
-        $this->assertSame('f2f-unified-v5', UnifiedSchema::load()['meta']['version']);
+        $this->assertSame('f2f-unified-v6', UnifiedSchema::load()['meta']['version']);
     }
 
     public function test_source_float_is_converted_from_its_stored_value_before_php_formats_it(): void

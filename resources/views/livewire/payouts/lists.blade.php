@@ -61,7 +61,7 @@
                 <tbody>
                 @forelse($rows as $row)
                     <tr wire:key="pl-{{ $row->id }}">
-                        <td data-label="{{ __('payouts.family') }}"><a class="ltr" href="{{ route('families.show', ['locale' => app()->getLocale(), 'center' => $centerId, 'family' => $row->family_id]) }}">{{ $row->code }}</a>@if($row->legacy_id) <x-hc.badge>{{ __('payouts.archive_dup') }}</x-hc.badge>@endif</td>
+                        <td data-label="{{ __('payouts.family') }}">@if($row->family_id === null)<span>{{ $row->code }}</span>@else<a class="ltr" href="{{ route('families.show', ['locale' => app()->getLocale(), 'center' => $centerId, 'family' => $row->family_id]) }}">{{ $row->code }}</a>@endif@if($row->legacy_id) <x-hc.badge>{{ __('payouts.archive_dup') }}</x-hc.badge>@endif</td>
                         <td data-label="{{ __('payouts.receiver') }}" dir="auto">{{ $row->receiver ?: '—' }}</td>
                         <td data-label="{{ __('payouts.members') }}">{{ $row->members_count }}</td>
                         <td data-label="{{ __($isCash ? 'payouts.amount' : 'payouts.items') }}" @if($isCash) class="ltr" @endif>
@@ -79,7 +79,7 @@
                             @endif
                         </td>
                         <td class="full">
-                            @if($h->can_receive && !$row->is_received)<x-hc.button variant="secondary" size="sm" icon="check" wire:click="openReceive({{ $row->family_id }})" wire:loading.attr="disabled">{{ __('payouts.receive') }}</x-hc.button>@endif
+                            @if($h->can_receive && !$row->is_received && $row->family_id !== null)<x-hc.button variant="secondary" size="sm" icon="check" wire:click="openReceive({{ $row->family_id }})" wire:loading.attr="disabled">{{ __('payouts.receive') }}</x-hc.button>@endif
                             @if($overview['can_generate'] && !$row->legacy_id)<x-hc.button variant="danger" size="sm" wire:click="removeFamily({{ $row->family_id }})" wire:confirm="{{ __('payouts.confirm_remove') }}" wire:loading.attr="disabled">{{ __('payouts.remove') }}</x-hc.button>@endif
                         </td>
                     </tr>

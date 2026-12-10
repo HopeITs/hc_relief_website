@@ -32,6 +32,7 @@ return [
     'state_approved' => 'Approved',
     'state_receipt_approved' => 'Receipt approved',
     'family' => 'Family',
+    'no_family' => 'Family not recorded',
     'receiver' => 'Receiver',
     'members' => 'Members',
     'amount' => 'Amount',

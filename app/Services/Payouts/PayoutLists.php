@@ -168,7 +168,7 @@ final class PayoutLists
         }
 
         $drafts = DB::table('payout_list_items')->where('distribution_partner_id', $partnerId)->whereNull('deleted_at')->whereNull('legacy_id')->lockForUpdate()->get()->keyBy('family_id');
-        $legacyListed = DB::table('payout_list_items')->where('distribution_partner_id', $partnerId)->whereNull('deleted_at')->whereNotNull('legacy_id')->pluck('family_id')->flip();
+        $legacyListed = DB::table('payout_list_items')->where('distribution_partner_id', $partnerId)->whereNull('deleted_at')->whereNotNull('legacy_id')->whereNotNull('family_id')->pluck('family_id')->flip();
 
         foreach ($drafts as $familyId => $row) {
             if (! isset($eligible[$familyId])) {

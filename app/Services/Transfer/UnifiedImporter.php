@@ -134,8 +134,81 @@ final class UnifiedImporter
         }
     }
 
+    /** @var array<string, array<string, true>> source rows kept only in the exception archive, by table and legacy key */
+    private array $archived = [];
+
+    /** @var array<int|string, int> ids of every family of the source, to tell a deleted family from a failed import */
+    private array $sourceFamilies = [];
+
+    /**
+     * T28, owner-approved decisions ق1, ق3, ق4, ق6, ق7 and ق8 (docs/planning/m3/full-transfer-exceptions.md): source rows that
+     * cannot become records. Each is stored whole in migration_exceptions and skipped by every table that reads its source.
+     * A case outside these exact conditions is not archived: it still stops the import.
+     */
+    private function setAside(): void
+    {
+        $this->archived = [];
+        $this->sourceFamilies = $this->source->table('family')->pluck('id')->flip()->all();
+        $missing = fn (string $parent, string $table, string $column) => fn ($q) => $q->selectRaw('1')->from($parent)->whereColumn($parent.'.id', $table.'.'.$column);
+
+        foreach ($this->sample->query('signature_list')->whereNotExists($missing('partner_distribution', 'signature_list', 'partner_distribution_id'))->orderBy('id')->cursor() as $r) {
+            $this->archive('signature_list', (array) $r, 'payout_list_missing', 'ق1: kept here only; the list it belongs to is not in the source');
+        }
+        foreach ($this->sample->query('family_partner')->where(fn ($q) => $q->whereNull('family_id')->orWhere('family_id', 0))->where(fn ($q) => $q->whereNull('IsActive')->orWhere('IsActive', 0))->orderBy('id')->get() as $r) {
+            $this->archive('family_partner', (array) $r, 'enrollment_without_family', 'ق3: kept here only');
+        }
+        $seen = [];
+        foreach ($this->sample->query('family_partner')->where('IsActive', 1)->whereNotNull('family_id')->orderBy('id')->get() as $r) {
+            $link = $r->family_id.':'.$r->partner_donor_id;
+            if (isset($seen[$link])) {
+                $this->archive('family_partner', (array) $r, 'duplicate_active_enrollment', 'ق4: the first active row of the same link was imported');
+            }
+            $seen[$link] = true;
+        }
+        foreach ($this->sample->query('tmarks')->whereNotExists($missing('family', 'tmarks', 'Family_ID'))->whereNotExists($missing('family_visit', 'tmarks', 'Visit_ID'))->get() as $r) {
+            $this->archive('tmarks', (array) $r, 'orphan_row', 'ق8: kept here only; no family and no visit', 'Visit_ID');
+        }
+        foreach ($this->sample->query('family_income')->whereNotExists($missing('family', 'family_income', 'family_id'))->get() as $r) {
+            $this->archive('family_income', (array) $r, 'orphan_row', 'ق8: kept here only; no family');
+        }
+        foreach ($this->sample->query('family_visitdetails')->whereNotExists($missing('family_visit', 'family_visitdetails', 'family_visit_id'))->get() as $r) {
+            $this->archive('family_visitdetails', (array) $r, 'orphan_row', 'ق8: kept here only; no visit');
+        }
+
+        // ق7: of two household records of one visit, the fuller one is imported.
+        $filled = fn (array $row) => count(array_filter($row, fn ($v) => ! in_array($v === null ? '' : (string) $v, ['', '0', '-1'], true)));
+        $visits = $this->sample->query('family_visitdetails')->select('family_visit_id')->groupBy('family_visit_id')->havingRaw('COUNT(*) > 1')->pluck('family_visit_id');
+        foreach ($visits as $visit) {
+            $rows = $this->sample->query('family_visitdetails')->where('family_visit_id', $visit)->orderBy('id')->get()->map(fn ($r) => (array) $r)->sortByDesc($filled)->values();
+            foreach ($rows->slice(1) as $row) {
+                $this->archive('family_visitdetails', $row, 'duplicate_visit_details', 'ق7: the fuller record (id '.$rows[0]['id'].') was imported; review this visit');
+            }
+        }
+
+        // ق6: only an exact copy (all columns but the id) is set aside.
+        $pairs = $this->sample->query('person_visitdetails')->select(['family_visit_id', 'person_id'])->groupBy(['family_visit_id', 'person_id'])->havingRaw('COUNT(*) > 1')->get();
+        foreach ($pairs as $pair) {
+            $kept = [];
+            foreach ($this->sample->query('person_visitdetails')->where('family_visit_id', $pair->family_visit_id)->where('person_id', $pair->person_id)->orderBy('id')->get() as $r) {
+                $row = (array) $r;
+                $content = serialize(array_diff_key($row, ['id' => true]));
+                if (isset($kept[$content])) {
+                    $this->archive('person_visitdetails', $row, 'duplicate_person_record', 'ق6: identical to row id '.$kept[$content].', which was imported');
+                }
+                $kept[$content] ??= $row['id'];
+            }
+        }
+    }
+
+    private function archive(string $table, array $row, string $reason, string $decision, string $keyColumn = 'id'): void
+    {
+        $this->archived[$table][(string) $row[$keyColumn]] = true;
+        $this->issue($table, $row[$keyColumn], null, json_encode($row, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), $reason, $decision);
+    }
+
     private function import(?callable $progress): void
     {
+        $this->setAside();
         $this->accounts();
         $this->programs();
         foreach ($this->schema['tables'] as $table => $definition) {
@@ -375,6 +448,9 @@ final class UnifiedImporter
         foreach ($query->lazyById(500, $keyColumn) as $row) {
             $r = (array) $row;
             $key = $r[$keyColumn];
+            if (isset($this->archived[$source][(string) $key])) {
+                continue;
+            }
             $this->attempt($source.' > '.$table, $key, function () use ($table, $definition, $source, $r, $key): void {
                 $data = [];
                 foreach ($definition['columns'] as $column) {
@@ -392,6 +468,14 @@ final class UnifiedImporter
                     }
                 } elseif ($table === 'payout_list_items') {
                     $data['amount'] = $this->payout($r);
+                    // ق2 (schema v6): a row of a real list whose family is not recorded or was deleted keeps its place in the list.
+                    if ($data['family_id'] === null) {
+                        if ((int) $r['family_id'] === 0) {
+                            $this->issue($source, $key, 'family_id', $r['family_id'], 'payout_without_family', 'ق2: imported with no family');
+                        } elseif (isset($this->sourceFamilies[$r['family_id']])) {
+                            throw new RuntimeException("Missing required reference signature_list.family_id -> families (legacy row {$key}).");
+                        }
+                    }
                     $data['receipt_method'] = $data['is_received'] ? 'legacy' : null;
                 } elseif ($table === 'family_enrollments') {
                     $date = $this->source->table('signature_list')->join('partner_distribution', 'partner_distribution.id', '=', 'signature_list.partner_distribution_id')->join('distribution', 'distribution.id', '=', 'partner_distribution.distribution_id')
@@ -462,7 +546,7 @@ final class UnifiedImporter
             }
         }
         if ($amount === null) {
-            $this->issue('signature_list', $row['id'], 'NumberOfBeneficiaries', $row['NumberOfBeneficiaries'], 'payout_step_missing');
+            $this->issue('signature_list', $row['id'], 'NumberOfBeneficiaries', $row['NumberOfBeneficiaries'], 'payout_step_missing', 'Amount NULL; recorded beneficiary count retained here');
 
             return null;
         }
@@ -482,6 +566,14 @@ final class UnifiedImporter
             foreach ($this->exactNumbers($this->sample->query($source), $mappedColumns)->orderBy('id')->cursor() as $row) {
                 $r = (array) $row;
                 $key = $r['id'];
+                if (isset($this->archived[$source][(string) $key])) {
+                    continue;
+                }
+                if ($table === 'visit_visitors' && $group['group'] === 'visitor_2' && (int) $r['visitor2_id'] !== 0 && (int) $r['visitor1_id'] === (int) $r['visitor2_id']) {
+                    $this->issue($source, $key, 'visitor2_id', $r['visitor2_id'], 'duplicate_visitor', 'ق5: same as visitor 1; imported once');
+
+                    continue;
+                }
                 $this->attempt($source.' > '.$table, $key, function () use ($table, $columns, $group, $source, $r, $key): void {
                     $data = ['legacy_table' => $source, 'legacy_group' => $group['group']];
                     $mapped = [];
@@ -542,7 +634,7 @@ final class UnifiedImporter
             $ids = [(int) $row->family_id1, (int) $row->family_id2];
             sort($ids, SORT_NUMERIC);
             if ($ids[0] === $ids[1] || ! $ids[0]) {
-                $this->issue('family_livingwith', $row->id, null, implode(',', $ids), 'cohabitation_invalid', 'Row retained in source archive');
+                $this->issue('family_livingwith', $row->id, null, json_encode((array) $row, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), 'cohabitation_invalid', 'ق9: kept here whole, with its note');
 
                 continue;
             }
