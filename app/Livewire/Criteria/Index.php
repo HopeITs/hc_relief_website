@@ -28,10 +28,21 @@ class Index extends Component
 
     public ?array $check = null;
 
+    /** @var array<int, int> criterion id => families of this account's centers that meet it now */
+    #[Locked]
+    public array $matches = [];
+
     public function mount(): void
     {
         abort_unless(app(CriteriaEditor::class)->can(auth()->user()), 403);
         $this->checkCenter = (int) app(AccountAccess::class)->centers(auth()->user(), 'families.view')->first()?->id;
+        $this->countFamilies();
+    }
+
+    private function countFamilies(): void
+    {
+        $centers = app(AccountAccess::class)->centers(auth()->user(), 'families.view')->pluck('id')->map(fn ($i) => (int) $i)->all();
+        $this->matches = array_count_values(app(EligibilityEvaluator::class)->matchedCriteria(auth()->user(), $centers));
     }
 
     private function editor(): CriteriaEditor
@@ -109,6 +120,7 @@ class Index extends Component
         $this->editor()->save(auth()->user(), $this->editing, $this->form, $this->conditions);
         session()->flash('criteria_status', __('eligibility.saved'));
         $this->cancel();
+        $this->countFamilies();
     }
 
     public function toggle(int $id): void
@@ -116,11 +128,13 @@ class Index extends Component
         $row = DB::table('eligibility_criteria')->where('id', $id)->first();
         abort_if($row === null, 404);
         $this->editor()->setActive(auth()->user(), $id, ! $row->is_active);
+        $this->countFamilies();
     }
 
     public function remove(int $id): void
     {
         $this->editor()->delete(auth()->user(), $id);
+        $this->countFamilies();
         session()->flash('criteria_status', __('eligibility.deleted'));
         if ($this->editing === $id) {
             $this->cancel();
@@ -148,6 +162,8 @@ class Index extends Component
 
         return view('livewire.criteria.index', [
             'criteria' => $this->editor()->all($user),
+            'currentYear' => app(EligibilityEvaluator::class)->currentYear(),
+            'canFamilies' => app(AccountAccess::class)->centers($user, 'families.view')->isNotEmpty(),
             'fields' => $fields,
             'programs' => DB::table('programs')->orderBy('sort_order')->get(['id', 'code', 'name_ar', 'name_en']),
             'centers' => app(AccountAccess::class)->centers($user, 'families.view'),

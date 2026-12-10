@@ -5,6 +5,8 @@ namespace App\Services\FamilyScreens;
 use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\Families\FamilyAccess;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /** Read-only tab projections. Funding renders T11's funding.panel; domain writes belong to T10/T11/T13/T17/T23. */
@@ -19,10 +21,22 @@ final class Workspace
 
     public function rows(Account $actor, int $center, int $family, string $tab)
     {
+        return $this->query($actor, $center, $family, $tab)?->paginate(15, ['*'], 'tabPage');
+    }
+
+    /** Every row of a tab, for the family file export. */
+    public function all(Account $actor, int $center, int $family, string $tab): Collection
+    {
+        return $this->query($actor, $center, $family, $tab)?->get() ?? collect();
+    }
+
+    private function query(Account $actor, int $center, int $family, string $tab): ?Builder
+    {
         app(FamilyAccess::class)->find($actor, $center, $family);
         abort_unless(in_array($tab, $this->tabs($actor, $center), true), 403);
         $name = app()->getLocale() === 'ar' ? 'name_ar' : 'name_en';
-        $query = match ($tab) {
+
+        return match ($tab) {
             'people' => DB::table('family_members as m')->join('people as p', fn ($j) => $j->on('p.id', '=', 'm.person_id')->on('p.center_id', '=', 'm.center_id'))
                 ->leftJoin('relations as r', 'r.id', '=', 'm.relation_id')->whereNull('p.deleted_at')->whereNull('m.deleted_at')->where('m.center_id', $center)->where('m.family_id', $family)
                 ->select('m.id', 'p.id as person_id', 'p.first_name', 'p.father_name', 'p.last_name', 'm.is_receiver', 'm.left_on', 'r.'.$name.' as relation')->orderByDesc('m.is_receiver')->orderBy('m.id'),
@@ -34,8 +48,6 @@ final class Workspace
             'complaints' => DB::table('complaints')->whereNull('deleted_at')->where('center_id', $center)->where('family_id', $family)->select('id', 'received_on', 'description', 'status', 'within_criteria', 'is_priority')->orderByDesc('id'),
             default => null,
         };
-
-        return $query?->paginate(15, ['*'], 'tabPage');
     }
 
     public function candidates(Account $actor, int $center, int $family, string $search): array

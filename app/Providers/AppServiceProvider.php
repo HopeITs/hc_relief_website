@@ -38,6 +38,11 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
+        RateLimiter::for('forgot', fn (Request $request) => [
+            Limit::perMinute(5)->by('forgot-ip:'.hash('sha256', (string) $request->ip())),
+            Limit::perHour(5)->by('forgot-account:'.hash('sha256', mb_strtolower(trim((string) $request->input('login'))))),
+        ]);
+
         RateLimiter::for('login', fn (Request $request) => [
             Limit::perMinute(30)->by('login-ip:'.hash('sha256', (string) $request->ip())),
             Limit::perMinute(6)->by('login-identity:'.hash('sha256', json_encode([mb_strtolower(trim((string) $request->input('login'))), $request->ip()]))),

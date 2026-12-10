@@ -159,6 +159,7 @@ class TableToolsTest extends TestCase
         }
         $reader->close();
         unlink($file);
+        $sheet = array_slice($sheet, 2); // the Hope heading and the export date (the reader skips the empty line)
         $this->assertSame([__('tables.search'), __('tables.columns'), __('tables.export'), __('tables.sort_by'), __('tables.actions'), __('tables.any')], $sheet[0]);
         $this->assertSame([['A001', 'الشمال', 'شارع أحمد شوقي', 3, '0944111222', __('tables.no')]], array_slice($sheet, 1));
 
@@ -213,7 +214,7 @@ class TableToolsTest extends TestCase
         $this->actingAs($clerk)->get('/en/exports/test_families')->assertNotFound();
         $this->actingAs($clerk)->get('/en/exports/unknown_list?snapshot='.ExportSnapshot::put($clerk->id, 'unknown_list', []))->assertNotFound();
         $bad = ExportSnapshot::put($clerk->id, 'test_families', []);
-        $this->actingAs($clerk)->get("/en/exports/test_families?snapshot={$bad}&format=pdf")->assertNotFound();
+        $this->actingAs($clerk)->get("/en/exports/test_families?snapshot={$bad}&format=xml")->assertNotFound();
 
         $outsider = $this->account('outsider', 'administrator', $this->other);
         $token = ExportSnapshot::put($outsider->id, 'test_families', []);

@@ -99,8 +99,8 @@
                                     <div class="hc-field"><label class="hc-label" for="edit-note">{{ __('attachments.note') }}</label><textarea id="edit-note" class="hc-input" rows="2" wire:model="edit.note" maxlength="5000" dir="auto"></textarea></div>
                                     @if($errors->any())<ul role="alert" class="hc-error" style="margin:0">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>@endif
                                     <div style="display:flex;flex-wrap:wrap;gap:8px">
-                                        <x-hc.button type="submit" size="sm" wire:loading.attr="disabled">{{ __('attachments.save') }}</x-hc.button>
-                                        <x-hc.button variant="secondary" size="sm" wire:click="cancelEdit">{{ __('attachments.cancel') }}</x-hc.button>
+                                        <x-hc.button icon="check" type="submit" size="sm" wire:loading.attr="disabled">{{ __('attachments.save') }}</x-hc.button>
+                                        <x-hc.button icon="x" variant="secondary" size="sm" wire:click="cancelEdit">{{ __('attachments.cancel') }}</x-hc.button>
                                     </div>
                                 </form>
                             @else
@@ -122,7 +122,7 @@
                                     <x-hc.button variant="secondary" size="sm" icon="download" :href="$url.'?download=1'">{{ __('attachments.download') }}</x-hc.button>
                                     @if($canManage)
                                         <x-hc.button variant="secondary" size="sm" icon="pencil" wire:click="startEdit({{ $file->id }})">{{ __('attachments.edit') }}</x-hc.button>
-                                        <x-hc.button variant="danger" size="sm" wire:click="delete({{ $file->id }})" wire:confirm="{{ __('attachments.confirm_delete', ['name' => $file->original_name]) }}" wire:loading.attr="disabled">{{ __('attachments.delete') }}</x-hc.button>
+                                        <x-hc.button icon="trash" variant="danger" size="sm" wire:click="delete({{ $file->id }})" wire:confirm="{{ __('attachments.confirm_delete', ['name' => $file->original_name]) }}" wire:loading.attr="disabled">{{ __('attachments.delete') }}</x-hc.button>
                                     @endif
                                 </div>
                             @endif

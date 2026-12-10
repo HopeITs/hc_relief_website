@@ -85,12 +85,14 @@
         <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
             @if($year !== '' && $year !== null)
             <x-hc.button variant="secondary" icon="download" :href="route('reports.finance.export', ['locale' => app()->getLocale(), 'center' => $centerId, 'year' => $year])">{{ __('finance.export_year') }} ({{ $year }})</x-hc.button>
+            <x-hc.button variant="ghost" icon="printer" :href="route('reports.finance.export', ['locale' => app()->getLocale(), 'center' => $centerId, 'year' => $year, 'format' => 'pdf'])">PDF</x-hc.button>
             @endif
             @if($distributions->isNotEmpty())
             <div class="hc-field"><label class="hc-label" for="fin-dist">{{ __('finance.export_distribution') }}</label>
                 <select id="fin-dist" class="hc-select" wire:model.live="exportDistribution"><option value="">{{ __('finance.choose_distribution') }}</option>@foreach($distributions as $d)<option value="{{ $d->id }}">{{ $d->name }}</option>@endforeach</select></div>
             @if($exportDistribution !== '')
             <x-hc.button icon="download" :href="route('reports.finance.export', ['locale' => app()->getLocale(), 'center' => $centerId, 'distribution' => $exportDistribution])">{{ __('finance.export_go') }}</x-hc.button>
+            <x-hc.button variant="ghost" icon="printer" :href="route('reports.finance.export', ['locale' => app()->getLocale(), 'center' => $centerId, 'distribution' => $exportDistribution, 'format' => 'pdf'])">PDF</x-hc.button>
             @endif
             @endif
         </div>

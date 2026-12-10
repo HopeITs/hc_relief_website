@@ -180,6 +180,11 @@ class DeskPagesTest extends TestCase
         $this->assertSame(1, $cards['active_families']);
         $this->assertSame(0, $cards['receipts_month']);
         $this->assertSame(0, app(DeskCards::class)->for($this->admin, $this->secondCenter()) === [] ? 0 : 1);
+
+        $waiting = app(DeskCards::class)->waiting($this->admin, $this->center);
+        $this->assertSame(['complaint', 'complaint'], array_column($waiting, 'type'));
+        $this->assertSame('Q-F1', $waiting[0]['code']);
+        $this->actingAs($this->admin)->get('/ar')->assertSee(__('desk.waiting'));
     }
 
     public function test_home_shows_only_cards_the_role_may_open(): void

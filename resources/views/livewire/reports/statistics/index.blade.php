@@ -17,7 +17,7 @@
     @vite('resources/js/operation-charts.js')
     <header class="hc-page-head"><div><p class="hc-eyebrow">{{ __('hc.group_follow') }}</p><h1>{{ __('statistics.title') }}</h1><p>{{ __('statistics.intro') }}</p></div>
         <div style="display:flex;flex-wrap:wrap;gap:8px"><x-hc.button variant="secondary" icon="chart" :href="route('reports.index', ['locale' => app()->getLocale()])">{{ __('statistics.back') }}</x-hc.button>
-            @if($canExport)<x-hc.button variant="secondary" icon="file" wire:click="export('xlsx')">Excel</x-hc.button><x-hc.button variant="secondary" icon="file" wire:click="export('csv')">CSV</x-hc.button>@endif</div></header>
+            @if($canExport)<x-hc.button variant="secondary" icon="table" wire:click="export('xlsx')">Excel</x-hc.button><x-hc.button variant="secondary" icon="printer" onclick="window.print()">PDF</x-hc.button>@endif</div></header>
 
     <nav aria-label="{{ __('statistics.groups_label') }}" style="display:flex;flex-wrap:wrap;gap:8px;margin-block-end:12px">
         @foreach(array_keys(\App\Services\Reports\Statistics\StatisticsReports::GROUPS) as $g)<button type="button" class="hc-chip" aria-pressed="{{ $g === $group ? 'true' : 'false' }}" wire:click="$set('group', '{{ $g }}')" wire:key="st-g-{{ $g }}">{{ __('statistics.groups.'.$g) }}</button>@endforeach

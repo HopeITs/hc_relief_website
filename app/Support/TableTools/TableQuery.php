@@ -16,7 +16,7 @@ use LogicException;
  * - rows come only from the centers where the account holds the list's capability (and reports.export for a file), within the request's
  *   permitted centers;
  * - a column or filter with its own capability is usable only when the account holds it in every one of those centers;
- * - filters accept only their listed values; sort accepts only a sortable column key; the search box only looks in usable columns.
+ * - filters accept only their listed values (or real dates for a date range); sort accepts only a sortable column key; the search box only looks in usable columns.
  */
 final class TableQuery
 {
@@ -69,9 +69,9 @@ final class TableQuery
             }
             $options = ($filter->options)($centers);
             $filters[$filter->key] = ['filter' => $filter, 'options' => $options];
-            $value = $askedFilters[$filter->key] ?? null;
-            if ((is_string($value) || is_int($value)) && in_array((string) $value, array_map('strval', array_keys($options)), true)) {
-                $chosenFilters[$filter->key] = (string) $value;
+            $value = $this->accept($filter, $options, $askedFilters[$filter->key] ?? null);
+            if ($value !== null) {
+                $chosenFilters[$filter->key] = $value;
             }
         }
 
@@ -98,6 +98,31 @@ final class TableQuery
     }
 
     /**
+     * @param  array<string|int, string>  $options
+     * @return string|array<int|string, string>|null one value as a string, several as a list, a date range as from/to; null when nothing is left
+     */
+    private function accept(Filter $filter, array $options, mixed $asked): string|array|null
+    {
+        if ($filter->range) {
+            $date = fn (mixed $v) => is_string($v) && preg_match('/\A(\d{4})-(\d{2})-(\d{2})\z/', $v, $m) === 1 && checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $v : '';
+            $range = ['from' => $date(is_array($asked) ? ($asked['from'] ?? null) : null), 'to' => $date(is_array($asked) ? ($asked['to'] ?? null) : null)];
+
+            return $range === ['from' => '', 'to' => ''] ? null : $range;
+        }
+        $allowed = array_map('strval', array_keys($options));
+        $values = array_values(array_unique(array_filter(
+            array_map(fn ($v) => is_string($v) || is_int($v) ? (string) $v : null, is_array($asked) ? $asked : [$asked]),
+            fn (?string $v) => $v !== null && in_array($v, $allowed, true),
+        )));
+
+        return match (count($values)) {
+            0 => null,
+            1 => $values[0],
+            default => $values,
+        };
+    }
+
+    /**
      * @param  list<int>  $centers
      * @param  list<Column>  $columns
      * @param  array<string, array{filter: Filter, options: array<string|int, string>}>  $filters
@@ -112,7 +137,17 @@ final class TableQuery
             }
         }
         foreach ($state->filters as $key => $value) {
-            $query->where(fn (Builder $q) => ($filters[$key]['filter']->apply)($q, $value));
+            $filter = $filters[$key]['filter'];
+            $query->where(function (Builder $q) use ($filter, $value) {
+                if ($filter->range || ! is_array($value)) {
+                    ($filter->apply)($q, $value);
+
+                    return;
+                }
+                foreach ($value as $one) {
+                    $q->orWhere(fn (Builder $or) => ($filter->apply)($or, $one));
+                }
+            });
         }
         if ($state->search !== '') {
             $searched = array_values(array_map(fn (Column $c) => $c->select, array_filter($columns, fn (Column $c) => $c->searchable && $c->select !== null)));

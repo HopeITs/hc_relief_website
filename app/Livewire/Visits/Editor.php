@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Visits;
 
+use App\Livewire\Concerns\GuidedForm;
+use App\Services\Entry\DesktopRules;
 use App\Services\Families\FamilyAccess;
 use App\Services\Visits\VisitService;
 use Illuminate\Support\Facades\DB;
@@ -11,6 +13,8 @@ use Livewire\Component;
 /** Schedule a visit for a family, or edit one: type, M&E round, state and dates, volunteers, links and story. */
 class Editor extends Component
 {
+    use GuidedForm;
+
     #[Locked]
     public ?int $visitId = null;
 
@@ -57,8 +61,19 @@ class Editor extends Component
         $this->resetValidation();
     }
 
+    protected function errorKey(string $property): ?string
+    {
+        return str_starts_with($property, 'form.') ? substr($property, 5) : null;
+    }
+
+    protected function entryIssues(): array
+    {
+        return app(DesktopRules::class)->visit($this->form);
+    }
+
     public function save(): void
     {
+        $this->guardEntry();
         $id = app(VisitService::class)->save(auth()->user(), $this->centerId, $this->visitId, $this->form);
         session()->flash('visit_saved', __('visits.saved'));
         $this->redirectRoute('visits.show', ['locale' => app()->getLocale(), 'center' => $this->centerId, 'visit' => $id]);
@@ -75,7 +90,19 @@ class Editor extends Component
             $rounds[] = (int) $this->form['me_round'];
         }
 
-        return view('livewire.visits.editor', ['lookups' => $lookups, 'isMe' => ($type['code'] ?? null) === 'me', 'familyCode' => $family, 'rounds' => $rounds])
+        $fields = fn (array $names) => array_combine($names, array_map(fn ($f) => $this->form[$f] ?? '', $names));
+        $details = ['visit_type_id', $type && $type['code'] === 'me' ? 'me_round' : 'name', 'scheduled_on', 'scheduled_time', 'state'];
+        if ($this->form['state'] === 'done') {
+            $details[] = 'visited_on';
+        } elseif ($this->form['state'] !== 'scheduled') {
+            $details[] = 'cancel_reason';
+        }
+        $guide = $this->guide([
+            ['anchor' => 'step-details', 'title' => __('visits.details'), 'fields' => $fields($details)],
+            ['anchor' => 'step-results', 'title' => __('visits.results'), 'fields' => $fields(['visitor_1', 'visitor_2', 'other_visitors', 'link_1', 'link_2', 'link_3', 'story'])],
+        ]);
+
+        return view('livewire.visits.editor', ['guide' => $guide, 'lookups' => $lookups, 'isMe' => ($type['code'] ?? null) === 'me', 'familyCode' => $family, 'rounds' => $rounds])
             ->layout('components.layouts.hc', ['title' => __($this->visitId ? 'visits.edit' : 'visits.create')]);
     }
 }

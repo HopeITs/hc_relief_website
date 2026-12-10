@@ -68,7 +68,7 @@
                         <tr><td colspan="6">
                             <x-hc.empty :title="__($search !== '' || $owner !== '' || $category !== '' || $from !== '' || $to !== '' ? 'attachments.empty_filtered' : 'attachments.empty')" icon="file">
                                 @if($search !== '' || $owner !== '' || $category !== '' || $from !== '' || $to !== '')
-                                    <x-hc.button variant="secondary" size="sm" wire:click="clearFilters">{{ __('attachments.clear_filters') }}</x-hc.button>
+                                    <x-hc.button icon="x" variant="secondary" size="sm" wire:click="clearFilters">{{ __('attachments.clear_filters') }}</x-hc.button>
                                 @else{{ __('attachments.empty_hint') }}@endif
                             </x-hc.empty>
                         </td></tr>

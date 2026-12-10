@@ -140,17 +140,33 @@ final class EligibilityEvaluator
      */
     public function eligibleMap(Account $actor, array $centers, ?int $year = null): array
     {
-        $map = [];
+        return array_map(fn (array $r) => (string) $r['criterion'], $this->hits($actor, $centers, $year));
+    }
+
+    /**
+     * The same families with the id of the criterion each one is counted under (the first it matches).
+     *
+     * @param  list<int>  $centers
+     * @return array<int, int> family id => criterion id
+     */
+    public function matchedCriteria(Account $actor, array $centers, ?int $year = null): array
+    {
+        return array_map(fn (array $r) => (int) $r['criterion_id'], $this->hits($actor, $centers, $year));
+    }
+
+    private function hits(Account $actor, array $centers, ?int $year): array
+    {
+        $hits = [];
         foreach ($centers as $center) {
             $this->authorize($actor, (int) $center);
-            DB::table('families')->where('center_id', $center)->whereNull('deleted_at')->orderBy('id')->chunkById(2000, function ($rows) use ($actor, $center, $year, &$map) {
+            DB::table('families')->where('center_id', $center)->whereNull('deleted_at')->orderBy('id')->chunkById(2000, function ($rows) use ($actor, $center, $year, &$hits) {
                 foreach ($this->evaluate($actor, (int) $center, $rows->pluck('id')->map(fn ($i) => (int) $i)->all(), $year) as $id => $r) {
-                    $r['eligible'] && $map[$id] = (string) $r['criterion'];
+                    $r['eligible'] && $hits[$id] = ['criterion_id' => $r['criterion_id'], 'criterion' => $r['criterion']];
                 }
             });
         }
 
-        return $map;
+        return $hits;
     }
 
     /**

@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'customize' => 'ترتيب البطاقات', 'done' => 'تم', 'earlier' => 'قبل', 'later' => 'بعد', 'hide' => 'إخفاء', 'show' => 'إظهار',
+    'waiting' => 'بانتظارك', 'waiting_note' => 'الأقدم أولاً: زيارات مستحقة وشكاوى مفتوحة.', 'types' => ['visit' => 'زيارة', 'complaint' => 'شكوى'], 'today' => 'اليوم', 'days' => 'منذ :count يوم',
     'title' => 'مكتبي', 'search' => 'بحث',
     'cards' => ['my_complaints' => 'شكاواي المفتوحة', 'unassigned_complaints' => 'شكاوى بلا مسؤول', 'visits_due' => 'زيارات مستحقة', 'lists_pending' => 'قوائم بانتظار الاعتماد', 'receipts_month' => 'مستلمات هذا الشهر',
         'active_families' => 'العائلات الفعّالة', 'new_families' => 'عائلات أضيفت هذا الشهر', 'denied_today' => 'محاولات مرفوضة اليوم'],

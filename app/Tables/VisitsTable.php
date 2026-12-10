@@ -68,6 +68,9 @@ final class VisitsTable extends TableDefinition
                 ->mapWithKeys(fn ($r) => [(string) $r => 'M&E - '.$r])->all(), fn ($q, $v) => $q->where('v.me_round', (int) $v)),
             new Filter('visitor', 'visits.fields.visitor', fn ($ids) => DB::table('visitors')->whereIn('center_id', $ids)->orderBy('sort_order')->pluck($name, 'id')->all(),
                 fn ($q, $v) => $q->whereExists(fn ($q) => $q->selectRaw('1')->from('visit_visitors as fv')->whereColumn('fv.visit_id', 'v.id')->whereNull('fv.deleted_at')->where('fv.visitor_id', (int) $v))),
+            Filter::dates('visited_between', 'visits.fields.visited_on', 'v.visited_on'),
+            Filter::dates('scheduled_between', 'visits.fields.scheduled_on', 'v.scheduled_on'),
+            new Filter('area', 'families.fields.area_id', fn ($ids) => DB::table('areas')->whereIn('center_id', $ids)->orderBy('sort_order')->pluck($name, 'id')->all(), fn ($q, $v) => $q->where('f.area_id', (int) $v)),
             new Filter('year', 'visits.year', fn ($ids) => DB::table('visits')->whereIn('center_id', $ids)->whereNull('deleted_at')->selectRaw('DISTINCT YEAR(COALESCE(visited_on, scheduled_on)) y')
                 ->orderByDesc('y')->pluck('y')->filter()->mapWithKeys(fn ($y) => [(string) $y => (string) $y])->all(), fn ($q, $v) => $q->whereRaw('YEAR(COALESCE(v.visited_on, v.scheduled_on)) = ?', [(int) $v])),
         ];

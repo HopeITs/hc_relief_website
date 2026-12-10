@@ -37,7 +37,7 @@
                 <strong class="ltr">{{ $show($score['final_mark']) }}</strong>
                 @if($score['imported_at'])<span class="muted">{{ __('legacy-scoring.imported_at', ['date' => substr((string) $score['imported_at'], 0, 10)]) }}</span>@endif
             </div>
-            @if($embedded)<div style="margin-block-start:12px"><x-hc.button variant="secondary" :href="route('legacy-scores.rules', ['locale' => $locale])">{{ __('legacy-scoring.rules_link') }}</x-hc.button></div>@endif
+            @if($embedded)<div style="margin-block-start:12px"><x-hc.button icon="file" variant="secondary" :href="route('legacy-scores.rules', ['locale' => $locale])">{{ __('legacy-scoring.rules_link') }}</x-hc.button></div>@endif
         </x-hc.card>
         @foreach($score['sections'] as $section)
             @continue($section['key'] === 'final')

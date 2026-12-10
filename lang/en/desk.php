@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'customize' => 'Arrange cards', 'done' => 'Done', 'earlier' => 'Earlier', 'later' => 'Later', 'hide' => 'Hide', 'show' => 'Show',
+    'waiting' => 'Waiting for you', 'waiting_note' => 'Oldest first: visits due and open complaints.', 'types' => ['visit' => 'Visit', 'complaint' => 'Complaint'], 'today' => 'Today', 'days' => ':count days',
     'title' => 'My desk', 'search' => 'Search',
     'cards' => ['my_complaints' => 'My open complaints', 'unassigned_complaints' => 'Complaints with no assignee', 'visits_due' => 'Visits due', 'lists_pending' => 'Lists awaiting approval', 'receipts_month' => 'Receipts this month',
         'active_families' => 'Active families', 'new_families' => 'Families added this month', 'denied_today' => 'Refused attempts today'],

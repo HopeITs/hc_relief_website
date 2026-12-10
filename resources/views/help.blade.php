@@ -9,7 +9,7 @@
         <x-hc.card :title="__('whatsnew.support_title')">
             <p>{{ __('whatsnew.support_text') }}</p>
             <p class="hc-hint">{{ __('whatsnew.support_privacy') }}</p>
-            <x-hc.button :href="'mailto:'.$email.'?subject='.rawurlencode(__('whatsnew.support_subject'))">{{ __('whatsnew.support_button') }}</x-hc.button>
+            <x-hc.button icon="mail" :href="'mailto:'.$email.'?subject='.rawurlencode(__('whatsnew.support_subject'))">{{ __('whatsnew.support_button') }}</x-hc.button>
             <p class="ltr">{{ $email }}</p>
         </x-hc.card>
     @endif

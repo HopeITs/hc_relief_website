@@ -62,6 +62,7 @@ final class DistributionsTable extends TableDefinition
             new Filter('center', 'family-ui.center', fn ($ids) => DB::table('centers')->whereIn('id', $ids)->pluck($name, 'id')->all(), fn ($q, $v) => $q->where('d.center_id', (int) $v)),
             new Filter('kind', 'search.cols.kind', fn ($ids) => ['cash' => __('search.kinds.cash'), 'in_kind' => __('search.kinds.in_kind')], fn ($q, $v) => $q->where('d.kind', $v)),
             new Filter('program', 'search.cols.program', fn ($ids) => DB::table('programs')->orderBy('sort_order')->pluck('code', 'id')->all(), fn ($q, $v) => $q->where('d.program_id', (int) $v)),
+            Filter::dates('date_between', 'search.cols.date', 'd.distributed_on'),
             new Filter('year', 'search.cols.year', fn ($ids) => DB::table('distributions')->whereIn('center_id', $ids)->whereNull('deleted_at')->selectRaw('DISTINCT YEAR(COALESCE(distributed_on, created_at)) y')
                 ->orderByDesc('y')->pluck('y')->filter()->mapWithKeys(fn ($y) => [(string) $y => (string) $y])->all(), fn ($q, $v) => $q->whereRaw('YEAR(COALESCE(d.distributed_on, d.created_at)) = ?', [(int) $v])),
         ];

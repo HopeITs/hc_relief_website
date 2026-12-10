@@ -2,14 +2,19 @@
 
 namespace App\Livewire\Families;
 
+use App\Livewire\Concerns\GuidedForm;
 use App\Services\AccountAccess;
+use App\Services\Entry\DesktopRules;
 use App\Services\Families\FamilyData;
 use App\Services\Families\FamilyService;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class Editor extends Component
 {
+    use GuidedForm;
+
     #[Locked]
     public ?int $familyId = null;
 
@@ -67,6 +72,7 @@ class Editor extends Component
     {
         $center = $this->familyId ? $this->centerId : $this->selectedCenter;
         $this->guardContacts();
+        $this->guardEntry();
         $data = $this->form;
         if ($this->familyId) {
             $data = array_filter($data, fn ($v, $k) => (string) (FamilyData::clean([$v])[0] ?? '') !== (string) (FamilyData::clean([$this->original[$k] ?? null])[0] ?? ''), ARRAY_FILTER_USE_BOTH);
@@ -82,12 +88,48 @@ class Editor extends Component
         $this->dispatch('family-map-clear');
     }
 
+    protected function errorKey(string $property): ?string
+    {
+        return str_starts_with($property, 'form.') ? substr($property, 5) : null;
+    }
+
+    protected function entryIssues(): array
+    {
+        return app(DesktopRules::class)->family($this->form, $this->familyId ? $this->original : null, $this->familyId ? $this->centerId : $this->selectedCenter, $this->familyId);
+    }
+
+    private function rail(bool $contacts): array
+    {
+        $fields = fn (array $names) => array_combine($names, array_map(fn ($f) => $this->form[$f] ?? '', $names));
+        $sections = [
+            ['anchor' => 'step-basics', 'title' => __('family-ui.basics'), 'fields' => $fields(['code', 'booklet_number', 'denomination_id', 'area_id'])],
+            ['anchor' => 'step-location', 'title' => __('family-ui.location'), 'fields' => $fields(['address', 'building_no', 'floor', 'latitude', 'longitude'])],
+        ];
+        if ($contacts) {
+            $sections[] = ['anchor' => 'step-contact', 'title' => __('family-ui.contact'), 'fields' => $fields(['mobile', 'landline'])];
+        }
+        $sections[] = ['anchor' => 'step-notes', 'title' => __('family-ui.notes'), 'fields' => $fields(['notes', 'partner_notes'])];
+        $guide = $this->guide($sections);
+        if ($this->familyId !== null) {
+            if (! DB::table('family_enrollments')->where('family_id', $this->familyId)->whereNull('deleted_at')->exists()) {
+                $guide['issues']['warnings']['partner'] = __('entry.no_partner');
+            }
+            if (! DB::table('family_members')->where('family_id', $this->familyId)->where('is_receiver', true)->whereNull('deleted_at')->exists()) {
+                $guide['issues']['warnings']['receiver'] = __('entry.no_receiver');
+            }
+        }
+
+        return $guide;
+    }
+
     public function render()
     {
         $center = $this->familyId ? $this->centerId : $this->selectedCenter;
         $lookups = app(FamilyService::class)->lookups(auth()->user(), $center, $this->familyId);
 
-        return view('livewire.families.editor', ['lookups' => $lookups, 'canContacts' => $this->guardContacts(), 'centers' => app(AccountAccess::class)->centers(auth()->user(), 'families.manage')])
+        $contacts = $this->guardContacts();
+
+        return view('livewire.families.editor', ['lookups' => $lookups, 'canContacts' => $contacts, 'guide' => $this->rail($contacts), 'centers' => app(AccountAccess::class)->centers(auth()->user(), 'families.manage')])
             ->layout('components.layouts.hc', ['title' => __($this->familyId ? 'family-ui.edit' : 'family-ui.create')]);
     }
 }

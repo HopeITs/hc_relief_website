@@ -17,6 +17,7 @@ class Index extends Component
 {
     use WithPagination;
 
+    #[Url(as: 'center', except: 0)]
     public int $centerId = 0;
 
     #[Url(as: 'q', except: '')]
@@ -32,7 +33,12 @@ class Index extends Component
     public string $year = '';
 
     #[Locked]
+    #[Url(as: 'distribution')]
     public ?int $editingId = null;
+
+    #[Locked]
+    #[Url(as: 'new', except: false)]
+    public bool $creating = false;
 
     #[Locked]
     public bool $open = false;
@@ -46,8 +52,13 @@ class Index extends Component
 
     public function mount(): void
     {
-        $this->centerId = (int) app(AccountAccess::class)->centers(auth()->user(), 'distributions.view')->first()?->id;
+        $this->centerId = $this->centerId ?: (int) app(AccountAccess::class)->centers(auth()->user(), 'distributions.view')->first()?->id;
         $this->service()->authorize(auth()->user(), $this->centerId);
+        if ($this->editingId !== null) {
+            $this->edit($this->editingId);
+        } elseif ($this->creating) {
+            $this->create();
+        }
     }
 
     private function service(): DistributionSetup
@@ -85,6 +96,7 @@ class Index extends Component
         $this->form = ['name' => '', 'kind' => 'cash', 'program_id' => (string) DB::table('programs')->where('is_active', true)->orderBy('sort_order')->orderBy('id')->value('id'),
             'distributed_on' => '', 'exchange_rate' => '', 'payout_scale_id' => $default ? (string) $default->id : '', 'notes' => '', 'items' => []];
         $this->open = true;
+        $this->creating = true;
     }
 
     public function edit(int $id): void
@@ -100,7 +112,7 @@ class Index extends Component
 
     public function close(): void
     {
-        $this->reset('editingId', 'open', 'form', 'newPartner', 'slotInputs');
+        $this->reset('editingId', 'creating', 'open', 'form', 'newPartner', 'slotInputs');
         $this->resetValidation();
     }
 
@@ -178,6 +190,7 @@ class Index extends Component
             'rows' => $rows,
             'attachmentCounts' => app(AttachmentStore::class)->counts($user, $this->centerId, 'distribution', collect($rows->items())->pluck('id')->all()),
             'canManage' => $service->canManage($user, $this->centerId),
+            'canPartners' => app(AccountAccess::class)->check($user, $this->centerId, 'partners.view'),
             'centers' => app(AccountAccess::class)->centers($user, 'distributions.view'),
             'programs' => DB::table('programs')->orderBy('sort_order')->orderBy('id')->get(['id', 'code', 'name_ar', 'name_en', 'is_active']),
             'years' => $service->years($user, $this->centerId),

@@ -254,7 +254,13 @@ h3 { font-size: 1rem; font-weight: 700; }
     .hc-auth-art::before { display: none; }
 }
 
+.hc-letterhead { display: none; }
 @media print {
+    .hc-letterhead { display: flex; align-items: center; justify-content: space-between; border-block-end: 2px solid #be1f24; padding-block-end: 8px; margin-block-end: 12px; }
+    .hc-letterhead strong { display: block; color: #be1f24; font-size: 16px; }
+    .hc-letterhead img { height: 48px; }
+    .hc-bottombar, .hc-table-bar, .hc-btn, .hc-icon-btn, .skip-link { display: none !important; }
+    .hc-table-wrap { overflow: visible; }
     .hc-header, .hc-sidebar, .hc-action-bar, .hc-backdrop { display: none !important; }
     .hc-main { margin: 0; padding: 0; }
     body, html { background: #fff; }
@@ -533,3 +539,16 @@ h3 { font-size: 1rem; font-weight: 700; }
 @import './modules/shell.css';
 @import './modules/guided.css';
 @import './modules/motion.css';
+
+/* My desk: card arranging and the waiting list. */
+.hc-desk-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block-end: 8px; }
+.hc-desk-card { display: flex; flex-direction: column; min-width: 0; }
+.hc-desk-card > a { flex: 1; display: grid; }
+.hc-desk-card.is-off > a { opacity: .45; }
+.hc-desk-tools { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+.hc-desk-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.hc-desk-list a { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 4px; border-block-end: 1px solid var(--line); text-decoration: none; color: inherit; }
+.hc-desk-list li:last-child a { border-block-end: 0; }
+.hc-desk-list a:hover { background: var(--surface-2); }
+.hc-desk-list .age { margin-inline-start: auto; font-size: .8rem; color: var(--muted); }
+.hc-desk-list .age.is-old { color: var(--danger); font-weight: 700; }

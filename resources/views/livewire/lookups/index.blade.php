@@ -21,7 +21,7 @@
             <div class="hc-field"><label class="hc-label" for="lookup-search">{{ __('lookups.search') }}</label><input id="lookup-search" type="search" class="hc-input" wire:model.live.debounce.300ms="search" maxlength="255"></div>
         </div>
         <p class="hc-hint" style="margin-block:12px">{{ __($scoped ? 'lookups.center_scope' : 'lookups.global_scope') }}</p>
-        <x-hc.button wire:click="create" wire:loading.attr="disabled">{{ __('lookups.add') }}</x-hc.button>
+        <x-hc.button icon="plus" wire:click="create" wire:loading.attr="disabled">{{ __('lookups.add') }}</x-hc.button>
     </x-hc.card>
     @if($editing)
         <div style="margin-block:20px" wire:key="editor-{{ $table }}-{{ $centerId }}-{{ $editingId ?? 'new' }}">
@@ -55,8 +55,8 @@
                         @endforeach
                     </div>
                     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-block-start:20px">
-                        <x-hc.button type="submit" wire:loading.attr="disabled">{{ __('lookups.save') }}</x-hc.button>
-                        <x-hc.button variant="secondary" wire:click="cancel">{{ __('lookups.cancel') }}</x-hc.button>
+                        <x-hc.button icon="check" type="submit" wire:loading.attr="disabled">{{ __('lookups.save') }}</x-hc.button>
+                        <x-hc.button icon="x" variant="secondary" wire:click="cancel">{{ __('lookups.cancel') }}</x-hc.button>
                     </div>
                 </form>
                 @if($table === 'programs' && $editingId)
@@ -86,9 +86,9 @@
                                 <td data-label="{{ __('lookups.fields.sort_order') }}">{{ $row->sort_order }}</td>
                                 <td data-label="{{ __('lookups.fields.is_active') }}">{{ __($row->is_active ? 'lookups.active' : 'lookups.inactive') }}</td>
                                 <td class="full"><div style="display:flex;flex-wrap:wrap;gap:8px">
-                                    <x-hc.button variant="secondary" wire:click="edit({{ $row->id }})" wire:loading.attr="disabled">{{ __('lookups.edit') }}</x-hc.button>
+                                    <x-hc.button icon="edit" variant="secondary" wire:click="edit({{ $row->id }})" wire:loading.attr="disabled">{{ __('lookups.edit') }}</x-hc.button>
                                     @if($table === 'programs')<x-attachments.button owner="program" :id="$row->id" :center="$centerId" :count="$attachmentCounts[$row->id] ?? 0" :name="app()->getLocale() === 'ar' ? $row->name_ar : ($row->name_en ?: $row->name_ar)" size="" />@endif
-                                    <x-hc.button variant="danger" wire:click="delete({{ $row->id }})" wire:confirm="{{ __('lookups.confirm_delete') }}" wire:loading.attr="disabled">{{ __('lookups.delete') }}</x-hc.button>
+                                    <x-hc.button icon="trash" variant="danger" wire:click="delete({{ $row->id }})" wire:confirm="{{ __('lookups.confirm_delete') }}" wire:loading.attr="disabled">{{ __('lookups.delete') }}</x-hc.button>
                                 </div></td>
                             </tr>
                         @empty<tr><td colspan="5">{{ __('lookups.empty') }}</td></tr>@endforelse

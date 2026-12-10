@@ -12,7 +12,7 @@
                 <x-hc.icon name="upload" :size="18"/>{{ __($url ? 'attachments.replace_logo' : 'attachments.add_logo') }}
                 <input type="file" wire:model="upload" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" class="sr-only" aria-labelledby="logo-label-{{ $this->getId() }}">
             </label>
-            @if($url)<x-hc.button variant="danger" wire:click="remove" wire:confirm="{{ __('attachments.confirm_remove_logo') }}">{{ __('attachments.remove_logo') }}</x-hc.button>@endif
+            @if($url)<x-hc.button icon="trash" variant="danger" wire:click="remove" wire:confirm="{{ __('attachments.confirm_remove_logo') }}">{{ __('attachments.remove_logo') }}</x-hc.button>@endif
         @endif
     </div>
     <p class="hc-hint">{{ __('attachments.logo_rules', ['size' => $maxMb]) }}</p>

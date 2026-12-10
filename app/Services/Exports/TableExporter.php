@@ -83,7 +83,7 @@ final class TableExporter
             $details[] = ['field' => 'sort', 'after' => $state->sort.' '.$state->dir];
         }
         foreach ($state->filters as $key => $value) {
-            $details[] = ['field' => 'filters.'.$key, 'after' => $value];
+            $details[] = ['field' => 'filters.'.$key, 'after' => is_array($value) ? implode(isset($value['from']) ? '..' : ',', $value) : $value];
         }
         if ($state->search !== '') {
             $details[] = ['field' => 'search', 'hidden' => true];

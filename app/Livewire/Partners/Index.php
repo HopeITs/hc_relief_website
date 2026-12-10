@@ -17,6 +17,7 @@ class Index extends Component
 {
     use WithPagination;
 
+    #[Url(as: 'center', except: 0)]
     public int $centerId = 0;
 
     #[Url(as: 'q', except: '')]
@@ -32,6 +33,7 @@ class Index extends Component
     public string $status = 'active';
 
     #[Locked]
+    #[Url(as: 'partner')]
     public ?int $editingId = null;
 
     #[Locked]
@@ -43,8 +45,11 @@ class Index extends Component
 
     public function mount(): void
     {
-        $this->centerId = (int) app(AccountAccess::class)->centers(auth()->user(), 'partners.view')->first()?->id;
+        $this->centerId = $this->centerId ?: (int) app(AccountAccess::class)->centers(auth()->user(), 'partners.view')->first()?->id;
         $this->service()->authorize(auth()->user(), $this->centerId);
+        if ($this->editingId !== null) {
+            $this->edit($this->editingId);
+        }
     }
 
     private function service(): PartnerDirectory
@@ -142,6 +147,8 @@ class Index extends Component
             'rows' => $rows,
             'attachmentCounts' => app(AttachmentStore::class)->counts($user, $this->centerId, 'partner', collect($rows->items())->pluck('id')->all()),
             'canManage' => $service->canManage($user, $this->centerId),
+            'canLists' => app(AccountAccess::class)->check($user, $this->centerId, 'distributions.view'),
+            'canBalances' => app(AccountAccess::class)->check($user, $this->centerId, 'balances.view'),
             'centers' => app(AccountAccess::class)->centers($user, 'partners.view'),
             'groups' => DB::table('partner_groups')->orderBy('sort_order')->orderBy('id')->get(['id', 'name_ar', 'name_en', 'is_active']),
             'programs' => DB::table('programs')->orderBy('sort_order')->orderBy('id')->get(['id', 'code', 'name_ar', 'name_en']),

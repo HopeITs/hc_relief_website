@@ -48,7 +48,7 @@
                     @error('grants')<p class="hc-error" role="alert">{{ $message }}</p>@enderror
                     @foreach($errors->get('grants.*') as $messages)@foreach($messages as $message)<p class="hc-error" role="alert">{{ $message }}</p>@endforeach @endforeach
                 </div>
-                <div class="accounts-footer"><x-hc.button variant="secondary" wire:click="cancel">{{ __('accounts.cancel') }}</x-hc.button><x-hc.button type="submit" wire:loading.attr="disabled" wire:target="save">{{ __('accounts.save') }}</x-hc.button></div>
+                <div class="accounts-footer"><x-hc.button icon="x" variant="secondary" wire:click="cancel">{{ __('accounts.cancel') }}</x-hc.button><x-hc.button icon="check" type="submit" wire:loading.attr="disabled" wire:target="save">{{ __('accounts.save') }}</x-hc.button></div>
             </form>
         </x-hc.card>
     </div>
@@ -69,7 +69,7 @@
                 <td><span class="accounts-id ltr">{{ $account->email ?? '—' }}</span></td>
                 <td><div class="accounts-badges">@forelse($account->accountCenterRoles as $grant)<x-hc.badge>{{ app()->getLocale() === 'ar' ? $grant->center->name_ar : $grant->center->name_en }} · {{ __('accounts.'.$grant->role) }}</x-hc.badge>@empty<span class="accounts-id">{{ __('accounts.no_roles') }}</span>@endforelse</div></td>
                 <td><x-hc.badge :tone="$account->is_active ? 'ok' : 'neutral'">{{ $account->is_active ? __('accounts.active') : __('accounts.inactive') }}</x-hc.badge></td>
-                <td><x-hc.button variant="secondary" size="sm" wire:click="edit({{ $account->id }})" :aria-label="__('accounts.edit_account').' · '.$account->username">{{ __('accounts.edit') }}</x-hc.button></td>
+                <td><x-hc.button icon="edit" variant="secondary" size="sm" wire:click="edit({{ $account->id }})" :aria-label="__('accounts.edit_account').' · '.$account->username">{{ __('accounts.edit') }}</x-hc.button></td>
             </tr>
             @empty<tr><td colspan="5"><x-hc.empty :title="__('accounts.empty')"/></td></tr>@endforelse
             </tbody>

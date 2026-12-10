@@ -8,7 +8,7 @@ namespace App\Support\TableTools;
 final class TableState
 {
     /**
-     * @param  array<string, string>  $filters  filter key => accepted value
+     * @param  array<string, string|array<int|string, string>>  $filters  filter key => accepted value, values or from/to
      * @param  list<string>  $columns  chosen visible column keys, in display order
      */
     public function __construct(

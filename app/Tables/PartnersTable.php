@@ -59,6 +59,7 @@ final class PartnersTable extends TableDefinition
             new Filter('center', 'family-ui.center', fn ($ids) => DB::table('centers')->whereIn('id', $ids)->pluck($name, 'id')->all(), fn ($q, $v) => $q->where('pa.center_id', (int) $v)),
             new Filter('program', 'search.cols.programs', fn ($ids) => DB::table('programs')->orderBy('sort_order')->pluck('code', 'id')->all(),
                 fn ($q, $v) => $q->whereExists(fn ($q) => $q->selectRaw('1')->from('partner_programs as fp')->whereColumn('fp.partner_id', 'pa.id')->whereNull('fp.deleted_at')->where('fp.program_id', (int) $v))),
+            new Filter('group', 'search.cols.group', fn ($ids) => DB::table('partner_groups')->orderBy('sort_order')->pluck($name, 'id')->all(), fn ($q, $v) => $q->where('pa.partner_group_id', (int) $v)),
             new Filter('active', 'search.cols.active', fn ($ids) => ['yes' => __('tables.yes'), 'no' => __('tables.no')], fn ($q, $v) => $q->where('pa.is_active', $v === 'yes')),
         ];
     }

@@ -61,7 +61,7 @@ class SecurityTest extends TestCase
             if (! in_array('GET', $route->methods(), true) || ! in_array('auth', $route->gatherMiddleware(), true)) {
                 continue;
             }
-            $values = $this->ids + ['locale' => 'ar', 'center' => $this->center, 'report' => 'age_gender', 'list' => 'families', 'owner' => 'partner'];
+            $values = $this->ids + ['locale' => 'ar', 'center' => $this->center, 'report' => 'age_gender', 'list' => 'families', 'owner' => 'partner', 'type' => 'family', 'id' => $this->ids['family']];
             $uri = preg_replace_callback('/\{(\w+)\??\}/', fn ($m) => (string) $values[$m[1]], $route->uri());
             // export addresses take the center in the query
             $query = str_contains($uri, 'export') ? '?center='.$this->center.'&year='.now()->year : '';

@@ -38,6 +38,8 @@
         'menu' => '<path d="M4 6h16M4 12h16M4 18h16"/>',
         'chevron' => '<path d="m6 9 6 6 6-6"/>',
         'arrow' => '<path d="M5 12h14M13 6l6 6-6 6"/>',
+        'back' => '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+        'trash' => '<path d="M4 7h16M9 7V4h6v3M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M10 11v6M14 11v6"/>',
         'check' => '<path d="m5 12 5 5L20 7"/>',
         'info' => '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
         'warning' => '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17v.5"/>',

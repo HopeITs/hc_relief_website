@@ -8,8 +8,8 @@
             <p>@if($familyUrl)<a class="row-link ltr" href="{{ $familyUrl }}">{{ $profile['family']['code'] }}</a>@else<span class="ltr">{{ $profile['family']['code'] ?? '' }}</span>@endif · @include('livewire.visits.state', ['state' => $v['state']])</p></div>
         <div class="visit-actions">
             <x-attachments.button owner="visit" :id="$visitId" :center="$centerId" :count="$attachmentCount" :name="($profile['family']['code'] ?? '').' · '.($v['name'] ?? '')" size="" />
-            @if($canManage)<x-hc.button :href="route('visits.edit', ['locale' => app()->getLocale(), 'center' => $centerId, 'visit' => $visitId])">{{ __('visits.edit') }}</x-hc.button>@endif
-            @if($canDelete)<x-hc.button variant="secondary" wire:click="delete" wire:confirm="{{ __('visits.delete_confirm') }}">{{ __('visits.delete') }}</x-hc.button>@endif
+            @if($canManage)<x-hc.button icon="edit" :href="route('visits.edit', ['locale' => app()->getLocale(), 'center' => $centerId, 'visit' => $visitId])">{{ __('visits.edit') }}</x-hc.button>@endif
+            @if($canDelete)<x-hc.button icon="trash" variant="secondary" wire:click="delete" wire:confirm="{{ __('visits.delete_confirm') }}">{{ __('visits.delete') }}</x-hc.button>@endif
         </div>
     </header>
     @if(session('visit_saved'))<div class="visit-notice"><x-hc.alert type="success">{{ session('visit_saved') }}</x-hc.alert></div>@endif

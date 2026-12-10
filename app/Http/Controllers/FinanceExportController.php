@@ -11,6 +11,6 @@ class FinanceExportController extends Controller
 {
     public function __invoke(Request $request, string $locale, PayoutExport $export): StreamedResponse
     {
-        return $export->download($request->user(), $request->integer('center'), ['distribution' => $request->query('distribution'), 'year' => $request->query('year')]);
+        return $export->download($request->user(), $request->integer('center'), $request->only(['distribution', 'year', 'month', 'partner', 'lists', 'rows', 'all']), (string) $request->query('format', 'xlsx'));
     }
 }

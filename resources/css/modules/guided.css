@@ -107,3 +107,8 @@
 .hc-mini-path.is-withdrawn i { border-color: var(--muted); }
 .hc-mini-path.is-withdrawn i.is-here { background: var(--muted); border-color: var(--muted); box-shadow: none; }
 @media (max-width: 480px) { .hc-mini-path { display: flex; margin-inline-start: 0; margin-block-start: 5px; } }
+
+/* Guide rail: notes that do not stop saving, and anchored sections. */
+.hc-guided-warnings { display: flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 700; margin-block-start: 8px !important; }
+.hc-guided-form > section, .hc-guided-form [id^="step-"] { scroll-margin-block-start: calc(var(--header-h) + 72px); }
+.hc-field-note { margin: 4px 0 0; font-size: .8rem; color: var(--muted); }

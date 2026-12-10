@@ -6,7 +6,7 @@
 @endphp
 <div>
     <header class="hc-page-head"><div><p class="hc-eyebrow">{{ __('hc.group_admin') }}</p><h1>{{ __('audit.title') }}</h1><p>{{ __('audit.intro') }}</p></div>
-        @if($canExport)<div style="display:flex;gap:8px"><x-hc.button variant="secondary" icon="file" :href="route('admin.audit.export', $params + ['format' => 'xlsx'])">Excel</x-hc.button><x-hc.button variant="secondary" icon="file" :href="route('admin.audit.export', $params + ['format' => 'csv'])">CSV</x-hc.button></div>@endif</header>
+        @if($canExport)<div style="display:flex;gap:8px"><x-hc.button variant="secondary" icon="table" :href="route('admin.audit.export', $params + ['format' => 'xlsx'])">Excel</x-hc.button><x-hc.button variant="secondary" icon="printer" :href="route('admin.audit.export', $params + ['format' => 'pdf'])">PDF</x-hc.button></div>@endif</header>
 
     <nav aria-label="{{ __('audit.sources') }}" style="display:flex;gap:8px;margin-block-end:12px">
         @foreach(\App\Services\Audit\AuditLog::SOURCES as $s)<button type="button" class="hc-chip" aria-pressed="{{ $s === $source ? 'true' : 'false' }}" wire:click="$set('source', '{{ $s }}')" wire:key="src-{{ $s }}">{{ __('audit.source_'.$s) }}</button>@endforeach
@@ -24,7 +24,7 @@
                 <div class="hc-field"><label class="hc-label" for="au-module">{{ __('audit.module') }}</label><select id="au-module" class="hc-select" wire:model.live="module"><option value="">{{ __('audit.all') }}</option>@foreach($modules as $m)<option value="{{ $m }}">{{ __('audit.modules.'.$m) === 'audit.modules.'.$m ? $m : __('audit.modules.'.$m) }}</option>@endforeach</select></div>
                 <div class="hc-field"><label class="hc-label" for="au-outcome">{{ __('audit.outcome') }}</label><select id="au-outcome" class="hc-select" wire:model.live="outcome"><option value="">{{ __('audit.all') }}</option>@foreach(\App\Services\Audit\AuditLog::OUTCOMES as $o)<option value="{{ $o }}">{{ __('audit.outcomes.'.$o) }}</option>@endforeach</select></div>
             @endunless
-            <x-hc.button variant="secondary" wire:click="clear">{{ __('audit.clear') }}</x-hc.button>
+            <x-hc.button icon="x" variant="secondary" wire:click="clear">{{ __('audit.clear') }}</x-hc.button>
         </div>
     </x-hc.card>
 

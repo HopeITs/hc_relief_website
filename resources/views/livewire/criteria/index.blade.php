@@ -60,9 +60,18 @@
             <div style="display:flex;gap:8px;margin-block-start:12px">
                 <x-hc.button variant="secondary" icon="plus" wire:click="addCondition">{{ __('eligibility.add_condition') }}</x-hc.button>
                 <x-hc.button type="submit" icon="check" wire:loading.attr="disabled">{{ __('eligibility.save') }}</x-hc.button>
-                <x-hc.button variant="secondary" wire:click="cancel">{{ __('eligibility.cancel') }}</x-hc.button>
+                <x-hc.button icon="x" variant="secondary" wire:click="cancel">{{ __('eligibility.cancel') }}</x-hc.button>
             </div>
         </form>
+    </x-hc.card>
+    @endif
+
+    @if($currentYear !== null)
+    <x-hc.card style="margin-block-end:16px">
+        <h2 style="margin-block-end:4px">{{ __('eligibility.current', ['year' => $currentYear]) }}</h2>
+        <p class="muted">{{ __('eligibility.current_hint') }}</p>
+        <p style="margin-block:12px"><strong class="num" style="font-size:1.75rem">{{ number_format(array_sum($matches)) }}</strong> {{ __('eligibility.families_matching') }}</p>
+        @if($canFamilies && array_sum($matches) > 0)<x-hc.button icon="eye" :href="route('families.index', ['locale' => app()->getLocale(), 'filters' => ['eligibility' => 'inside']])">{{ __('eligibility.show_families') }}</x-hc.button>@endif
     </x-hc.card>
     @endif
 
@@ -72,7 +81,9 @@
     <x-hc.card style="margin-block-end:10px" wire:key="crit-{{ $c->id }}">
         <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center">
             <div><strong dir="auto">{{ $label($c) }}</strong>
-                <x-hc.badge :tone="$c->is_active ? 'ok' : null">{{ __($c->is_active ? 'eligibility.active' : 'eligibility.inactive') }}</x-hc.badge>
+                @php($inUse = $c->is_active && (int) $c->year === $currentYear)
+                <x-hc.badge :tone="$inUse ? 'ok' : null">{{ __($inUse ? 'eligibility.in_use' : ($c->is_active ? 'eligibility.older_year' : 'eligibility.inactive')) }}</x-hc.badge>
+                @if($inUse && $canFamilies)<a class="row-link" href="{{ route('families.index', ['locale' => app()->getLocale(), 'filters' => ['eligibility' => 'c'.$c->id]]) }}">{{ __('eligibility.families_count', ['count' => $matches[$c->id] ?? 0]) }}</a>@endif
                 @if($c->program_code)<x-hc.badge>{{ $c->program_code }}</x-hc.badge>@endif</div>
             <div style="display:flex;gap:6px">
                 <x-hc.button variant="secondary" size="sm" icon="edit" wire:click="edit({{ $c->id }})">{{ __('eligibility.edit') }}</x-hc.button>

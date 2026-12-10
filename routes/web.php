@@ -7,8 +7,10 @@ use App\Http\Controllers\FinanceExportController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OperationsExportController;
+use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\PayoutPrintController;
 use App\Http\Controllers\PayoutSignatureController;
+use App\Http\Controllers\RecordExportController;
 use App\Http\Controllers\TableExportController;
 use App\Http\Middleware\RequireCurrentAccount;
 use App\Http\Middleware\RestrictToPermittedCenters;
@@ -18,6 +20,7 @@ use App\Livewire\Accounts\Index as AccountsIndex;
 use App\Livewire\Complaints\Report;
 use App\Livewire\Complaints\Show;
 use App\Livewire\Desk\AidHistory;
+use App\Livewire\Distributions\Directory;
 use App\Livewire\Distributions\Setup\Scales;
 use App\Livewire\Families\Editor;
 use App\Livewire\Families\Map;
@@ -39,9 +42,19 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
     Route::middleware('guest')->group(function () {
         Route::get('/login', [AuthController::class, 'show'])->name('auth.login');
         Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('auth.attempt');
+        Route::get('/forgot-password', [PasswordController::class, 'forgot'])->name('password.forgot');
+        Route::post('/forgot-password', [PasswordController::class, 'email'])->middleware('throttle:forgot')->name('password.email');
+    });
+
+    // The link in the password e-mail: signed, and works signed in or not.
+    Route::middleware('signed')->group(function () {
+        Route::get('/password/{account}/{key}', [PasswordController::class, 'edit'])->whereNumber('account')->name('password.edit');
+        Route::post('/password/{account}/{key}', [PasswordController::class, 'update'])->whereNumber('account')->middleware('throttle:10,1')->name('password.update');
     });
 
     Route::middleware(['auth', RequireCurrentAccount::class, RestrictToPermittedCenters::class])->group(function () {
+        Route::get('/account/password', [PasswordController::class, 'show'])->name('account.password');
+        Route::post('/account/password', [PasswordController::class, 'send'])->middleware('throttle:5,10')->name('account.password.send');
         Route::post('/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::get('/', HomeController::class)->name('home');
         Route::get('/help', [HelpController::class, 'show'])->name('help');
@@ -72,6 +85,7 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
         Route::get('/lookups', Index::class)->name('lookups.index');
         Route::get('/partners', PartnersIndex::class)->name('partners.index');
         Route::get('/distributions', App\Livewire\Distributions\Setup\Index::class)->name('distributions.index');
+        Route::get('/distribution-lists', Directory::class)->name('distribution-lists.index');
         Route::get('/distributions/scales', Scales::class)->name('distributions.scales');
         Route::get('/distributions/{center}/{partner}', Lists::class)->whereNumber('center')->whereNumber('partner')->name('payouts.show');
         Route::get('/distributions/{center}/{partner}/print', PayoutPrintController::class)->whereNumber('center')->whereNumber('partner')->name('payouts.print');
@@ -89,6 +103,7 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
         Route::get('/attachments', App\Livewire\Attachments\Index::class)->name('attachments.index');
         Route::get('/attachments/{attachment}', [AttachmentController::class, 'show'])->whereNumber('attachment')->name('attachments.show');
         Route::get('/exports/{list}', TableExportController::class)->where('list', '[a-z][a-z0-9_]{0,40}')->middleware('throttle:30,1')->name('exports.table');
+        Route::get('/records/{type}/{center}/{id}/export', RecordExportController::class)->whereIn('type', ['family', 'person'])->whereNumber('center')->whereNumber('id')->middleware('throttle:30,1')->name('records.export');
         Route::get('/logos/{owner}/{id}', [AttachmentController::class, 'logo'])->whereIn('owner', ['partner', 'program'])->whereNumber('id')->name('attachments.logo');
     });
 });

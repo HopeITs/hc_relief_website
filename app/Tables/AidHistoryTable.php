@@ -88,6 +88,7 @@ final class AidHistoryTable extends TableDefinition
 
         return [
             new Filter('center', 'family-ui.center', fn ($ids) => DB::table('centers')->whereIn('id', $ids)->pluck($name, 'id')->all(), fn ($q, $v) => $q->where('pli.center_id', (int) $v)),
+            Filter::dates('received_between', 'desk.cols.received_on', 'pli.received_at'),
             new Filter('year', 'desk.cols.year', fn ($ids) => DB::table('payout_list_items')->whereIn('center_id', $ids)->where('is_received', true)->whereNull('deleted_at')->whereNotNull('received_at')
                 ->selectRaw('YEAR(received_at) as y')->distinct()->orderByDesc('y')->pluck('y', 'y')->all(), fn ($q, $v) => $q->whereRaw('YEAR(pli.received_at) = ?', [(int) $v])),
             new Filter('program', 'desk.cols.program', fn ($ids) => DB::table('programs')->orderBy('sort_order')->pluck('code', 'id')->all(), fn ($q, $v) => $q->where('pp.program_id', (int) $v)),

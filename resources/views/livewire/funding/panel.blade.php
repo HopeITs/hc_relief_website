@@ -24,15 +24,15 @@
                                 @if($active->first_received_source === 'derived')<x-hc.badge tone="info" :title="__('funding.derived_hint')">{{ __('funding.derived') }}</x-hc.badge>@endif</div>
                         </dl>
                     </div>
-                    @if($can_manage && !$ending)<x-hc.button variant="secondary" wire:click="startEnding">{{ __('funding.deactivate') }}</x-hc.button>@endif
+                    @if($can_manage && !$ending)<x-hc.button icon="pause" variant="secondary" wire:click="startEnding">{{ __('funding.deactivate') }}</x-hc.button>@endif
                 </div>
                 @if($can_manage && $ending)
                     <form wire:submit="deactivate({{ $active->id }})" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-block-start:12px">
                         <x-hc.field :label="__('funding.deactivated_on')" for="funding-end-{{ $familyId }}" :error="$errors->first('deactivated_on')" required style="flex:0 1 220px">
                             <input id="funding-end-{{ $familyId }}" type="date" class="hc-input" dir="ltr" wire:model="deactivatedOn" max="{{ today()->toDateString() }}" required>
                         </x-hc.field>
-                        <x-hc.button type="submit" variant="danger" wire:loading.attr="disabled">{{ __('funding.confirm_deactivate') }}</x-hc.button>
-                        <x-hc.button variant="secondary" wire:click="cancelEnding">{{ __('funding.cancel') }}</x-hc.button>
+                        <x-hc.button icon="pause" type="submit" variant="danger" wire:loading.attr="disabled">{{ __('funding.confirm_deactivate') }}</x-hc.button>
+                        <x-hc.button icon="x" variant="secondary" wire:click="cancelEnding">{{ __('funding.cancel') }}</x-hc.button>
                     </form>
                 @endif
             @else
@@ -66,7 +66,7 @@
             @error('conflict')
                 <div style="margin-block-start:12px"><x-hc.alert type="warning">{{ $message }}</x-hc.alert></div>
                 @if($confirmSwitch)
-                    <x-hc.button variant="danger" style="margin-block-start:8px" wire:click="activate(true)" wire:loading.attr="disabled">{{ __('funding.switch') }}</x-hc.button>
+                    <x-hc.button icon="sync" variant="danger" style="margin-block-start:8px" wire:click="activate(true)" wire:loading.attr="disabled">{{ __('funding.switch') }}</x-hc.button>
                     <p class="hc-hint">{{ __('funding.switch_hint') }}</p>
                 @endif
             @enderror

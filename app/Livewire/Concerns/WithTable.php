@@ -24,11 +24,12 @@ use Livewire\WithPagination;
  */
 trait WithTable
 {
+    use TogglesFilters;
     use WithPagination;
 
     public string $search = '';
 
-    /** @var array<string, string> */
+    /** @var array<string, mixed> filter key => value, list of values or from/to; checked by TableQuery */
     public array $filters = [];
 
     public ?string $sort = null;

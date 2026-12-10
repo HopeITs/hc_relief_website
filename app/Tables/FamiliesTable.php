@@ -29,6 +29,17 @@ final class FamiliesTable extends TableDefinition
         return $this->eligible ??= app(EligibilityEvaluator::class)->eligibleMap($user, app(AccountAccess::class)->centers($user, 'families.view')->pluck('id')->map(fn ($i) => (int) $i)->all());
     }
 
+    /** @var array<int, int>|null family id => the current criterion it is counted under */
+    private ?array $matched = null;
+
+    /** @return array<int, int> */
+    private function matched(): array
+    {
+        $user = auth()->user();
+
+        return $this->matched ??= app(EligibilityEvaluator::class)->matchedCriteria($user, app(AccountAccess::class)->centers($user, 'families.view')->pluck('id')->map(fn ($i) => (int) $i)->all());
+    }
+
     public function key(): string
     {
         return 'families';
@@ -108,8 +119,14 @@ final class FamiliesTable extends TableDefinition
             new Filter('denomination', 'families.fields.denomination_id', fn ($ids) => DB::table('denominations')->orderBy('sort_order')->pluck($name, 'id')->all(), fn ($q, $v) => $q->where('f.denomination_id', (int) $v)),
             new Filter('flag', 'family-ui.flag_filter', fn ($ids) => collect(FamilyFlags::FLAGS)->mapWithKeys(fn ($f) => [$f => __('families.flags.'.$f)])->all(),
                 fn ($q, $v) => $q->whereExists(fn ($q) => $q->selectRaw('1')->from('family_status_flags as sf')->whereColumn('sf.family_id', 'f.id')->whereColumn('sf.center_id', 'f.center_id')->whereNull('sf.deleted_at')->where('sf.flag', $v)->where('sf.is_on', true))),
-            new Filter('eligibility', 'eligibility.filter', fn ($ids) => ['inside' => __('eligibility.inside'), 'outside' => __('eligibility.outside')],
-                fn ($q, $v) => $v === 'inside' ? $q->whereIn('f.id', array_keys($this->eligible()) ?: [0]) : $q->whereNotIn('f.id', array_keys($this->eligible()))),
+            new Filter('eligibility', 'eligibility.filter', fn ($ids) => ['inside' => __('eligibility.inside'), 'outside' => __('eligibility.outside')]
+                + app(EligibilityEvaluator::class)->criteria()->mapWithKeys(fn ($c) => ['c'.$c->id => app()->getLocale() === 'ar' ? $c->name_ar : ($c->name_en ?: $c->name_ar)])->all(),
+                fn ($q, $v) => match (true) {
+                    $v === 'inside' => $q->whereIn('f.id', array_keys($this->eligible()) ?: [0]),
+                    $v === 'outside' => $q->whereNotIn('f.id', array_keys($this->eligible())),
+                    default => $q->whereIn('f.id', array_keys($this->matched(), (int) substr((string) $v, 1), true) ?: [0]),
+                }),
+            Filter::dates('created_between', 'family-ui.created', 'f.created_at'),
             new Filter('shared', 'families.fields.lives_with_other_family', fn ($ids) => ['yes' => __('tables.yes'), 'no' => __('tables.no')], fn ($q, $v) => $q->where('f.lives_with_other_family', $v === 'yes')),
         ];
     }

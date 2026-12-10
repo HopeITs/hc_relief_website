@@ -37,7 +37,7 @@
 | أدوات | `git`، Composer 2، Node 22، `bash`، `tar`، `gzip`، `sha256sum`، وعميلا `mysql` و`mysqldump` **من إصدار 8** |
 | الويب | Apache مع `mod_rewrite`، جذر الموقع مجلد `public` فقط، وHTTPS إلزامي |
 
-الطابور والجدولة: **لا يحتاج الكود أياً منهما** (لا وظائف `ShouldQueue` ولا `Schedule::` ولا بريد صادر). `QUEUE_CONNECTION=sync`، ولا cron سوى النسخ الاحتياطي. متصفح المستخدم يجلب بلاطات الخرائط من `tile.openstreetmap.org`.
+الطابور والجدولة: **لا يحتاج الكود أياً منهما** (لا وظائف `ShouldQueue` ولا `Schedule::`). البريد الصادر لازم لـ«نسيت كلمة المرور» وحدها: دون `MAIL_*` صالحة تعرض الصفحة أن الإرسال غير مفعّل. `QUEUE_CONNECTION=sync`، ولا cron سوى النسخ الاحتياطي. متصفح المستخدم يجلب بلاطات الخرائط من `tile.openstreetmap.org`.
 
 ## 2. ملف `.env` غير الإنتاجي
 

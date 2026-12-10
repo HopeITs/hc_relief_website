@@ -14,16 +14,40 @@
         </x-hc.alert>
         @endif
         @if($desk !== [])
-        <section aria-labelledby="desk-title" style="margin-block-end:20px">
-            <h2 id="desk-title" style="margin-block-end:8px">{{ __('desk.title') }}</h2>
+        {{-- Which cards show, and in what order, is kept in this browser for this account. --}}
+        <section aria-labelledby="desk-title" style="margin-block-end:20px" x-data="deskCards('f2f-desk-{{ auth()->id() }}', @js(array_column($desk, 'key')))">
+            <div class="hc-desk-head">
+                <h2 id="desk-title">{{ __('desk.title') }}</h2>
+                <button type="button" class="hc-btn hc-btn-ghost hc-btn-sm" x-on:click="editing = !editing" :aria-pressed="editing"><x-hc.icon name="settings" :size="16"/> <span x-text="editing ? @js(__('desk.done')) : @js(__('desk.customize'))"></span></button>
+            </div>
             <div class="hc-grid hc-grid-stats">
                 @foreach($desk as $card)
-                    <a href="{{ route($card['route'], ['locale' => app()->getLocale()]) }}" class="row-link" style="text-decoration:none;color:inherit" data-desk="{{ $card['key'] }}">
+                    <div class="hc-desk-card" x-show="editing || !isHidden('{{ $card['key'] }}')" :class="{ 'is-off': isHidden('{{ $card['key'] }}') }" :style="{ order: position('{{ $card['key'] }}') }">
+                    <a href="{{ route($card['route'], ['locale' => app()->getLocale()]) }}" class="row-link" style="text-decoration:none;color:inherit" data-desk="{{ $card['key'] }}" x-on:click="if (editing) $event.preventDefault()">
                         <x-hc.stat :label="__('desk.cards.'.$card['key'])" :value="number_format($card['count'])" :note="__('desk.notes.'.$card['key'])" :accent="['warn' => 'var(--warn, #b7791f)', 'danger' => 'var(--danger, #BE1F24)', 'neutral' => 'var(--muted)'][$card['tone']] ?? null"/>
                     </a>
+                    <div class="hc-desk-tools" x-show="editing" x-cloak>
+                        <button type="button" class="hc-btn hc-btn-ghost hc-btn-sm" x-on:click="move('{{ $card['key'] }}', -1)">{{ __('desk.earlier') }}</button>
+                        <button type="button" class="hc-btn hc-btn-ghost hc-btn-sm" x-on:click="move('{{ $card['key'] }}', 1)">{{ __('desk.later') }}</button>
+                        <button type="button" class="hc-btn hc-btn-ghost hc-btn-sm" x-on:click="toggle('{{ $card['key'] }}')" x-text="isHidden('{{ $card['key'] }}') ? @js(__('desk.show')) : @js(__('desk.hide'))"></button>
+                    </div>
+                    </div>
                 @endforeach
             </div>
         </section>
+        @endif
+        @if($waiting !== [])
+        <x-hc.card :title="__('desk.waiting')" :subtitle="__('desk.waiting_note')" style="margin-block-end:20px">
+            <ul class="hc-desk-list">
+                @foreach($waiting as $row)
+                    <li><a href="{{ route($row['type'] === 'visit' ? 'visits.show' : 'complaints.show', ['locale' => app()->getLocale(), 'center' => $centerId, $row['type'] => $row['id']]) }}">
+                        <span class="hc-chip">{{ __('desk.types.'.$row['type']) }}</span><strong class="ltr">{{ $row['code'] }}</strong>
+                        <span class="muted ltr">{{ $row['since'] ?? '—' }}</span>
+                        @if($row['days'] !== null)<span class="age {{ $row['days'] > 30 ? 'is-old' : '' }}">{{ $row['days'] === 0 ? __('desk.today') : __('desk.days', ['count' => $row['days']]) }}</span>@endif
+                    </a></li>
+                @endforeach
+            </ul>
+        </x-hc.card>
         @endif
         <div class="hc-grid hc-grid-stats" style="margin-block-end:20px">
             @foreach($counts as $key => $value)

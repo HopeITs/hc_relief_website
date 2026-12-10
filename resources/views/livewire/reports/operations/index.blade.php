@@ -10,7 +10,7 @@
     @vite('resources/js/operation-charts.js')
     <header class="hc-page-head"><div><p class="hc-eyebrow">{{ __('hc.group_follow') }}</p><h1>{{ __('operations.title') }}</h1><p>{{ __('operations.intro') }}</p></div>
         <x-hc.button variant="secondary" icon="chart" :href="route('reports.statistics', ['locale' => app()->getLocale()])">{{ __('statistics.open') }}</x-hc.button>
-        @if($canExport && $ready)<div style="display:flex;gap:8px"><x-hc.button variant="secondary" icon="file" :href="route('reports.export', $params + ['format' => 'xlsx'])">Excel</x-hc.button><x-hc.button variant="secondary" icon="file" :href="route('reports.export', $params + ['format' => 'csv'])">CSV</x-hc.button></div>@endif</header>
+        @if($canExport && $ready)<div style="display:flex;gap:8px"><x-hc.button variant="secondary" icon="table" :href="route('reports.export', $params + ['format' => 'xlsx'])">Excel</x-hc.button><x-hc.button variant="secondary" icon="printer" :href="route('reports.export', $params + ['format' => 'pdf'])">PDF</x-hc.button></div>@endif</header>
 
     <nav aria-label="{{ __('operations.reports_label') }}" style="display:flex;flex-wrap:wrap;gap:8px;margin-block-end:12px">
         @foreach($reports as $r)<button type="button" class="hc-chip" aria-pressed="{{ $r === $report ? 'true' : 'false' }}" wire:click="$set('report', '{{ $r }}')" wire:key="rp-{{ $r }}">{{ __('operations.reports.'.$r) }}</button>@endforeach

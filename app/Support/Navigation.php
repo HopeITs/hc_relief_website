@@ -15,7 +15,6 @@ final class Navigation
     public const GROUPS = [
         'main' => [
             ['key' => 'home', 'icon' => 'home', 'route' => 'home', 'capability' => null],
-            ['key' => 'search', 'icon' => 'search', 'route' => 'search.index', 'capability' => 'reports.view', 'task' => 'M4.10'],
         ],
         'families' => [
             ['key' => 'families', 'icon' => 'home-heart', 'route' => 'families.index', 'capability' => 'families.view', 'task' => 'M4.3'],
@@ -26,6 +25,7 @@ final class Navigation
         'distributions' => [
             ['key' => 'partners', 'icon' => 'layers', 'route' => 'partners.index', 'capability' => 'partners.view', 'task' => 'M4.5'],
             ['key' => 'distributions', 'icon' => 'wallet', 'route' => 'distributions.index', 'capability' => 'distributions.view'],
+            ['key' => 'distribution_lists', 'icon' => 'clipboard', 'route' => 'distribution-lists.index', 'capability' => 'distributions.view'],
             ['key' => 'payout_scales', 'icon' => 'coins', 'route' => 'distributions.scales', 'capability' => 'distributions.view'],
             ['key' => 'finance_report', 'icon' => 'chart', 'route' => 'reports.finance', 'capability' => 'balances.view'],
             ['key' => 'balances', 'icon' => 'coins', 'route' => 'balances.index', 'capability' => 'balances.view'],
@@ -68,9 +68,14 @@ final class Navigation
         return $out;
     }
 
-    /** The phone's bottom bar: the first linked items; the "more" button opens the sidebar. */
+    /** The phone's bottom bar: the daily pages first (distributions, not the map); the "more" button opens the sidebar. */
+    private const BOTTOM = ['home', 'families', 'distributions', 'distribution_lists'];
+
     public static function bottomBar(array $nav): array
     {
-        return collect($nav)->flatten(1)->filter(fn (array $item) => $item['url'] !== null)->take(4)->values()->all();
+        $rank = array_flip(self::BOTTOM);
+
+        return collect($nav)->flatten(1)->filter(fn (array $item) => $item['url'] !== null && $item['key'] !== 'family_map')
+            ->sortBy(fn (array $item) => $rank[$item['key']] ?? count($rank))->take(4)->values()->all();
     }
 }

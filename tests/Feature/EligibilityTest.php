@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Livewire\Criteria\Index;
+use App\Livewire\Families\Index as Families;
 use App\Models\Account;
 use App\Services\Eligibility\CriteriaEditor;
 use App\Services\Eligibility\EligibilityEvaluator;
@@ -231,6 +232,17 @@ class EligibilityTest extends TestCase
         $this->actingAs($viewer)->get('/ar/criteria')->assertForbidden();
         $this->expectException(HttpException::class);
         app(CriteriaEditor::class)->save($viewer, null, ['name_ar' => 'س', 'year' => 2027], [['field' => 'head_age', 'operator' => 'gte', 'value' => 1]]);
+    }
+
+    public function test_the_screen_shows_the_criteria_in_use_and_links_to_their_families(): void
+    {
+        $this->family('IN001', $this->age(80));
+        $this->family('OUT01', $this->age(30));
+        $admin = $this->account('boss', 'administrator', $this->center);
+        $elderly = DB::table('eligibility_criteria')->where('sort_order', 1)->value('id');
+        Livewire::actingAs($admin)->test(Index::class)->assertSet('matches', [$elderly => 1])
+            ->assertSee(__('eligibility.current', ['year' => 2026]))->assertSee(__('eligibility.show_families'));
+        Livewire::actingAs($admin)->test(Families::class)->set('filters.eligibility', 'c'.$elderly)->assertSee('IN001')->assertDontSee('OUT01');
     }
 
     public function test_the_screen_creates_a_criterion_and_explains_a_family(): void

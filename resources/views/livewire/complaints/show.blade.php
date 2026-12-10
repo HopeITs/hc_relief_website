@@ -13,7 +13,7 @@
     <header class="hc-page-head">
         <div><p class="hc-eyebrow">{{ __('complaints.title') }}</p><h1><span class="ltr">{{ $c->family_code }}</span> — {{ __('complaints.number', ['id' => $c->id]) }}</h1></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <x-hc.button variant="secondary" :href="route('complaints.index', ['locale' => app()->getLocale()])">{{ __('complaints.back') }}</x-hc.button>
+            <x-hc.button icon="back" variant="secondary" :href="route('complaints.index', ['locale' => app()->getLocale()])">{{ __('complaints.back') }}</x-hc.button>
             <x-hc.button variant="secondary" :href="route('families.show', ['locale' => app()->getLocale(), 'center' => $centerId, 'family' => $c->family_id])">{{ __('complaints.family_file') }}</x-hc.button>
             <x-attachments.button owner="complaint" :id="$complaintId" :center="$centerId" :count="$attachmentCount" :name="$c->family_code" size="" />
         </div>
@@ -30,7 +30,7 @@
                 <label style="display:flex;gap:8px;align-items:center;padding-block-start:24px"><input type="checkbox" wire:model="form.is_priority"> {{ __('complaints.priority') }}</label>
             </div>
             <x-hc.field :label="__('complaints.description')" for="description" :required="true" style="margin-block-start:12px"><textarea id="description" class="hc-textarea" rows="5" maxlength="5000" dir="auto" wire:model="form.description"></textarea></x-hc.field>
-            <div style="display:flex;gap:8px;margin-block-start:12px"><x-hc.button type="submit" icon="check">{{ __('complaints.save') }}</x-hc.button><x-hc.button variant="secondary" wire:click="cancel">{{ __('complaints.cancel') }}</x-hc.button></div>
+            <div style="display:flex;gap:8px;margin-block-start:12px"><x-hc.button type="submit" icon="check">{{ __('complaints.save') }}</x-hc.button><x-hc.button icon="x" variant="secondary" wire:click="cancel">{{ __('complaints.cancel') }}</x-hc.button></div>
         </form>
         @else
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-block-end:8px">
@@ -60,7 +60,7 @@
         @if($c->status !== 'closed')
         <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-block-start:12px">
             <div class="hc-field"><label class="hc-label" for="assignTo">{{ __('complaints.assignee') }}</label><select id="assignTo" class="hc-select" wire:model="assignTo"><option value="">{{ __('complaints.unassigned') }}</option>@foreach($assignees as $a)<option value="{{ $a->id }}">{{ $a->name }}</option>@endforeach</select></div>
-            <x-hc.button variant="secondary" wire:click="assign">{{ __('complaints.assign') }}</x-hc.button>
+            <x-hc.button icon="user" variant="secondary" wire:click="assign">{{ __('complaints.assign') }}</x-hc.button>
             @error('assigned_to')<p class="hc-error" role="alert">{{ $message }}</p>@enderror
         </div>
         <form wire:submit="addNote" style="margin-block-start:12px">

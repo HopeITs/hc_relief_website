@@ -3,23 +3,17 @@
     @vite('resources/js/family-map.js')
     <header class="hc-page-head">
         <div><h1>{{ __('family-ui.map_title') }}</h1><p>{{ __('family-ui.map_intro') }}</p></div>
-        <x-hc.button variant="secondary" :href="route('families.index', ['locale' => app()->getLocale()])">{{ __('family-ui.back') }}</x-hc.button>
+        <x-hc.button icon="back" variant="secondary" :href="route('families.index', ['locale' => app()->getLocale()])">{{ __('family-ui.back') }}</x-hc.button>
     </header>
     <x-hc.card>
         <div role="search" class="family-form-grid">
             <x-hc.field :label="__('tables.search')" for="family-map-search">
                 <input id="family-map-search" type="search" class="hc-input" wire:model.live.debounce.400ms="search" maxlength="{{ \App\Support\TableTools\TableSearch::MAX_LENGTH }}" placeholder="{{ __('family-ui.search') }}">
             </x-hc.field>
-            @foreach($table->filters as $key => $item)
-                <x-hc.field :label="__($item['filter']->label)" :for="'family-map-filter-'.$key" wire:key="map-filter-{{ $key }}">
-                    <select id="family-map-filter-{{ $key }}" class="hc-select" wire:model.live="filters.{{ $key }}">
-                        <option value="">{{ __('tables.any') }}</option>
-                        @foreach($item['options'] as $value => $text)<option value="{{ $value }}">{{ $text }}</option>@endforeach
-                    </select>
-                </x-hc.field>
-            @endforeach
         </div>
-        @if($search !== '' || $filters !== [])<div class="family-footer"><x-hc.button variant="secondary" size="sm" wire:click="clearFilters">{{ __('tables.clear') }}</x-hc.button></div>@endif
+        <div class="family-footer"><button type="button" class="hc-chip" x-data x-on:click="$dispatch('family-map-filters')"><x-hc.icon name="filter" :size="14"/>{{ __('tables.filters') }}@if($table->state->filters !== [])<span class="hc-filter-count num">{{ count($table->state->filters) }}</span>@endif</button></div>
+        <x-table.filters :table="$table" id="family-map"/>
+        @if($search !== '' || $filters !== [])<div class="family-footer"><x-hc.button icon="x" variant="secondary" size="sm" wire:click="clearFilters">{{ __('tables.clear') }}</x-hc.button></div>@endif
         <p role="status" class="hc-hint" style="margin-block-start:16px">{{ __('family-ui.map_count', ['mapped' => number_format(count($points)), 'total' => number_format($total)]) }}</p>
         @if($points !== [])
             <div wire:key="family-locations-{{ hash('xxh128', json_encode($points)) }}" wire:ignore>

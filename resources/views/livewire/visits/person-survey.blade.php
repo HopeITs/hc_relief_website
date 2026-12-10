@@ -39,7 +39,7 @@
     @if($draftAt)<div class="visit-notice"><x-hc.alert type="info">{{ __('survey.draft_restored', ['time' => $draftAt]) }} <button type="button" class="hc-btn hc-btn-ghost hc-btn-sm" wire:click="discardDraft">{{ __('survey.draft_discard') }}</button></x-hc.alert></div>@endif
     @if($previous)
     <div class="visit-notice"><x-hc.alert type="info"><p style="margin:0 0 8px">{{ __('survey.copy_hint') }}</p>
-        <x-hc.button size="sm" variant="secondary" wire:click="copyPrevious">{{ __('survey.copy', ['name' => $previous->name ?: ($previous->visited_on ?? $previous->scheduled_on)]) }}</x-hc.button></x-hc.alert></div>
+        <x-hc.button icon="copy" size="sm" variant="secondary" wire:click="copyPrevious">{{ __('survey.copy', ['name' => $previous->name ?: ($previous->visited_on ?? $previous->scheduled_on)]) }}</x-hc.button></x-hc.alert></div>
     @endif
 
     <nav class="survey-progress" aria-label="{{ __('survey.progress') }}">
@@ -47,7 +47,7 @@
         <div class="survey-bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{ count(P::SECTIONS) }}" aria-valuenow="{{ $done }}" aria-label="{{ __('survey.progress') }}"><span style="inline-size:{{ round($done / count(P::SECTIONS) * 100) }}%"></span></div>
         <ol>@foreach(P::SECTIONS as $i => $s)<li><a href="#person-{{ $s }}" @class(['is-done' => $filled($s)])><span class="ltr">{{ $i + 1 }}</span> {{ __('survey.person.sections.'.$s) }}</a></li>@endforeach</ol>
         @if($editable)<div class="survey-save"><span class="visit-small" wire:dirty.remove>@if($dirty){{ __('survey.draft_saved') }}@endif</span><span class="visit-small" wire:dirty>{{ __('survey.unsaved') }}</span>
-            <x-hc.button type="button" wire:click="save" wire:loading.attr="disabled">{{ __('survey.save') }}</x-hc.button></div>@endif
+            <x-hc.button icon="check" type="button" wire:click="save" wire:loading.attr="disabled">{{ __('survey.save') }}</x-hc.button></div>@endif
     </nav>
 
     <div class="visit-sections" wire:key="person-form-{{ $personId }}">
@@ -125,6 +125,6 @@
     </x-hc.card>
     @endforeach
     </div>
-    @if($editable)<div class="visit-footer" style="margin-block-start:20px"><x-hc.button type="button" wire:click="save" wire:loading.attr="disabled">{{ __('survey.save') }}</x-hc.button></div>@endif
+    @if($editable)<div class="visit-footer" style="margin-block-start:20px"><x-hc.button icon="check" type="button" wire:click="save" wire:loading.attr="disabled">{{ __('survey.save') }}</x-hc.button></div>@endif
     @endif
 </div>

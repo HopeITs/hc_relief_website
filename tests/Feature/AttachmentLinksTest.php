@@ -150,8 +150,9 @@ class AttachmentLinksTest extends TestCase
         $store->store($admin, $center, 'distribution', $records['distribution'], $this->pdf('shared.pdf'));
         $store->store($admin, $center, 'distribution', $records['distribution'], $this->pdf('second-only.pdf'), [], $second);
 
-        Livewire::test(DistributionsPage::class)->call('edit', $records['distribution'])
-            ->assertSeeLivewire('attachments.panel')->assertSee('attachments-open', false);
+        // The panel is mounted with the page; the buttons of an opened distribution talk to it.
+        Livewire::test(DistributionsPage::class)->assertSeeLivewire('attachments.panel')->call('edit', $records['distribution'])
+            ->assertSee('attachments-open', false);
         Livewire::test(Panel::class)->dispatch('attachments-open', owner: 'distribution', id: $records['distribution'], center: $center, partner: $first)
             ->assertSet('partnerId', $first)->assertSee('shared.pdf')->assertDontSee('second-only.pdf')
             ->assertViewHas('partners', fn ($partners) => $partners->get($first) === 'جهة '.$center)

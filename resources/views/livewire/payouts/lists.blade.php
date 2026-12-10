@@ -80,7 +80,7 @@
                         </td>
                         <td class="full">
                             @if($h->can_receive && !$row->is_received && $row->family_id !== null)<x-hc.button variant="secondary" size="sm" icon="check" wire:click="openReceive({{ $row->family_id }})" wire:loading.attr="disabled">{{ __('payouts.receive') }}</x-hc.button>@endif
-                            @if($overview['can_generate'] && !$row->legacy_id)<x-hc.button variant="danger" size="sm" wire:click="removeFamily({{ $row->family_id }})" wire:confirm="{{ __('payouts.confirm_remove') }}" wire:loading.attr="disabled">{{ __('payouts.remove') }}</x-hc.button>@endif
+                            @if($overview['can_generate'] && !$row->legacy_id)<x-hc.button icon="trash" variant="danger" size="sm" wire:click="removeFamily({{ $row->family_id }})" wire:confirm="{{ __('payouts.confirm_remove') }}" wire:loading.attr="disabled">{{ __('payouts.remove') }}</x-hc.button>@endif
                         </td>
                     </tr>
                 @empty
@@ -140,7 +140,7 @@
                 <div style="display:flex;gap:8px">
                     <x-hc.button type="button" icon="check" wire:loading.attr="disabled"
                         @click="const d = dataUrl(); if (!d) { notice = $root.dataset.empty; return } notice = ''; $wire.signWith(d, $refs.signer.value)">{{ __('payouts.sign_submit') }}</x-hc.button>
-                    <x-hc.button type="button" variant="secondary" @click="clear(); notice = ''">{{ __('payouts.sign_clear') }}</x-hc.button>
+                    <x-hc.button icon="x" type="button" variant="secondary" @click="clear(); notice = ''">{{ __('payouts.sign_clear') }}</x-hc.button>
                 </div>
             </div></div>
 
@@ -152,7 +152,7 @@
                     <x-hc.button type="submit" icon="check" wire:loading.attr="disabled">{{ __('payouts.save') }}</x-hc.button>
                 </div>
             </div></form>
-            <x-hc.button type="button" variant="secondary" wire:click="close">{{ __('payouts.cancel') }}</x-hc.button>
+            <x-hc.button icon="x" type="button" variant="secondary" wire:click="close">{{ __('payouts.cancel') }}</x-hc.button>
         </div>
     </x-hc.drawer>
     @endif

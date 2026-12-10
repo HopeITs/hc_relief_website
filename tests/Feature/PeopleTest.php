@@ -277,7 +277,8 @@ class PeopleTest extends TestCase
         $clerk = $this->account('clerk', 'data_entry', $this->center);
         $this->actingAs($clerk);
         Livewire::test(Editor::class, ['family' => $this->familyA])
-            ->set('identity.first_name', 'فاطمة')->set('identity.last_name', 'الأحمد')->set('identity.sex', 'female')
+            ->set('identity.first_name', 'فاطمة')->set('identity.father_name', 'سمير')->set('identity.last_name', 'الأحمد')->set('identity.sex', 'female')
+            ->set('identity.birth_date', '1980-02-02')->set('identity.nationality_id', $this->ids['syrian'])->set('identity.is_educated', '0')->set('marital.marital_status_id', $this->ids['married'])
             ->set('membership.relation_id', $this->ids['spouse'])->set('status.person_status_id', $this->ids['na'])
             ->call('save')->assertHasNoErrors()->assertRedirect();
         $id = (int) DB::table('people')->where('first_name', 'فاطمة')->value('id');
@@ -290,7 +291,7 @@ class PeopleTest extends TestCase
             ->call('save')->assertHasNoErrors();
         $this->assertSame(2, DB::table('person_status_history')->where('person_id', $id)->count());
 
-        Livewire::test(Profile::class, ['center' => $this->center, 'person' => $id])->assertSee('فاطمة الأحمد')
+        Livewire::test(Profile::class, ['center' => $this->center, 'person' => $id])->assertSee('فاطمة سمير الأحمد')
             ->call('openMove')->set('familySearch', 'B2')->assertSee('B200')
             ->call('chooseFamily', $this->familyB)->set('moveStatusId', $this->ids['living'])->call('move')->assertHasNoErrors();
         $this->assertDatabaseHas('family_members', ['person_id' => $id, 'family_id' => $this->familyB, 'left_on' => null]);

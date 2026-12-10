@@ -24,7 +24,7 @@ class FamilyScreensTest extends TestCase
         $center = $this->seedBase();
         $editor = $this->account('editor', 'data_entry', $center);
         $viewer = $this->account('reader', 'viewer', $center);
-        $id = app(FamilyService::class)->save($editor, $center, null, ['code' => 'F008', 'mobile' => 'PRIVATE-PHONE-008', 'notes' => 'Family screen test']);
+        $id = app(FamilyService::class)->save($editor, $center, null, ['code' => 'F0008', 'mobile' => 'PRIVATE-PHONE-008', 'notes' => 'Family screen test']);
 
         return [$center, $editor, $viewer, $id];
     }
@@ -36,7 +36,7 @@ class FamilyScreensTest extends TestCase
         $this->actingAs($viewer)->get('/ar/families')->assertOk()->assertSee('العائلات')->assertDontSee('PRIVATE-PHONE-008');
         $this->get('/en/families')->assertOk()->assertSee('Families');
         $this->get('/en/families/create')->assertForbidden();
-        $this->get("/en/families/{$center}/{$id}")->assertOk()->assertSee('F008')->assertDontSee('PRIVATE-PHONE-008');
+        $this->get("/en/families/{$center}/{$id}")->assertOk()->assertSee('F0008')->assertDontSee('PRIVATE-PHONE-008');
         $this->get("/en/families/{$center}/{$id}/edit")->assertForbidden();
         $this->actingAs($editor)->get("/ar/families/{$center}/{$id}/edit")->assertOk()->assertSee('تعديل العائلة');
     }
@@ -45,9 +45,9 @@ class FamilyScreensTest extends TestCase
     {
         [$center,$editor] = $this->setupFamilies();
         $component = Livewire::actingAs($editor)->test(Editor::class)
-            ->set('form.code', 'F009')->set('form.latitude', '36.2')->call('save')->assertHasErrors(['latitude']);
+            ->set('form.code', 'F0009')->set('form.denomination_id', DB::table('denominations')->value('id'))->set('form.area_id', DB::table('areas')->where('center_id', $center)->value('id'))->set('form.latitude', '36.2')->call('save')->assertHasErrors(['latitude']);
         $component->set('form.longitude', '37.1')->call('save')->assertHasNoErrors();
-        $id = DB::table('families')->where('code', 'F009')->value('id');
+        $id = DB::table('families')->where('code', 'F0009')->value('id');
         $component->assertRedirect(route('families.show', ['locale' => app()->getLocale(), 'center' => $center, 'family' => $id]));
         $this->assertDatabaseHas('families', ['id' => $id, 'center_id' => $center, 'created_by' => $editor->id]);
         $this->assertDatabaseHas('account_audit_events', ['event_type' => 'families.created', 'subject_id' => $id]);

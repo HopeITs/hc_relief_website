@@ -1,6 +1,17 @@
 <?php
 
 return [
+    'lists_title' => 'Distribution lists', 'lists_intro' => 'One list per partner in a distribution: open it, or export all, one month, or only the ones you pick.',
+    'new_title' => 'New distribution', 'navigation' => 'Navigation', 'all_lists' => 'All lists', 'partner_profile' => 'Partner', 'partners_lists' => 'Partners and lists',
+    'distribution_filter' => 'Distribution', 'list_state' => 'List state', 'list_rows' => 'Families', 'clear_filters' => 'Clear filters',
+    'lists_empty' => 'No matching lists', 'lists_empty_hint' => 'Add a partner to a distribution to see its list here, or change the filters.',
+    'back_to_all' => 'All distributions', 'settings_title' => '1. Distribution details', 'settings_hint' => 'Name, date, kind and how it is paid.',
+    'editor_intro' => 'Save the details, add the partners and their appointments, then open each list.', 'save_continue' => 'Save and continue to partners',
+    'save_before_partners' => 'Partners and their lists appear after saving.', 'appointments_count' => 'Appointments (:count)',
+    'no_available_partners' => 'No partner is available for this program.', 'manage_partners' => 'Manage partners',
+    'month' => 'Month', 'rows_filter' => 'Exported rows', 'rows_all' => 'All families', 'rows_received' => 'Received', 'rows_pending' => 'Not received',
+    'select' => 'Select', 'select_page' => 'Select the lists on this page', 'export_selected' => 'Export selected (:count)', 'export_filtered' => 'Export all results',
+    'export_hint' => 'Only approved lists are exported, one sheet per partner list.',
     'title' => 'Distributions',
     'intro' => 'Set a distribution up: program, date and kind, then a payout scale (cash) or items and quantities (in kind), and the partners taking part with their slots.',
     'add' => 'Add', 'edit' => 'Edit', 'view' => 'View', 'save' => 'Save', 'cancel' => 'Cancel', 'close' => 'Close', 'delete' => 'Delete distribution', 'remove' => 'Remove',

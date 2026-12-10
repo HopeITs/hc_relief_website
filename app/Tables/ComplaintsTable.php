@@ -69,6 +69,8 @@ final class ComplaintsTable extends TableDefinition
             new Filter('assignee', 'complaints.assignee', fn ($ids) => DB::table('accounts as a')->join('account_center_capabilities as g', 'g.account_id', '=', 'a.id')->whereIn('g.center_id', $ids)
                 ->where('g.capability', 'complaints.manage')->whereNull('g.revoked_at')->distinct()->orderBy('a.name')->pluck('a.name', 'a.id')->all(), fn ($q, $v) => $q->where('c.assigned_to', (int) $v)),
             new Filter('mine', 'complaints.mine', fn ($ids) => ['yes' => __('tables.yes')], fn ($q, $v) => $q->where('c.assigned_to', (int) auth()->id())),
+            Filter::dates('received_between', 'complaints.received_on', 'c.received_on'),
+            new Filter('area', 'families.fields.area_id', fn ($ids) => DB::table('areas')->whereIn('center_id', $ids)->orderBy('sort_order')->pluck($name, 'id')->all(), fn ($q, $v) => $q->where('f.area_id', (int) $v)),
             new Filter('year', 'complaints.year', fn ($ids) => DB::table('complaints')->whereIn('center_id', $ids)->whereNull('deleted_at')->selectRaw('DISTINCT YEAR(received_on) y')
                 ->orderByDesc('y')->pluck('y')->filter()->mapWithKeys(fn ($y) => [(string) $y => (string) $y])->all(), fn ($q, $v) => $q->whereRaw('YEAR(c.received_on) = ?', [(int) $v])),
         ];

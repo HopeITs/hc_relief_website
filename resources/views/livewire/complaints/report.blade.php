@@ -2,7 +2,7 @@
 @php($ar = app()->getLocale() === 'ar')
 <div>
     <header class="hc-page-head"><div><p class="hc-eyebrow">{{ __('hc.group_follow') }}</p><h1>{{ __('complaints.report_title') }}</h1><p>{{ __('complaints.report_intro') }}</p></div>
-        <div><x-hc.button variant="secondary" :href="route('complaints.index', ['locale' => app()->getLocale()])">{{ __('complaints.back') }}</x-hc.button></div></header>
+        <div><x-hc.button icon="back" variant="secondary" :href="route('complaints.index', ['locale' => app()->getLocale()])">{{ __('complaints.back') }}</x-hc.button></div></header>
     <x-hc.card style="margin-block-end:16px">
         <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
             @if($centers->count() > 1)<div class="hc-field"><label class="hc-label" for="rc">{{ __('complaints.center') }}</label><select id="rc" class="hc-select" wire:model.live="centerId">@foreach($centers as $c)<option value="{{ $c->id }}">{{ $ar ? $c->name_ar : $c->name_en }}</option>@endforeach</select></div>@endif

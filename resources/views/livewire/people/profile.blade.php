@@ -15,6 +15,7 @@
             @if($profile['name_en'])<p class="ltr" dir="ltr">{{ $profile['name_en'] }}</p>@endif
         </div>
         <div class="people-actions">
+            <x-hc.record-export type="person" :center="$centerId" :id="$personId"/>
             <x-attachments.button owner="person" :id="$personId" :center="$centerId" :count="$attachmentCount" :name="$profile['name']" size="" />
             @if($current && $familyUrl($current['family_id']))<x-hc.button variant="secondary" :href="$familyUrl($current['family_id'])" icon="home-heart">{{ __('people.open_family') }}</x-hc.button>@endif
             @if($can['manage'])
@@ -135,7 +136,7 @@
         </x-hc.card>
 
         @if($can['delete'])
-        <div class="people-footer"><x-hc.button variant="danger" wire:click="archive" wire:confirm="{{ __('people.delete_confirm', ['name' => $profile['name']]) }}">{{ __('people.delete') }}</x-hc.button></div>
+        <div class="people-footer"><x-hc.button icon="trash" variant="danger" wire:click="archive" wire:confirm="{{ __('people.delete_confirm', ['name' => $profile['name']]) }}">{{ __('people.delete') }}</x-hc.button></div>
         @endif
     </div>
 
@@ -155,7 +156,7 @@
             <x-hc.field :label="__('people.fields.relation_id')" for="move-relation" :error="$errors->first('membership.relation_id')">
                 <select id="move-relation" class="hc-select" wire:model="moveRelationId"><option value="">—</option>@foreach($lists['relations'] ?? [] as $o)<option value="{{ $o['id'] }}">{{ $o['label'] }}</option>@endforeach</select>
             </x-hc.field>
-            <div class="people-footer"><x-hc.button variant="secondary" wire:click="close">{{ __('people.cancel') }}</x-hc.button><x-hc.button type="submit" :disabled="$toFamilyId === null" wire:loading.attr="disabled">{{ __('people.move_confirm') }}</x-hc.button></div>
+            <div class="people-footer"><x-hc.button icon="x" variant="secondary" wire:click="close">{{ __('people.cancel') }}</x-hc.button><x-hc.button icon="route" type="submit" :disabled="$toFamilyId === null" wire:loading.attr="disabled">{{ __('people.move_confirm') }}</x-hc.button></div>
         </form>
     </x-hc.drawer>
     @endif

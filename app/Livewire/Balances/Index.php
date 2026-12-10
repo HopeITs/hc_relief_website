@@ -13,6 +13,7 @@ use Livewire\Component;
 /** T19: partner balances per fiscal year, with the figures of each list, manual adjustments and the year closing. All rules live in PartnerBalances. */
 class Index extends Component
 {
+    #[Url(as: 'center', except: 0)]
     public int $centerId = 0;
 
     #[Url]
@@ -36,7 +37,7 @@ class Index extends Component
 
     public function mount(): void
     {
-        $this->centerId = (int) app(AccountAccess::class)->centers(auth()->user(), 'balances.view')->first()?->id;
+        $this->centerId = $this->centerId ?: (int) app(AccountAccess::class)->centers(auth()->user(), 'balances.view')->first()?->id;
         $this->service()->years(auth()->user(), $this->centerId);
         $this->year = $this->year >= 2000 ? $this->year : (int) now()->year;
         if ($this->partnerId !== null) {

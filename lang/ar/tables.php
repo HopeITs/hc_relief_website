@@ -7,7 +7,9 @@ return [
     'columns' => 'الأعمدة', 'columns_reset' => 'الأعمدة الافتراضية', 'actions' => 'إجراءات',
     'results' => '{0} لا نتائج|{1} نتيجة واحدة|{2} نتيجتان|[3,10] :count نتائج|[11,*] :count نتيجة',
     'empty' => 'لا توجد نتائج مطابقة', 'yes' => 'نعم', 'no' => 'لا',
-    'export' => 'تصدير', 'export_xlsx' => 'Excel', 'export_csv' => 'CSV',
+    'export' => 'تصدير', 'export_xlsx' => 'Excel', 'export_csv' => 'CSV', 'export_pdf' => 'PDF', 'filters' => 'الفلاتر', 'from' => 'من', 'to' => 'إلى', 'find_option' => 'ابحث في الخيارات…', 'remove_filter' => 'إزالة', 'field' => 'الحقل', 'value' => 'القيمة',
+    'exported_at' => 'تاريخ التصدير: :date', 'print_save_pdf' => 'طباعة / حفظ PDF', 'back' => 'رجوع', 'print_page' => 'طباعة الصفحة أو حفظها PDF',
+    'pdf_truncated' => 'تعرض هذه النسخة أول :max سطر فقط. صدّر إلى Excel للحصول على القائمة كاملة.',
     'export_denied' => 'لا تملك صلاحية تصدير هذه القائمة.',
     'export_too_large' => 'القائمة أكبر من :max سطر. ضيّق البحث أو الفلاتر ثم صدّر.',
 ];

@@ -154,6 +154,10 @@ final class DistributionSetup
             if (DB::table('distributions')->where('center_id', $center)->where('name', $values['name'])->when($id, fn ($q) => $q->where('id', '!=', $id))->exists()) {
                 $errors['name'] = __('distributions.errors.duplicate');
             }
+            // The desktop asks for the date of a new distribution; an imported one without a date stays editable.
+            if ($before === null && $values['distributed_on'] === null && ! isset($errors['distributed_on'])) {
+                $errors['distributed_on'] = __('entry.required', ['field' => __('entry.distributed_on')]);
+            }
             if ($values['program_id'] !== null && ! DB::table('programs')->where('id', $values['program_id'])->where(fn ($q) => $q->where('is_active', true)->orWhere('id', $before?->program_id))->exists()) {
                 $errors['program_id'] = __('distributions.errors.program');
             }

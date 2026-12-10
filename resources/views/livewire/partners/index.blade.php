@@ -100,6 +100,12 @@
 
             <hr style="border:0;border-block-start:1px solid var(--line);margin-block:20px">
             <section aria-labelledby="partner-programs-title">
+                @if($canLists || $canBalances)
+                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-block-end:16px">
+                    @if($canLists)<x-hc.button variant="secondary" size="sm" icon="clipboard" :href="route('distribution-lists.index', ['locale' => app()->getLocale(), 'center' => $centerId, 'partner' => $editing->id])">{{ __('distributions.lists_title') }}</x-hc.button>@endif
+                    @if($canBalances)<x-hc.button variant="secondary" size="sm" icon="coins" :href="route('balances.index', ['locale' => app()->getLocale(), 'center' => $centerId, 'partner' => $editing->id])">{{ __('hc.nav_balances') }}</x-hc.button>@endif
+                </div>
+                @endif
                 <h3 id="partner-programs-title" style="margin-block-end:4px">{{ __('partners.programs') }}</h3>
                 <p class="hc-hint" style="margin-block-end:12px">{{ __('partners.programs_hint') }}</p>
                 @error('link')<div style="margin-block-end:12px"><x-hc.alert type="danger">{{ $message }}</x-hc.alert></div>@enderror
@@ -115,7 +121,7 @@
                             @if($canManage)
                                 <x-hc.button variant="secondary" size="sm" wire:click="toggleLink({{ $link->id }}, {{ $link->is_active ? 'false' : 'true' }})" wire:loading.attr="disabled">{{ __($link->is_active ? 'partners.deactivate' : 'partners.activate') }}</x-hc.button>
                                 @if(!$link->active_families && !$link->distributions)
-                                    <x-hc.button variant="danger" size="sm" wire:click="unlink({{ $link->id }})" wire:confirm="{{ __('partners.confirm_unlink') }}" wire:loading.attr="disabled">{{ __('partners.unlink') }}</x-hc.button>
+                                    <x-hc.button icon="x" variant="danger" size="sm" wire:click="unlink({{ $link->id }})" wire:confirm="{{ __('partners.confirm_unlink') }}" wire:loading.attr="disabled">{{ __('partners.unlink') }}</x-hc.button>
                                 @endif
                             @endif
                         </div>
@@ -141,11 +147,11 @@
         <x-slot:footer>
             <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;width:100%">
                 <div style="display:flex;gap:8px">
-                    @if($canManage)<x-hc.button type="submit" form="partner-form" wire:loading.attr="disabled">{{ __('partners.save') }}</x-hc.button>@endif
+                    @if($canManage)<x-hc.button icon="check" type="submit" form="partner-form" wire:loading.attr="disabled">{{ __('partners.save') }}</x-hc.button>@endif
                     <x-hc.button variant="secondary" wire:click="close">{{ __($canManage ? 'partners.cancel' : 'partners.close') }}</x-hc.button>
                 </div>
                 @if($canManage && $editing)
-                    <x-hc.button variant="danger" wire:click="delete({{ $editing->id }})" wire:confirm="{{ __('partners.confirm_delete') }}" wire:loading.attr="disabled">{{ __('partners.delete') }}</x-hc.button>
+                    <x-hc.button icon="trash" variant="danger" wire:click="delete({{ $editing->id }})" wire:confirm="{{ __('partners.confirm_delete') }}" wire:loading.attr="disabled">{{ __('partners.delete') }}</x-hc.button>
                 @endif
             </div>
         </x-slot:footer>

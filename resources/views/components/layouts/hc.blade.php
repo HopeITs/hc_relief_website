@@ -36,6 +36,7 @@
         <x-hc.logo :width="160"/>
     </a>
     <div class="hc-header-actions">
+        @if($account)<livewire:search.palette/>@endif
         <div style="position:relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
             <button class="hc-icon-btn" type="button" @click="open = !open" :aria-expanded="open" aria-label="{{ __('hc.theme') }}" title="{{ __('hc.theme') }}">
                 <x-hc.icon name="sun" x-show="theme !== 'dark'"/><x-hc.icon name="moon" x-show="theme === 'dark'" x-cloak/>
@@ -52,6 +53,7 @@
             <button class="hc-icon-btn" type="button" @click="open = !open" :aria-expanded="open" aria-label="{{ __('hc.account') }}"><x-hc.icon name="user"/></button>
             <div class="hc-dropdown" x-show="open" x-cloak>
                 <div class="who"><strong class="ltr">{{ $account->username }}</strong>{{ __('hc.signed_in') }}</div>
+                <a href="{{ route('account.password', ['locale' => $locale]) }}"><x-hc.icon name="shield" :size="18"/>{{ __('password.title') }}</a>
                 <form method="POST" action="{{ route('auth.logout', ['locale' => $locale]) }}">@csrf<button type="submit"><x-hc.icon name="logout" :size="18"/>{{ __('hc.logout') }}</button></form>
             </div>
         </div>
@@ -82,6 +84,7 @@
 </aside>
 <main id="main" class="hc-main" tabindex="-1">
     @if(app()->environment('local', 'testing'))<x-hc.alert type="warning" style="margin-block-end:16px">{{ __('hc.synthetic_notice') }}</x-hc.alert>@endif
+    <div class="hc-letterhead" aria-hidden="true"><div><strong>{{ __('hc.organization') }}</strong><span>{{ __('hc.brand') }} · <span class="ltr">{{ now()->format('Y-m-d H:i') }}</span></span></div><img src="{{ asset('assets/brand/hope-relief-light.svg') }}" alt=""></div>
     {{ $slot }}
 </main>
 @if($account)

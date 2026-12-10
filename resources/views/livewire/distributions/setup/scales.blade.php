@@ -68,7 +68,7 @@
                         <x-hc.field :label="__('distributions.amount')" :for="'steps.'.$i.'.amount'" :error="$errors->first('steps.'.$i.'.amount')">
                             <input class="hc-input ltr" inputmode="decimal" wire:model="form.steps.{{ $i }}.amount" maxlength="18" @disabled(!$canManage)>
                         </x-hc.field>
-                        @if($canManage)<x-hc.button type="button" variant="danger" size="sm" wire:click="removeStep({{ $i }})">{{ __('distributions.remove') }}</x-hc.button>@endif
+                        @if($canManage)<x-hc.button icon="trash" type="button" variant="danger" size="sm" wire:click="removeStep({{ $i }})">{{ __('distributions.remove') }}</x-hc.button>@endif
                     </div>
                 @endforeach
                 </div>
@@ -78,7 +78,7 @@
         <x-slot:footer>
             <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;width:100%">
                 <div style="display:flex;gap:8px">
-                    @if($canManage)<x-hc.button type="submit" form="scale-form" wire:loading.attr="disabled">{{ __('distributions.save') }}</x-hc.button>@endif
+                    @if($canManage)<x-hc.button icon="check" type="submit" form="scale-form" wire:loading.attr="disabled">{{ __('distributions.save') }}</x-hc.button>@endif
                     <x-hc.button variant="secondary" wire:click="close">{{ __($canManage ? 'distributions.cancel' : 'distributions.close') }}</x-hc.button>
                 </div>
                 @if($canManage && $editing && !$editing->distributions)

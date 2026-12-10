@@ -64,3 +64,17 @@ html[data-density="compact"] .hc-table .hc-col-filters td { padding-block: 2px 6
 .hc-table-bar .hc-export { flex-wrap: wrap; }
 .hc-table-alert { padding: 10px 20px 0; }
 @media (max-width: 720px) { .hc-table-bar .hc-ts-search { flex-basis: 100%; max-width: none; } }
+
+/* Filters of a list: a panel that opens under the toolbar; applied filters stay visible as removable chips. */
+.hc-filter-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 9px; background: var(--brand); color: #fff; font-size: .72rem; }
+.hc-filter-panel { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 14px; padding: 14px 16px; border-block-end: 1px solid var(--line); background: var(--surface-2); }
+.hc-filter-group { min-width: 0; margin: 0; padding: 0; border: 0; }
+.hc-filter-group legend { padding: 0; margin-block-end: 6px; font-size: .8rem; font-weight: 700; color: var(--muted); }
+.hc-filter-options { display: flex; flex-wrap: wrap; gap: 6px; max-height: 148px; overflow-y: auto; }
+.hc-filter-group input[type=search], .hc-filter-group input[type=date] { width: 100%; margin-block-end: 6px; }
+.hc-filter-range { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: .8rem; }
+.hc-applied-filters { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px; }
+@media print { .hc-filter-panel { display: none !important; } }
+
+/* A hidden heading at the far end of a wide table must scroll with the table, not widen the page (seen in Arabic). */
+.hc-table-wrap { position: relative; }

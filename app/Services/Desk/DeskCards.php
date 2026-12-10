@@ -4,6 +4,7 @@ namespace App\Services\Desk;
 
 use App\Models\Account;
 use App\Services\AccountAccess;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -47,5 +48,32 @@ final class DeskCards
         }
 
         return array_map(fn ($c) => ['key' => $c[0], 'count' => (int) $c[1], 'route' => $c[2], 'tone' => $c[3]], $cards);
+    }
+
+    /**
+     * The records waiting longest: visits due and open complaints (mine, and the unassigned ones for who manages them).
+     *
+     * @return list<array{type: string, id: int, code: string, since: ?string, days: ?int}>
+     */
+    public function waiting(Account $actor, int $center, int $limit = 10): array
+    {
+        $can = fn (string $capability) => $this->access->check($actor, $center, $capability);
+        $today = now()->startOfDay();
+        $rows = collect();
+        $read = fn (string $table, string $date, string $type) => DB::table($table.' as t')->join('families as f', 'f.id', '=', 't.family_id')
+            ->where('t.center_id', $center)->whereNull('t.deleted_at')->whereNull('f.deleted_at')->orderByRaw("t.$date IS NULL")->orderBy("t.$date")->orderBy('t.id')->limit($limit)
+            ->select(['t.id', 'f.code', "t.$date as since", DB::raw("'$type' as type")]);
+
+        if ($can('visits.view')) {
+            $rows = $rows->concat($read('visits', 'scheduled_on', 'visit')->where('t.state', 'scheduled')->where('t.scheduled_on', '<=', $today->toDateString())->get());
+        }
+        if ($can('complaints.view')) {
+            $unassigned = $can('complaints.manage');
+            $rows = $rows->concat($read('complaints', 'received_on', 'complaint')->whereIn('t.status', ['new', 'under_review'])
+                ->where(fn ($q) => $q->where('t.assigned_to', $actor->id)->when($unassigned, fn ($w) => $w->orWhereNull('t.assigned_to')))->get());
+        }
+
+        return $rows->sortBy(fn ($r) => $r->since ?? '9999')->take($limit)->map(fn ($r) => ['type' => $r->type, 'id' => (int) $r->id, 'code' => (string) $r->code,
+            'since' => $r->since, 'days' => $r->since === null ? null : max(0, (int) Carbon::parse($r->since)->diffInDays($today))])->values()->all();
     }
 }

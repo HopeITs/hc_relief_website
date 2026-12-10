@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Families;
 
+use App\Livewire\Concerns\TogglesFilters;
 use App\Services\AccountAccess;
 use App\Support\TableTools\TableQuery;
 use App\Tables\FamiliesTable;
@@ -12,6 +13,7 @@ use Livewire\WithPagination;
 /** Aggregate desktop Show Map replacement, using the family list's permissions and filters. */
 class Map extends Component
 {
+    use TogglesFilters;
     use WithPagination;
 
     public string $search = '';
