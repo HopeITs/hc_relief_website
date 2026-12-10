@@ -1,6 +1,16 @@
 <?php
 
 return [
+    'breadcrumb' => 'Balance statement navigation',
+    'statement' => 'Annual statement',
+    'detail_tabs' => 'Balance details',
+    'distributions_tab' => 'Distributions',
+    'movements' => 'Distribution movements',
+    'edit' => 'Edit',
+    'edit_line' => 'Edit :name',
+    'cancel' => 'Cancel',
+    'manual_adjustments' => 'Manual adjustments',
+    'closed_read_only' => 'This year is closed. Its amounts and receipts are fixed and cannot be changed.',
     'title' => 'Partner balances',
     'intro' => 'What remains for each partner in a year: incoming + adjustments − delivered − admin costs, carried into the next year.',
     'year' => 'Year',

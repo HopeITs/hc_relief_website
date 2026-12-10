@@ -199,6 +199,9 @@
 
 ## T19 — الأرصدة والتدوير السنوي
 
+- تحديث الواجهة المعتمد 2026-12-10: كشف الجهة يعرض في مساحة الصفحة بدلاً من درج جانبي، بملخص حسابي كامل وتبويبات للتوزيعات والتعديلات والإقفال. أرقام الملخص والمبالغ والتدوير مصدرها `PartnerBalances` نفسه؛ لا حساب مالي جديد في الواجهة.
+- تحرير التوزيعة يتم في نموذج واحد ظاهر عند الطلب؛ الإلغاء يتخلص من المسودة، والحفظ يمر عبر `setFigures` بصلاحياته وعزل المركز الحاليين. السنة المقفلة تبقى للقراءة، وروابط `?partner=` وعام العرض محفوظة.
+
 - الملكية: `app/Services/Budgets/PartnerBalances.php` و`app/Livewire/Balances/Index.php` و`resources/views/livewire/balances/index.blade.php` و`lang/{ar,en}/balances.php` و`tests/Feature/PartnerBalancesTest.php`. في الملفات المشتركة: مسار `balances.index` (`/{locale}/balances`)، وإزالة وسم «قيد التنفيذ» عن بند القائمة، وحارس السنة المقفلة في `PayoutReceipts::receive` (T17).
 - المبدأ (المخطط v5 بلا جدول حركات): المتبقي لجهة في سنة = الافتتاحي + الوارد (`distribution_partners.received_amount`) + التعديلات (`partner_balance_adjustments`) − المسلَّم (مجموع مبالغ صفوف القوائم المستلمة للتوزيعات النقدية) − الإداريات (`admin_cost`). سنة التوزيعة من `distributed_on` (وإلا `created_at`). الافتتاحي = `carried_amount` من إقفال السنة السابقة. المبالغ بالسنتات (أعداد صحيحة) لمنع الانحراف. المتبقي بعد كل توزيعة (التدوير داخل السنة) يُعرض بترتيب التاريخ.
 - الصلاحيات (تُفحص عند كل استدعاء في المركز): `balances.view` للقراءة (`year` و`overview` و`years`)، `distributions.manage` لإدخال الوارد والإداريات (`setFigures`)، و`balances.close_year` للتعديل اليدوي (`adjust`) والإقفال (`closeYear`).
