@@ -4,7 +4,10 @@ namespace App\Services\Transfer;
 
 use Illuminate\Database\Query\Builder;
 
-/** Deterministic family sample, with the people and visits needed by those families. */
+/**
+ * Deterministic family sample, with the people and visits needed by those families. A null limit is the whole source, unfiltered
+ * (T28: the full inventory), with nothing excluded.
+ */
 final class SamplePlan
 {
     public array $families;
@@ -15,8 +18,18 @@ final class SamplePlan
 
     public array $excludedFamilies = [];
 
-    public function __construct(private LegacySource $source, int $limit = 500)
+    private bool $full = false;
+
+    public function __construct(private LegacySource $source, ?int $limit = 500)
     {
+        if ($limit === null) {
+            $this->full = true;
+            $this->families = $source->table('family')->orderBy('id')->pluck('id')->all();
+            $this->people = $source->table('person')->orderBy('id')->pluck('id')->all();
+            $this->visits = $source->table('family_visit')->orderBy('id')->pluck('id')->all();
+
+            return;
+        }
         // Owner decision (2026-12-08): select complete families for M3, rather than dropping
         // orphan rows from a selected family's history. The full migration will still need repairs.
         $incomplete = $source->table('signature_list')->leftJoin('partner_distribution', 'partner_distribution.id', '=', 'signature_list.partner_distribution_id')
@@ -57,6 +70,9 @@ final class SamplePlan
     {
         $q = $this->source->table($table);
         $cols = $this->source->columns[$table];
+        if ($this->full) {
+            return $q;
+        }
         if ($table === 'family') {
             $q->whereIn('id', $this->families);
         } elseif ($table === 'person') {

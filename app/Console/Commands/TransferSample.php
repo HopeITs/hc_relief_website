@@ -28,6 +28,7 @@ class TransferSample extends Command
 
             return self::FAILURE;
         }
+        // attachment_categories is seeded by its migration (it has no desktop source).
         // Never allow the sample importer to modify the working application or a production database.
         $database = (string) DB::connection()->getDatabaseName();
         if (! preg_match('/^f2f_m3_trial_[a-zA-Z0-9_]+$/D', $database)) {
@@ -51,7 +52,7 @@ class TransferSample extends Command
                 throw new RuntimeException('Provide --source-db, an existing --archive file and --sample between 1 and 500.');
             }
             foreach ($schema['tables'] as $table => $_) {
-                if (! in_array($table, ['centers', 'migration_runs', 'migration_exceptions'], true) && DB::table($table)->exists()) {
+                if (! in_array($table, ['centers', 'migration_runs', 'migration_exceptions', 'attachment_categories'], true) && DB::table($table)->exists()) {
                     throw new RuntimeException("Target contains {$table} data; use a new empty trial database.");
                 }
             }

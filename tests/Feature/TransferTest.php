@@ -66,6 +66,30 @@ class TransferTest extends TestCase
         $this->assertDatabaseCount('families', 0);
     }
 
+    public function test_full_inventory_dry_run_lists_refused_rows_and_keeps_nothing(): void
+    {
+        Storage::fake('local');
+        $source = new SyntheticLegacySource;
+        $source->seedSample();
+        $source->table('signature_list')->insert(['id' => 3, 'family_id' => 1, 'partner_distribution_id' => 999, 'NumberOfBeneficiaries' => 1, 'RecievedMoney' => 0]);
+        $source->table('family_partner')->insert(['id' => 2, 'family_id' => 1, 'partner_donor_id' => 1, 'IsActive' => 1]);
+        $sample = new SamplePlan($source, null);
+        $this->assertSame([], $sample->excludedFamilies);
+        $center = $this->secondCenter();
+        $run = DB::table('migration_runs')->insertGetId(['center_id' => $center, 'source_database' => 'synthetic', 'archive_sha256' => str_repeat('a', 64), 'status' => 'running', 'started_at' => now()]);
+
+        $result = app(UnifiedImporter::class)->dryRun($source, $sample, $run, $center);
+
+        $refused = collect($result['refused']);
+        $this->assertSame(['3'], $refused->firstWhere('table', 'signature_list > payout_list_items')['rows']);
+        $this->assertSame(['2'], $refused->firstWhere('table', 'family_partner > family_enrollments')['rows']);
+        $this->assertSame(1, $result['imported']['families']);
+        $this->assertSame(1, $result['imported']['family_enrollments'], 'a row the database refused is not counted as imported');
+        foreach (['families', 'accounts', 'payout_list_items', 'migration_exceptions'] as $table) {
+            $this->assertDatabaseCount($table, 0);
+        }
+    }
+
     public function test_sample_excludes_a_whole_incomplete_family_without_dropping_its_source_rows(): void
     {
         $source = new SyntheticLegacySource;

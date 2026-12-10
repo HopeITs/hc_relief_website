@@ -5,6 +5,7 @@ namespace App\Services\Transfer;
 use App\Services\AccessRoles;
 use App\Support\UnifiedSchema;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -41,7 +42,43 @@ final class UnifiedImporter
 
     private SamplePlan $sample;
 
-    public function run(LegacySource $source, SamplePlan $sample, int $run, int $center, ?callable $progress = null): array
+    /** @var array<string, array{table: string, reason: string, rows: list<string>}> rows a dry run could not import, by class */
+    private array $failures = [];
+
+    private bool $collect = false;
+
+    /**
+     * T28: runs the whole import and rolls it back. A row the importer would refuse is recorded and skipped instead of stopping,
+     * so the result lists every class of refusal (a skipped parent also shows as missing references in its children).
+     *
+     * @return array{imported: array<string, int>, refused: array<string, array>, converted: array<string, int>}
+     */
+    public function dryRun(LegacySource $source, SamplePlan $sample, int $run, int $center, ?callable $progress = null): array
+    {
+        $this->prepare($source, $sample, $run, $center);
+        $this->collect = true;
+        DB::beginTransaction();
+        try {
+            $this->import($progress);
+            $converted = [];
+            foreach ($this->exceptions as $e) {
+                $class = $e['source_table'].'.'.($e['source_column'] ?? '*').' '.$e['reason'];
+                $converted[$class] = ($converted[$class] ?? 0) + 1;
+            }
+            ksort($converted);
+            ksort($this->failures);
+
+            return ['imported' => $this->stats, 'refused' => $this->failures, 'converted' => $converted];
+        } finally {
+            $this->collect = false;
+            DB::rollBack();
+            foreach ($this->files as $file) {
+                Storage::disk('local')->delete($file['path']);
+            }
+        }
+    }
+
+    private function prepare(LegacySource $source, SamplePlan $sample, int $run, int $center): void
     {
         $this->schema = UnifiedSchema::load();
         $this->source = $source;
@@ -52,37 +89,16 @@ final class UnifiedImporter
         $this->ids = $this->names = $this->exceptions = $this->stats = $this->files = [];
         $this->auditBatch = [];
         $this->listScales = $this->payoutSteps = [];
+        $this->failures = [];
+        $this->collect = false;
+    }
+
+    public function run(LegacySource $source, SamplePlan $sample, int $run, int $center, ?callable $progress = null): array
+    {
+        $this->prepare($source, $sample, $run, $center);
         try {
             return DB::transaction(function () use ($progress) {
-                $this->accounts();
-                $this->programs();
-                foreach ($this->schema['tables'] as $table => $definition) {
-                    // Lists new in the web app (no desktop source, e.g. attachment_categories) are seeded by their migration.
-                    if (in_array($definition['scope'], ['lookup', 'center_lookup'], true) && isset($definition['source'])) {
-                        $this->lookup($table, $definition);
-                    }
-                }
-                $this->solarAllowance();
-                $order = ['partners', 'partner_programs', 'payout_scales', 'payout_scale_steps', 'families', 'people',
-                    'family_members', 'person_status_history', 'person_marital_history', 'family_member_count_snapshots',
-                    'visits', 'visit_households', 'person_visit_records', 'person_visit_diseases', 'person_work_records', 'person_microproject_records',
-                    'visit_incomes', 'visit_assets', 'visit_vehicles', 'distributions', 'distribution_partners', 'distribution_slots',
-                    'payout_list_items', 'family_enrollments', 'legacy_family_scores'];
-                foreach ($order as $table) {
-                    $this->direct($table);
-                    $progress && $progress($table);
-                }
-                foreach ($this->schema['tables'] as $table => $definition) {
-                    if (! empty($definition['unpivot'])) {
-                        $this->unpivot($table, $definition);
-                        $progress && $progress($table);
-                    }
-                }
-                $this->cohabitations();
-                $this->complaints();
-                $this->flagEvents();
-                $this->scoringRules();
-                $this->direct('legacy_audit_log');
+                $this->import($progress);
                 foreach (array_chunk($this->exceptions, 250) as $chunk) {
                     DB::table('migration_exceptions')->insert($chunk);
                 }
@@ -96,6 +112,59 @@ final class UnifiedImporter
             }
             throw $e;
         }
+    }
+
+    /** Runs $work for one source row; in a dry run a refusal is recorded (never its values) and the next row follows. */
+    private function attempt(string $table, mixed $key, \Closure $work): void
+    {
+        try {
+            $work();
+        } catch (RuntimeException|QueryException $e) {
+            if (! $this->collect) {
+                throw $e;
+            }
+            if ($e instanceof QueryException) {
+                preg_match("/(?:for key|CONSTRAINT) ['`]([A-Za-z0-9_.]+)/", $e->getMessage(), $m);
+                $reason = 'database '.(int) ($e->errorInfo[1] ?? 0).(isset($m[1]) ? ' '.$m[1] : '');
+            } else {
+                $reason = preg_replace('/ \(legacy row [^)]*\)/', '', $e->getMessage());
+            }
+            $this->failures[$table.' | '.$reason] ??= ['table' => $table, 'reason' => $reason, 'rows' => []];
+            $this->failures[$table.' | '.$reason]['rows'][] = (string) $key;
+        }
+    }
+
+    private function import(?callable $progress): void
+    {
+        $this->accounts();
+        $this->programs();
+        foreach ($this->schema['tables'] as $table => $definition) {
+            // Lists new in the web app (no desktop source, e.g. attachment_categories) are seeded by their migration.
+            if (in_array($definition['scope'], ['lookup', 'center_lookup'], true) && isset($definition['source'])) {
+                $this->lookup($table, $definition);
+            }
+        }
+        $this->solarAllowance();
+        $order = ['partners', 'partner_programs', 'payout_scales', 'payout_scale_steps', 'families', 'people',
+            'family_members', 'person_status_history', 'person_marital_history', 'family_member_count_snapshots',
+            'visits', 'visit_households', 'person_visit_records', 'person_visit_diseases', 'person_work_records', 'person_microproject_records',
+            'visit_incomes', 'visit_assets', 'visit_vehicles', 'distributions', 'distribution_partners', 'distribution_slots',
+            'payout_list_items', 'family_enrollments', 'legacy_family_scores'];
+        foreach ($order as $table) {
+            $this->direct($table);
+            $progress && $progress($table);
+        }
+        foreach ($this->schema['tables'] as $table => $definition) {
+            if (! empty($definition['unpivot'])) {
+                $this->unpivot($table, $definition);
+                $progress && $progress($table);
+            }
+        }
+        $this->cohabitations();
+        $this->complaints();
+        $this->flagEvents();
+        $this->scoringRules();
+        $this->direct('legacy_audit_log');
     }
 
     private function insert(string $table, array $data, mixed $key = null): int
@@ -131,8 +200,8 @@ final class UnifiedImporter
                 throw new RuntimeException("Transfer refuses to truncate {$table}.{$name} (legacy row {$key}).");
             }
         }
-        $this->stats[$table] = ($this->stats[$table] ?? 0) + 1;
         if ($table === 'legacy_audit_log') {
+            $this->stats[$table] = ($this->stats[$table] ?? 0) + 1;
             $this->auditBatch[] = $data;
             if (count($this->auditBatch) >= 250) {
                 DB::table($table)->insert($this->auditBatch);
@@ -142,6 +211,7 @@ final class UnifiedImporter
             return 0;
         }
         $id = (int) DB::table($table)->insertGetId($data);
+        $this->stats[$table] = ($this->stats[$table] ?? 0) + 1;
         if ($key !== null) {
             $this->ids[$table][(string) $key] = $id;
         }
@@ -284,8 +354,7 @@ final class UnifiedImporter
             if ($table === 'diseases') {
                 $data['severity_scale'] = 'none';
             }
-            $id = $this->insert($table, $data);
-            $this->mapLookup($source, $r['id'], $table, $id);
+            $this->attempt($source.' > '.$table, $r['id'], fn () => $this->mapLookup($source, $r['id'], $table, $this->insert($table, $data)));
         }
     }
 
@@ -306,35 +375,37 @@ final class UnifiedImporter
         foreach ($query->lazyById(500, $keyColumn) as $row) {
             $r = (array) $row;
             $key = $r[$keyColumn];
-            $data = [];
-            foreach ($definition['columns'] as $column) {
-                if (! isset($column['source']) || in_array($column['transform'] ?? '', ['payout_amount', 'first_received', 'program_from_partners', 'receipt_method', 'score_snapshot'], true)) {
-                    continue;
+            $this->attempt($source.' > '.$table, $key, function () use ($table, $definition, $source, $r, $key): void {
+                $data = [];
+                foreach ($definition['columns'] as $column) {
+                    if (! isset($column['source']) || in_array($column['transform'] ?? '', ['payout_amount', 'first_received', 'program_from_partners', 'receipt_method', 'score_snapshot'], true)) {
+                        continue;
+                    }
+                    $data[$column['name']] = $this->value($column, $this->rawValue($r, $column, $source, $key), $source, $key);
                 }
-                $data[$column['name']] = $this->value($column, $this->rawValue($r, $column, $source, $key), $source, $key);
-            }
-            if ($table === 'distributions') {
-                $programs = $this->source->table('partner_distribution')->join('partner_donor', 'partner_donor.id', '=', 'partner_distribution.partner_donor_id')->where('distribution_id', $key)->distinct()->pluck('donor_id')->all();
-                $data['kind'] = 'cash';
-                $data['program_id'] = count($programs) === 1 ? $this->ref('programs', $programs[0], $source, $key, 'program_id') : null;
-                if (count($programs) !== 1) {
-                    $this->issue($source, $key, null, implode(',', $programs), 'distribution_program_ambiguous', 'NULL; no program inferred');
+                if ($table === 'distributions') {
+                    $programs = $this->source->table('partner_distribution')->join('partner_donor', 'partner_donor.id', '=', 'partner_distribution.partner_donor_id')->where('distribution_id', $key)->distinct()->pluck('donor_id')->all();
+                    $data['kind'] = 'cash';
+                    $data['program_id'] = count($programs) === 1 ? $this->ref('programs', $programs[0], $source, $key, 'program_id') : null;
+                    if (count($programs) !== 1) {
+                        $this->issue($source, $key, null, implode(',', $programs), 'distribution_program_ambiguous', 'NULL; no program inferred');
+                    }
+                } elseif ($table === 'payout_list_items') {
+                    $data['amount'] = $this->payout($r);
+                    $data['receipt_method'] = $data['is_received'] ? 'legacy' : null;
+                } elseif ($table === 'family_enrollments') {
+                    $date = $this->source->table('signature_list')->join('partner_distribution', 'partner_distribution.id', '=', 'signature_list.partner_distribution_id')->join('distribution', 'distribution.id', '=', 'partner_distribution.distribution_id')
+                        ->where('signature_list.family_id', $r['family_id'])->where('partner_distribution.partner_donor_id', $r['partner_donor_id'])->where('RecievedMoney', 1)->min('distribution.date');
+                    [$data['first_received_on'], $problem] = Transforms::apply('date', $date);
+                    $data['activated_on'] = $data['first_received_on'];
+                    if ($problem) {
+                        $this->issue($source, $key, null, $date, $problem, 'Derived first receipt date left NULL');
+                    }
+                } elseif ($table === 'legacy_family_scores') {
+                    $data['parts'] = json_encode(array_filter($r, fn ($name) => ! str_starts_with($name, '__f2f_'), ARRAY_FILTER_USE_KEY), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
                 }
-            } elseif ($table === 'payout_list_items') {
-                $data['amount'] = $this->payout($r);
-                $data['receipt_method'] = $data['is_received'] ? 'legacy' : null;
-            } elseif ($table === 'family_enrollments') {
-                $date = $this->source->table('signature_list')->join('partner_distribution', 'partner_distribution.id', '=', 'signature_list.partner_distribution_id')->join('distribution', 'distribution.id', '=', 'partner_distribution.distribution_id')
-                    ->where('signature_list.family_id', $r['family_id'])->where('partner_distribution.partner_donor_id', $r['partner_donor_id'])->where('RecievedMoney', 1)->min('distribution.date');
-                [$data['first_received_on'], $problem] = Transforms::apply('date', $date);
-                $data['activated_on'] = $data['first_received_on'];
-                if ($problem) {
-                    $this->issue($source, $key, null, $date, $problem, 'Derived first receipt date left NULL');
-                }
-            } elseif ($table === 'legacy_family_scores') {
-                $data['parts'] = json_encode(array_filter($r, fn ($name) => ! str_starts_with($name, '__f2f_'), ARRAY_FILTER_USE_KEY), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-            }
-            $this->insert($table, $data, $key);
+                $this->insert($table, $data, $key);
+            });
         }
         if ($table === 'legacy_audit_log' && $this->auditBatch !== []) {
             DB::table($table)->insert($this->auditBatch);
@@ -411,53 +482,55 @@ final class UnifiedImporter
             foreach ($this->exactNumbers($this->sample->query($source), $mappedColumns)->orderBy('id')->cursor() as $row) {
                 $r = (array) $row;
                 $key = $r['id'];
-                $data = ['legacy_table' => $source, 'legacy_group' => $group['group']];
-                $mapped = [];
-                foreach ($group['map'] as $name => $spec) {
-                    [$field, $tx] = array_pad(explode('|tx:', $spec), 2, null);
-                    $column = $columns[$name] + ['source' => $field];
-                    if ($tx !== null) {
-                        $column['transform'] = $tx;
-                    }
-                    if ($tx === 'need_flag') {
-                        [$flag, $problem] = Transforms::apply('need_flag', $r[$field]);
-                        $mapped[$name] = $flag ? $this->ref('need_types', explode(':', $group['set']['need_type'])[1], $source, $key, $field, false) : null;
-                        if ($problem) {
-                            $this->issue($source, $key, $field, $r[$field], $problem, 'Need row omitted');
+                $this->attempt($source.' > '.$table, $key, function () use ($table, $columns, $group, $source, $r, $key): void {
+                    $data = ['legacy_table' => $source, 'legacy_group' => $group['group']];
+                    $mapped = [];
+                    foreach ($group['map'] as $name => $spec) {
+                        [$field, $tx] = array_pad(explode('|tx:', $spec), 2, null);
+                        $column = $columns[$name] + ['source' => $field];
+                        if ($tx !== null) {
+                            $column['transform'] = $tx;
                         }
-                    } else {
-                        $mapped[$name] = $this->value($column, $this->rawValue($r, $column, $source, $key), $source, $key);
+                        if ($tx === 'need_flag') {
+                            [$flag, $problem] = Transforms::apply('need_flag', $r[$field]);
+                            $mapped[$name] = $flag ? $this->ref('need_types', explode(':', $group['set']['need_type'])[1], $source, $key, $field, false) : null;
+                            if ($problem) {
+                                $this->issue($source, $key, $field, $r[$field], $problem, 'Need row omitted');
+                            }
+                        } else {
+                            $mapped[$name] = $this->value($column, $this->rawValue($r, $column, $source, $key), $source, $key);
+                        }
                     }
-                }
-                // False and zero are answered values; -1/blank answers became NULL above.
-                if (count(array_filter($mapped, fn ($v) => $v !== null)) === 0) {
-                    continue;
-                }
-                $data += $mapped;
-                foreach ($group['set'] ?? [] as $name => $value) {
-                    if (isset($columns[$name])) {
-                        $data[$name] = $value;
-                    } elseif (isset($columns[$name.'_id']) && $name !== 'need_type') {
-                        [$lookup, $legacy] = explode(':', $value);
-                        $data[$name.'_id'] = $this->ref($columns[$name.'_id']['references'], $legacy, $source, $key, $name, false);
+                    // False and zero are answered values; -1/blank answers became NULL above.
+                    if (count(array_filter($mapped, fn ($v) => $v !== null)) === 0) {
+                        return;
                     }
-                }
-                $parents = match ($source) {
-                    'family' => ['family_id' => ['families', $key]],
-                    'person' => ['person_id' => ['people', $key]],
-                    'family_visit' => ['visit_id' => ['visits', $key]],
-                    'family_visitdetails' => ['visit_id' => ['visits', $r['family_visit_id']]],
-                    'person_visitdetails' => ['visit_id' => ['visits', $r['family_visit_id']], 'person_id' => ['people', $r['person_id']], 'person_visit_record_id' => ['person_visit_records', $key]],
-                    'person_workexp' => ['visit_id' => ['visits', $r['visit_id']], 'person_id' => ['people', $r['person_id']], 'work_record_id' => ['person_work_records', $key]],
-                    'person_mp_aid' => ['visit_id' => ['visits', $r['visit_id']], 'person_id' => ['people', $r['person_id']], 'microproject_record_id' => ['person_microproject_records', $key]],
-                    default => throw new RuntimeException("Unknown unpivot parent {$source}."),
-                };
-                foreach ($parents as $name => [$target, $legacy]) {
-                    if (isset($columns[$name])) {
-                        $data[$name] = $this->ref($target, $legacy, $source, $key, $name, $columns[$name]['nullable']);
+                    $data += $mapped;
+                    foreach ($group['set'] ?? [] as $name => $value) {
+                        if (isset($columns[$name])) {
+                            $data[$name] = $value;
+                        } elseif (isset($columns[$name.'_id']) && $name !== 'need_type') {
+                            [$lookup, $legacy] = explode(':', $value);
+                            $data[$name.'_id'] = $this->ref($columns[$name.'_id']['references'], $legacy, $source, $key, $name, false);
+                        }
                     }
-                }
-                $this->insert($table, $data, $key);
+                    $parents = match ($source) {
+                        'family' => ['family_id' => ['families', $key]],
+                        'person' => ['person_id' => ['people', $key]],
+                        'family_visit' => ['visit_id' => ['visits', $key]],
+                        'family_visitdetails' => ['visit_id' => ['visits', $r['family_visit_id']]],
+                        'person_visitdetails' => ['visit_id' => ['visits', $r['family_visit_id']], 'person_id' => ['people', $r['person_id']], 'person_visit_record_id' => ['person_visit_records', $key]],
+                        'person_workexp' => ['visit_id' => ['visits', $r['visit_id']], 'person_id' => ['people', $r['person_id']], 'work_record_id' => ['person_work_records', $key]],
+                        'person_mp_aid' => ['visit_id' => ['visits', $r['visit_id']], 'person_id' => ['people', $r['person_id']], 'microproject_record_id' => ['person_microproject_records', $key]],
+                        default => throw new RuntimeException("Unknown unpivot parent {$source}."),
+                    };
+                    foreach ($parents as $name => [$target, $legacy]) {
+                        if (isset($columns[$name])) {
+                            $data[$name] = $this->ref($target, $legacy, $source, $key, $name, $columns[$name]['nullable']);
+                        }
+                    }
+                    $this->insert($table, $data, $key);
+                });
             }
         }
     }
@@ -480,8 +553,10 @@ final class UnifiedImporter
 
                 continue;
             }
-            $pairs[$pair] = $this->insert('family_cohabitations', ['family_id' => $this->ref('families', $ids[0], 'family_livingwith', $row->id, 'family_id1', false),
-                'other_family_id' => $this->ref('families', $ids[1], 'family_livingwith', $row->id, 'family_id2', false), 'note' => trim((string) $row->note) ?: null], $row->id);
+            $this->attempt('family_livingwith > family_cohabitations', $row->id, function () use (&$pairs, $pair, $ids, $row): void {
+                $pairs[$pair] = $this->insert('family_cohabitations', ['family_id' => $this->ref('families', $ids[0], 'family_livingwith', $row->id, 'family_id1', false),
+                    'other_family_id' => $this->ref('families', $ids[1], 'family_livingwith', $row->id, 'family_id2', false), 'note' => trim((string) $row->note) ?: null], $row->id);
+            });
         }
     }
 
@@ -495,9 +570,9 @@ final class UnifiedImporter
             if ($problem) {
                 $this->issue('family', $r->id, 'complaintdate', $r->complaintdate, $problem, 'Complaint date NULL');
             }
-            $this->insert('complaints', ['family_id' => $this->ref('families', $r->id, 'family', $r->id, 'id', false), 'received_on' => $date,
+            $this->attempt('family > complaints', $r->id, fn () => $this->insert('complaints', ['family_id' => $this->ref('families', $r->id, 'family', $r->id, 'id', false), 'received_on' => $date,
                 'description' => trim((string) $r->complaintnote) ?: null, 'within_criteria' => 'not_studied', 'is_priority' => false,
-                'status' => (int) $r->Complaint === 1 ? 'under_review' : 'closed', 'legacy_reported_by' => trim((string) $r->complaintby) ?: null], $r->id);
+                'status' => (int) $r->Complaint === 1 ? 'under_review' : 'closed', 'legacy_reported_by' => trim((string) $r->complaintby) ?: null], $r->id));
         }
     }
 

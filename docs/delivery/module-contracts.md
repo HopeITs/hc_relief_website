@@ -258,3 +258,9 @@
 - `DeskCards::for($actor,$center)`: بطاقات (مفتاح، عدد، مسار) تُعرض فقط عند وجود صلاحية فتح صفحتها؛ الاستعلامات مباشرة على الجداول مقيدة بالمركز.
 - `ActiveFamiliesTable`: `family_enrollments` الفعّالة غير المحذوفة؛ أول مساعدة = `first_received_on` وإلا أقدم استلام عبر الربط نفسه؛ عمود المجموع بصلاحية `distributions.view`.
 - `AidHistoryTable` (`distributions.view`): صفوف `payout_list_items` ذات `is_received`.
+
+## T28 — حصر النقل الكامل
+
+- `SamplePlan($source, null)` = القاعدة كاملة بلا استبعاد.
+- `UnifiedImporter::dryRun()` يعيد `imported` و`refused` (حسب الفئة مع أرقام الصفوف القديمة، دون قيم) و`converted`، ويلغي كل ما كتبه. `run()` لم يتغير سلوكه: يتوقف عند أول صف مرفوض.
+- `f2f:transfer-inventory` يعمل محلياً فقط على قاعدة فارغة `f2f_m3_trial_<name>`.
