@@ -3,7 +3,7 @@
     @if($open)
         @php($ar = app()->getLocale() === 'ar')
         <x-hc.drawer id="attachments-drawer" :title="$picking ? __('attachments.add') : __('attachments.title').' · '.__('attachments.owners.'.$owner)">
-            <div style="padding:16px 18px 24px">
+            <div>
             @if($picking)
                 <div class="hc-form-grid">
                     <div class="hc-field">

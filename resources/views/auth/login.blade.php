@@ -20,5 +20,6 @@
             </label>
         </div>
         <x-hc.button type="submit" icon="arrow" style="width:100%">{{ __('hc.login') }}</x-hc.button>
+        @if($support = \App\Support\Help::supportEmail())<a class="hc-hint" href="mailto:{{ $support }}">{{ __('whatsnew.support_login') }}</a>@endif
     </form>
 </x-layouts.auth>

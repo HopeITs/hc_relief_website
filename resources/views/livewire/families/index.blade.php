@@ -1,6 +1,6 @@
 <div class="family-screen">
     @include('livewire.families.styles')
-    <header class="hc-page-head"><div><h1>{{ __('family-ui.title') }}</h1><p>{{ __('family-ui.intro') }}</p></div>@if($canCreate)<x-hc.button :href="route('families.create',['locale'=>app()->getLocale()])" icon="plus">{{ __('family-ui.create') }}</x-hc.button>@endif</header>
+    <header class="hc-page-head"><div><h1>{{ __('family-ui.title') }}</h1><p>{{ __('family-ui.intro') }}</p></div><div class="family-actions">@if(app(\App\Services\AccountAccess::class)->centers(auth()->user(), 'distributions.view')->isNotEmpty())<x-hc.button variant="secondary" icon="wallet" :href="route('families.aid',['locale'=>app()->getLocale()])">{{ __('desk.aid.title') }}</x-hc.button>@endif @if($canCreate)<x-hc.button :href="route('families.create',['locale'=>app()->getLocale()])" icon="plus">{{ __('family-ui.create') }}</x-hc.button>@endif</div></header>
     <x-table.tools :table="$table" :rows="$rows" :can-export="$canExport" :export-error="$exportError" :placeholder="__('family-ui.search')"/>
     @php
     $cell = fn ($column,$row) => $column->key === 'code' ? new \Illuminate\Support\HtmlString('<a class="row-link ltr" href="'.e(route('families.show',['locale'=>app()->getLocale(),'center'=>$row->center_id,'family'=>$row->id])).'">'.e($row->code).'</a>') : null;

@@ -126,7 +126,7 @@
                 <button type="button" role="tab" class="hc-btn" :class="mode === 'manual' ? 'hc-btn-primary' : 'hc-btn-secondary'" :aria-selected="mode === 'manual'" @click="mode = 'manual'">{{ __('payouts.tab_manual') }}</button>
             </div>
 
-            <div x-show="mode === 'signature'" x-data="signaturePad()" x-cloak wire:ignore.self><div style="display:grid;gap:12px">
+            <div x-show="mode === 'signature'" x-data="signaturePad()" x-cloak wire:ignore.self data-empty="{{ __('payouts.sign_empty') }}"><div style="display:grid;gap:12px">
                 <p class="hc-hint">{{ __('payouts.sign_hint') }}</p>
                 <div wire:ignore>
                     <canvas x-ref="pad" role="img" aria-label="{{ __('payouts.sign_pad') }}" style="width:100%;height:220px;border:2px dashed var(--line);border-radius:var(--radius-sm);background:#fff;cursor:crosshair"
@@ -139,7 +139,7 @@
                 <p class="hc-hint" x-show="notice" x-text="notice" role="status"></p>
                 <div style="display:flex;gap:8px">
                     <x-hc.button type="button" icon="check" wire:loading.attr="disabled"
-                        @click="const d = dataUrl(); if (!d) { notice = @js(__('payouts.sign_empty')); return } notice = ''; $wire.signWith(d, $refs.signer.value)">{{ __('payouts.sign_submit') }}</x-hc.button>
+                        @click="const d = dataUrl(); if (!d) { notice = $root.dataset.empty; return } notice = ''; $wire.signWith(d, $refs.signer.value)">{{ __('payouts.sign_submit') }}</x-hc.button>
                     <x-hc.button type="button" variant="secondary" @click="clear(); notice = ''">{{ __('payouts.sign_clear') }}</x-hc.button>
                 </div>
             </div></div>

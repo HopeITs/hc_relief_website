@@ -4,6 +4,7 @@ use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\AuditExportController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FinanceExportController;
+use App\Http\Controllers\HelpController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OperationsExportController;
 use App\Http\Controllers\PayoutPrintController;
@@ -43,6 +44,8 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
     Route::middleware(['auth', RequireCurrentAccount::class, RestrictToPermittedCenters::class])->group(function () {
         Route::post('/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::get('/', HomeController::class)->name('home');
+        Route::get('/help', [HelpController::class, 'show'])->name('help');
+        Route::post('/help/seen', [HelpController::class, 'dismiss'])->name('help.dismiss');
         Route::get('/families', App\Livewire\Families\Index::class)->name('families.index');
         Route::get('/families/map', Map::class)->name('families.map');
         Route::get('/families/create', Editor::class)->name('families.create');

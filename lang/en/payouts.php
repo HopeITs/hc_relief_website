@@ -57,7 +57,7 @@ return [
     'approve_receipt' => 'Approve receipt',
     'confirm_approve_receipt' => 'After the receipt is approved no new receipt is recorded and no late family is added. Continue?',
     'receive' => 'Confirm receipt',
-    'receive_title' => 'Manual receipt confirmation',
+    'receive_title' => 'Confirm receipt',
     'receive_hint' => 'The staff member and date are recorded; a confirmation cannot be undone.',
     'date' => 'Receipt date',
     'reason_label' => 'Reason for manual confirmation',

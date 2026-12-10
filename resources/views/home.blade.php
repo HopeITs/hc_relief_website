@@ -7,6 +7,12 @@
                 @if($center)<p>{{ __('hc.home_intro', ['center' => $center]) }}</p>@endif
             </div>
         </header>
+        @if(\App\Support\Help::isNewFor((int) auth()->id()))
+        <x-hc.alert type="info" style="margin-block-end:16px">
+            <div>{{ __('whatsnew.notice') }} <a href="{{ route('help', ['locale' => app()->getLocale()]) }}">{{ __('whatsnew.open') }}</a>
+            <form method="POST" action="{{ route('help.dismiss', ['locale' => app()->getLocale()]) }}" style="display:inline">@csrf<button type="submit" class="hc-btn hc-btn-ghost hc-btn-sm">{{ __('whatsnew.close') }}</button></form></div>
+        </x-hc.alert>
+        @endif
         @if($desk !== [])
         <section aria-labelledby="desk-title" style="margin-block-end:20px">
             <h2 id="desk-title" style="margin-block-end:8px">{{ __('desk.title') }}</h2>

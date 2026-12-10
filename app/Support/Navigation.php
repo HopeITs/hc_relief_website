@@ -41,6 +41,9 @@ final class Navigation
             ['key' => 'lookups', 'icon' => 'layers', 'route' => 'lookups.index', 'capability' => 'lookups.manage', 'task' => 'M4.2'],
             ['key' => 'audit', 'icon' => 'clock', 'route' => 'admin.audit', 'capability' => 'audit.view', 'task' => 'M4.11'],
         ],
+        'help' => [
+            ['key' => 'help', 'icon' => 'file', 'route' => 'help', 'capability' => null],
+        ],
     ];
 
     /** @return array<string, list<array{key:string, icon:string, url:?string, current:bool, task:?string}>> */

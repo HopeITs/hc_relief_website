@@ -1,4 +1,5 @@
 <x-hc.card :title="__('family-ui.'.$tab)" :subtitle="__('family-ui.section_hint')" flush>
+    @if($tab==='people' && ($canAddPerson ?? false))<div class="family-footer" style="margin:0;padding:12px 18px"><x-hc.button icon="plus" size="sm" :href="route('people.create',['locale'=>app()->getLocale(),'family'=>$familyId])">{{ __('people.new') }}</x-hc.button></div>@endif
     @if($tab==='visits' && $canAddVisit)<div class="family-footer" style="margin:0;padding:12px 18px"><x-hc.button icon="plus" size="sm" :href="route('visits.create',['locale'=>app()->getLocale(),'center'=>$centerId,'family'=>$familyId])">{{ __('visits.add') }}</x-hc.button></div>@endif
     @if($tab==='complaints' && ($canAddComplaint ?? false))<div class="family-footer" style="margin:0;padding:12px 18px"><x-hc.button icon="plus" size="sm" :href="route('complaints.create',['locale'=>app()->getLocale(),'center'=>$centerId,'family'=>$familyId])">{{ __('complaints.new') }}</x-hc.button></div>@endif
     <div class="hc-table-wrap"><table class="hc-table stack">

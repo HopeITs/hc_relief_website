@@ -119,7 +119,8 @@ class Profile extends Component
 
         $attachmentCount = app(AttachmentStore::class)->counts(auth()->user(), $this->centerId, 'family', [$this->familyId])[$this->familyId] ?? 0;
 
-        return view('livewire.families.profile', compact('profile', 'tabs', 'canManage', 'rows', 'history', 'candidates', 'labels', 'actors', 'attachmentCount') + ['canAddVisit' => $this->tab === 'visits' && app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'visits.manage'),
+        return view('livewire.families.profile', compact('profile', 'tabs', 'canManage', 'rows', 'history', 'candidates', 'labels', 'actors', 'attachmentCount') + ['canAddPerson' => $this->tab === 'people' && app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'people.manage'),
+            'canAddVisit' => $this->tab === 'visits' && app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'visits.manage'),
             'canAddComplaint' => $this->tab === 'complaints' && app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'complaints.manage')])
             ->layout('components.layouts.hc', ['title' => __('family-ui.file').' · '.$profile['family']['code']]);
     }
