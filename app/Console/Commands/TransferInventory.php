@@ -21,7 +21,7 @@ use Throwable;
  */
 class TransferInventory extends Command
 {
-    protected $signature = 'f2f:transfer-inventory {center=ALP} {--source-db=} {--archive=}';
+    protected $signature = 'f2f:transfer-inventory {center=ALP} {--source-db=} {--archive=} {--keep : import for real, as the target of the T29 report oracle}';
 
     protected $description = 'T28: dry run of the full transfer; lists every refused or converted record and keeps nothing';
 
@@ -49,15 +49,24 @@ class TransferInventory extends Command
             $source->open($this->option('source-db'));
             $sample = new SamplePlan($source, null);
             $checks = $preflight->inspect($source, $sample);
-            DB::beginTransaction();
+            $keep = (bool) $this->option('keep');
+            $keep || DB::beginTransaction();
             try {
                 $center = DB::table('centers')->where('code', 'ALP')->value('id')
                     ?? DB::table('centers')->insertGetId(['code' => 'ALP', 'name_ar' => 'حلب', 'name_en' => 'Aleppo', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
                 $run = DB::table('migration_runs')->insertGetId(['center_id' => $center, 'source_database' => $this->option('source-db'),
                     'archive_sha256' => hash_file('sha256', $archive), 'status' => 'running', 'started_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
-                $result = $importer->dryRun($source, $sample, $run, $center, fn ($table) => $this->line("Checked {$table}"));
+                $progress = fn ($table) => $this->line("Checked {$table}");
+                if ($keep) {
+                    $imported = $importer->run($source, $sample, $run, $center, $progress);
+                    DB::table('migration_runs')->where('id', $run)->update(['status' => 'succeeded', 'finished_at' => now()]);
+                    $this->info('Imported and kept. Exceptions recorded: '.$imported['exception_count'].'. Not reconciled (T30).');
+
+                    return self::SUCCESS;
+                }
+                $result = $importer->dryRun($source, $sample, $run, $center, $progress);
             } finally {
-                DB::rollBack();
+                $keep || DB::rollBack();
             }
             $report = ['checked_at' => now()->toIso8601String(), 'source_database' => $this->option('source-db'), 'archive_sha256' => hash_file('sha256', $archive),
                 'counts' => $checks['counts'], 'preflight_blockers' => $checks['blockers'], 'duplicate_payout_groups' => count($checks['duplicate_payout_rows'])] + $result;

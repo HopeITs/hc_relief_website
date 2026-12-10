@@ -179,6 +179,13 @@ class TransferTest extends TestCase
         $this->artisan('f2f:transfer')->expectsOutputToContain('dedicated target')->assertFailed();
     }
 
+    public function test_report_oracle_refuses_a_source_that_is_not_a_throwaway_copy(): void
+    {
+        $this->artisan('f2f:report-oracle', ['--source-db' => 'hcsyria_f2f_ajudy'])->expectsOutputToContain('throwaway')->assertFailed();
+        // A correctly named copy still needs a trial target, never the working database.
+        $this->artisan('f2f:report-oracle', ['--source-db' => 'f2f_oracle_x'])->expectsOutputToContain('throwaway')->assertFailed();
+    }
+
     public function test_production_checks_are_refused_before_opening_a_source(): void
     {
         $this->app->detectEnvironment(fn () => 'production');
