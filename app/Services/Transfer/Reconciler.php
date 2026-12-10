@@ -3,10 +3,11 @@
 namespace App\Services\Transfer;
 
 use App\Support\UnifiedSchema;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
-/** Durable target fingerprints plus independent source counts and monetary checks for the sample. */
+/** Durable target fingerprints plus independent source counts and monetary checks, for a sample or the whole source. */
 final class Reconciler
 {
     public function fingerprint(): array
@@ -47,17 +48,171 @@ final class Reconciler
         return $differences;
     }
 
-    public function sourceChecks(SamplePlan $sample, int $center): array
+    /** Reasons under which a whole source row is kept only in migration_exceptions (T28 decisions). */
+    private const ARCHIVED = ['payout_list_missing', 'enrollment_without_family', 'duplicate_active_enrollment', 'orphan_row', 'duplicate_visit_details', 'duplicate_person_record'];
+
+    /** @return array<string, list<string>> archived legacy keys by source table */
+    private function archivedKeys(int $run): array
+    {
+        $keys = [];
+        foreach (DB::table('migration_exceptions')->where('migration_run_id', $run)->whereIn('reason', self::ARCHIVED)->orderBy('id')->get(['source_table', 'source_id']) as $row) {
+            $keys[$row->source_table][] = (string) $row->source_id;
+        }
+
+        return $keys;
+    }
+
+    /**
+     * The archive is not taken on trust: each class is counted again with its own SQL rule from the source, and every archived
+     * row must still equal the source row. So "target + archived = source" cannot hide a row the importer set aside wrongly.
+     */
+    private function archiveChecks(SamplePlan $sample, int $run): array
+    {
+        $checks = [];
+        $recorded = DB::table('migration_exceptions')->where('migration_run_id', $run)->whereIn('reason', [...self::ARCHIVED, 'duplicate_visitor', 'cohabitation_invalid'])
+            ->selectRaw('source_table, reason, COUNT(*) AS total')->groupBy('source_table', 'reason')->get()
+            ->mapWithKeys(fn ($r) => [$r->source_table.'.'.$r->reason => (int) $r->total]);
+        $without = fn (string $table, string $parent, string $column) => $sample->query($table)
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from($parent)->whereColumn($parent.'.id', $table.'.'.$column));
+        $empty = fn (string $column) => fn ($q) => $q->whereNull($column)->orWhere($column, 0);
+        // rows beyond the first of each group of equal keys
+        $extra = fn (Builder $grouped) => (int) $grouped->selectRaw('COUNT(*) - 1 AS extra')->havingRaw('COUNT(*) > 1')->get()->sum('extra');
+        $details = array_values(array_diff($this->sourceColumns($sample, 'person_visitdetails'), ['id']));
+        $expected = [
+            'signature_list.payout_list_missing' => $without('signature_list', 'partner_distribution', 'partner_distribution_id')->count(),
+            'family_partner.enrollment_without_family' => $sample->query('family_partner')->where($empty('family_id'))->where($empty('IsActive'))->count(),
+            'family_partner.duplicate_active_enrollment' => $extra($sample->query('family_partner')->where('IsActive', 1)->whereNotNull('family_id')->groupBy('family_id', 'partner_donor_id')),
+            'tmarks.orphan_row' => $without('tmarks', 'family', 'Family_ID')->whereNotExists(fn ($q) => $q->selectRaw('1')->from('family_visit')->whereColumn('family_visit.id', 'tmarks.Visit_ID'))->count(),
+            'family_income.orphan_row' => $without('family_income', 'family', 'family_id')->count(),
+            'family_visitdetails.orphan_row' => $without('family_visitdetails', 'family_visit', 'family_visit_id')->count(),
+            'family_visitdetails.duplicate_visit_details' => $extra($sample->query('family_visitdetails')
+                ->whereExists(fn ($q) => $q->selectRaw('1')->from('family_visit')->whereColumn('family_visit.id', 'family_visitdetails.family_visit_id'))->groupBy('family_visit_id')),
+            'person_visitdetails.duplicate_person_record' => $extra($sample->query('person_visitdetails')->groupBy($details)),
+            'family_visit.duplicate_visitor' => $sample->query('family_visit')->whereColumn('visitor1_id', 'visitor2_id')->where('visitor2_id', '<>', 0)->count(),
+            'family_livingwith.cohabitation_invalid' => $sample->query('family_livingwith')->where(fn ($q) => $q->whereColumn('family_id1', 'family_id2')->orWhere($empty('family_id1'))->orWhere($empty('family_id2')))->count(),
+        ];
+        foreach ($expected as $class => $count) {
+            $checks[] = ['check' => 'archive.'.$class, 'source' => $count, 'target' => $recorded[$class] ?? 0];
+        }
+        foreach ($this->archivedKeys($run) as $table => $keys) {
+            $key = $table === 'tmarks' ? 'Visit_ID' : 'id';
+            $stored = DB::table('migration_exceptions')->where('migration_run_id', $run)->where('source_table', $table)->whereIn('reason', self::ARCHIVED)->pluck('value', 'source_id');
+            $equal = 0;
+            foreach (array_chunk($keys, 1000) as $chunk) {
+                foreach ($sample->query($table)->whereIn($key, $chunk)->get() as $row) {
+                    $kept = json_decode((string) ($stored[$row->$key] ?? 'null'), true);
+                    $equal += $kept !== null && $kept == (array) $row ? 1 : 0;
+                }
+            }
+            $checks[] = ['check' => 'archive.'.$table.'.rows_equal_source', 'source' => count($keys), 'target' => $equal];
+        }
+
+        return $checks;
+    }
+
+    private function sourceColumns(SamplePlan $sample, string $table): array
+    {
+        return $sample->query($table)->getConnection()->getSchemaBuilder()->getColumnListing($sample->query($table)->from);
+    }
+
+    /** Pictures, archived marks, lists and accounts: what row counts and sums do not cover. */
+    private function contentChecks(SamplePlan $sample, int $center, int $run): array
+    {
+        $checks = [];
+        foreach ([['user', 'ProfilePicture', 'accounts', 'legacy_user_id', 'avatar_path'], ['partner', 'logo', 'partners', 'legacy_id', 'logo_path']] as [$source, $blob, $target, $key, $column]) {
+            $paths = DB::table($target)->whereNotNull($column)->pluck($column, $key);
+            $expected = $matched = 0;
+            foreach ($sample->query($source)->select('id', $blob)->orderBy('id')->cursor() as $row) {
+                if ($row->$blob === null || $row->$blob === '' || ($source === 'partner' && (int) $row->id === 0)) {
+                    continue;
+                }
+                $expected++;
+                $path = isset($paths[$row->id]) ? Storage::disk('local')->path($paths[$row->id]) : null;
+                $matched += $path !== null && is_file($path) && hash_equals(hash('sha256', $row->$blob), hash_file('sha256', $path)) ? 1 : 0;
+            }
+            $checks[] = ['check' => 'media.'.$target.'.'.$column, 'source' => $expected, 'target' => $matched];
+        }
+
+        // Every archived mark keeps the whole desktop row.
+        $parts = DB::table('legacy_family_scores')->where('center_id', $center)->pluck('parts', 'legacy_id');
+        $archived = array_flip($this->archivedKeys($run)['tmarks'] ?? []);
+        $expected = $equal = 0;
+        foreach ($sample->query('tmarks')->orderBy('Visit_ID')->cursor() as $row) {
+            if (isset($archived[(string) $row->Visit_ID])) {
+                continue;
+            }
+            $expected++;
+            $kept = json_decode((string) ($parts[$row->Visit_ID] ?? 'null'), true);
+            $equal += $kept !== null && $kept == (array) $row ? 1 : 0;
+        }
+        $checks[] = ['check' => 'legacy_family_scores.parts_equal_source', 'source' => $expected, 'target' => $equal];
+
+        $schema = UnifiedSchema::load();
+        foreach ($schema['tables'] as $target => $definition) {
+            if (! in_array($definition['scope'], ['lookup', 'center_lookup'], true) || ! isset($definition['source'])) {
+                continue;
+            }
+            $query = $sample->query($definition['source']);
+            if (! in_array($target, ['person_statuses', 'need_types'], true)) {
+                $query->where('id', '<>', 0);
+            }
+            $checks[] = ['check' => 'lookup.'.$definition['source'].'.rows', 'source' => $query->count(),
+                'target' => DB::table('lookup_legacy_map')->where('center_id', $center)->where('lookup_table', $definition['source'])->where('target_table', $target)->count()];
+        }
+        $checks[] = ['check' => 'accounts.rows', 'source' => $sample->query('user')->count(), 'target' => DB::table('accounts')->whereNotNull('legacy_user_id')->count()];
+        $checks[] = ['check' => 'programs.rows', 'source' => $sample->query('donor')->where('id', '<>', 0)->count(),
+            'target' => DB::table('lookup_legacy_map')->where('center_id', $center)->where('lookup_table', 'donor')->count()];
+        // ق2: a payout row of a real list with no existing family stays in its list, without a family.
+        $checks[] = ['check' => 'payout_list_items.without_family',
+            'source' => $sample->query('signature_list')->join('partner_distribution', 'partner_distribution.id', '=', 'signature_list.partner_distribution_id')
+                ->leftJoin('family', 'family.id', '=', 'signature_list.family_id')->whereNull('family.id')->count(),
+            'target' => DB::table('payout_list_items')->where('center_id', $center)->whereNull('family_id')->count()];
+
+        return $checks;
+    }
+
+    /** Every foreign key of the target is walked: no row may point at a missing parent. */
+    public function linkChecks(): array
+    {
+        $checks = [];
+        $keys = DB::select('SELECT TABLE_NAME AS t, COLUMN_NAME AS c, REFERENCED_TABLE_NAME AS pt, REFERENCED_COLUMN_NAME AS pc, CONSTRAINT_NAME AS n
+            FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION');
+        foreach (collect($keys)->groupBy(fn ($k) => $k->t.'.'.$k->n) as $columns) {
+            $first = $columns->first();
+            $query = DB::table($first->t.' as child');
+            foreach ($columns as $column) {
+                $query->whereNotNull('child.'.$column->c);
+            }
+            $orphans = $query->whereNotExists(function ($q) use ($first, $columns): void {
+                $q->selectRaw('1')->from($first->pt.' as parent');
+                foreach ($columns as $column) {
+                    $q->whereColumn('parent.'.$column->pc, 'child.'.$column->c);
+                }
+            })->count();
+            $checks[] = ['check' => 'link.'.$first->t.'.'.$columns->pluck('c')->implode('+'), 'source' => 0, 'target' => $orphans];
+        }
+
+        return $checks;
+    }
+
+    public function sourceChecks(SamplePlan $sample, int $center, int $run): array
     {
         $checks = [];
         $schema = UnifiedSchema::load();
+        $archived = $this->archivedKeys($run);
+        // rows of a source table that must exist in the target: everything except the archived ones
+        $kept = function (string $table) use ($sample, $archived): Builder {
+            $query = $sample->query($table);
+
+            return isset($archived[$table]) ? $query->whereNotIn($table === 'tmarks' ? 'Visit_ID' : $table.'.id', $archived[$table]) : $query;
+        };
         foreach ($schema['tables'] as $target => $definition) {
             $source = $definition['source'] ?? null;
             if (! $source || ! empty($definition['unpivot']) || ! in_array($definition['scope'], ['center'], true)
                 || in_array($target, ['complaints', 'family_cohabitations'], true)) {
                 continue;
             }
-            $query = $sample->query($source);
+            $query = $kept($source);
             if ($target === 'partners') {
                 $query->where('id', '<>', 0);
             }
@@ -80,7 +235,11 @@ final class Reconciler
                 $source = $group['from'] ?? $definition['source'];
                 $columns = array_column($definition['columns'], null, 'name');
                 $expectedRows = 0;
-                foreach ($sample->query($source)->cursor() as $row) {
+                foreach ($kept($source)->cursor() as $row) {
+                    // ق5: the same volunteer twice in one visit is imported once
+                    if ($target === 'visit_visitors' && $group['group'] === 'visitor_2' && (string) $row->visitor1_id === (string) $row->visitor2_id) {
+                        continue;
+                    }
                     foreach ($group['map'] as $spec) {
                         [$field, $rule] = array_pad(explode('|tx:', $spec), 2, null);
                         $raw = $row->$field;
@@ -106,7 +265,7 @@ final class Reconciler
                         continue;
                     }
                     $field = str_replace('`', '``', explode('|', $spec)[0]);
-                    $sum = $sample->query($source)->selectRaw("COALESCE(SUM(CAST(`{$field}` AS DECIMAL(15,2))), 0) AS total")->value('total');
+                    $sum = $kept($source)->selectRaw("COALESCE(SUM(CAST(`{$field}` AS DECIMAL(15,2))), 0) AS total")->value('total');
                     $total = DB::table($target)->where('center_id', $center)->where('legacy_table', $source)->where('legacy_group', $group['group'])->sum($name);
                     $checks[] = ['check' => $target.'.'.$source.'.'.$group['group'].'.'.$name,
                         'source' => Transforms::decimal((string) $sum, 65, 2)[0], 'target' => Transforms::decimal((string) $total, 65, 2)[0]];
@@ -178,6 +337,8 @@ final class Reconciler
             $checks[] = ['check' => 'scoring.'.$factor.'.mark', 'source' => Transforms::decimal((string) $sum, 65, 4)[0],
                 'target' => Transforms::decimal((string) $target->sum('mark'), 65, 4)[0]];
         }
+
+        $checks = array_merge($checks, $this->archiveChecks($sample, $run), $this->contentChecks($sample, $center, $run));
 
         return ['checks' => $checks, 'differences' => array_values(array_filter($checks, fn ($check) => (string) $check['source'] !== (string) $check['target']))];
     }

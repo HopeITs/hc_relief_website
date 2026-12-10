@@ -17,9 +17,9 @@ use Throwable;
 
 class TransferSample extends Command
 {
-    protected $signature = 'f2f:transfer {center=ALP} {--source-db=} {--archive=} {--sample=500} {--reconcile-only}';
+    protected $signature = 'f2f:transfer {center=ALP} {--source-db=} {--archive=} {--sample=500} {--full : the whole source (T30)} {--reconcile-only}';
 
-    protected $description = 'M3: import and reconcile a maximum of 500 legacy families into an empty local trial database';
+    protected $description = 'Import and reconcile legacy families (a sample of up to 500, or --full) into an empty local trial database';
 
     public function handle(LegacySource $source, Preflight $preflight, UnifiedImporter $importer, Reconciler $reconciler): int
     {
@@ -46,7 +46,8 @@ class TransferSample extends Command
             if ($this->option('reconcile-only')) {
                 return $this->reconcile($reconciler, $source);
             }
-            $limit = filter_var($this->option('sample'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 500]]);
+            $full = (bool) $this->option('full');
+            $limit = $full ? null : filter_var($this->option('sample'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 500]]);
             $archive = (string) $this->option('archive');
             if ($limit === false || ! is_file($archive) || ! $this->option('source-db')) {
                 throw new RuntimeException('Provide --source-db, an existing --archive file and --sample between 1 and 500.');
@@ -56,13 +57,17 @@ class TransferSample extends Command
                     throw new RuntimeException("Target contains {$table} data; use a new empty trial database.");
                 }
             }
+            if ($full) {
+                ini_set('memory_limit', '4G');
+            }
             $source->open($this->option('source-db'));
             $sample = new SamplePlan($source, $limit);
             $report = $preflight->inspect($source, $sample);
-            if (! $report['ready']) {
+            // In a full run the preflight conflicts are the cases the T28 decisions settle; anything else stops the importer.
+            if (! $full && ! $report['ready']) {
                 throw new RuntimeException('Preflight found blocking conflicts. Run f2f:transfer-check to inspect the private report.');
             }
-            if ($report['sample']['families'] !== $limit) {
+            if (! $full && $report['sample']['families'] !== $limit) {
                 throw new RuntimeException('Source has fewer families than the requested sample.');
             }
             $center = DB::table('centers')->where('code', $code)->value('id');
@@ -70,12 +75,18 @@ class TransferSample extends Command
             $run = DB::table('migration_runs')->insertGetId(['center_id' => $center, 'source_database' => $this->option('source-db'),
                 'archive_sha256' => hash_file('sha256', $archive), 'status' => 'running', 'started_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
             $report['import'] = $importer->run($source, $sample, $run, $center, fn ($table) => $this->line("Imported {$table}"));
-            $report['source_reconciliation'] = $reconciler->sourceChecks($sample, $center);
+            $report['full'] = $full;
+            $this->line('Reconciling');
+            $report['source_reconciliation'] = $reconciler->sourceChecks($sample, $center, $run);
+            $links = $reconciler->linkChecks();
+            $report['link_checks'] = count($links);
+            $report['source_reconciliation']['differences'] = array_merge($report['source_reconciliation']['differences'], array_values(array_filter($links, fn ($c) => $c['target'] !== 0)));
             $report['fingerprints'] = $reconciler->fingerprint();
             $report['unresolved_exceptions'] = DB::table('migration_exceptions')->where('migration_run_id', $run)->whereNull('resolution')->count();
             $report['gate_passed'] = $report['source_reconciliation']['differences'] === [] && $report['unresolved_exceptions'] === 0;
             $this->save($run, $report, $report['gate_passed'] ? 'succeeded' : 'failed');
             $this->info("Trial run {$run}: {$report['sample']['families']} families. Exceptions recorded: {$report['import']['exception_count']}.");
+            $this->line('Source checks: '.count($report['source_reconciliation']['checks']).', link checks: '.$report['link_checks'].', unresolved exceptions: '.$report['unresolved_exceptions']);
             $this->line('Reconciliation differences: '.count($report['source_reconciliation']['differences']));
 
             return $report['gate_passed'] ? self::SUCCESS : self::FAILURE;
@@ -119,12 +130,14 @@ class TransferSample extends Command
         }
         $differences = $reconciler->compare($report['fingerprints'], $report['import']['files'] ?? []);
         $source->open($run->source_database);
-        $sample = new SamplePlan($source, $report['sample']['families']);
+        $full = $report['full'] ?? false;
+        $full && ini_set('memory_limit', '4G');
+        $sample = new SamplePlan($source, $full ? null : $report['sample']['families']);
         if ($sample->summary()['family_ids_sha256'] !== $report['sample']['family_ids_sha256']) {
             $differences[] = ['reason' => 'source_sample_changed'];
         }
-        $sourceChecks = $reconciler->sourceChecks($sample, $run->center_id);
-        $differences = array_merge($differences, $sourceChecks['differences']);
+        $sourceChecks = $reconciler->sourceChecks($sample, $run->center_id, $run->id);
+        $differences = array_merge($differences, $sourceChecks['differences'], array_values(array_filter($reconciler->linkChecks(), fn ($c) => $c['target'] !== 0)));
         $report['recheck'] = ['checked_at' => now()->toIso8601String(), 'differences' => $differences, 'source_reconciliation' => $sourceChecks];
         $passed = $differences === [] && ($report['gate_passed'] ?? false);
         $this->save($run->id, $report, $passed ? 'succeeded' : 'failed');

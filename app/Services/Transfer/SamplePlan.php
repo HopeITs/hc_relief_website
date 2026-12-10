@@ -96,6 +96,11 @@ final class SamplePlan
 
     public function summary(): array
     {
+        if ($this->full) {
+            return ['selection' => 'the whole source', 'families' => count($this->families), 'people' => count($this->people), 'visits' => count($this->visits),
+                'family_ids_sha256' => hash('sha256', json_encode($this->families))];
+        }
+
         return ['selection' => 'first complete family IDs ascending; exclude missing payout ancestry or scale steps, duplicate visit records and conflicting active/receiver/current guards (owner decision 2026-12-08)', 'families' => count($this->families), 'people' => count($this->people), 'visits' => count($this->visits),
             'excluded_incomplete_families' => count($this->excludedFamilies), 'excluded_family_ids' => $this->excludedFamilies,
             'family_ids_sha256' => hash('sha256', json_encode($this->families)),

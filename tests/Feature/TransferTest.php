@@ -47,7 +47,7 @@ class TransferTest extends TestCase
         $imported = Account::where('username', 'synthetic-admin')->firstOrFail();
         $this->assertTrue(app(AccountAccess::class)->check($imported, $center, 'accounts.manage'));
         $reconciler = app(Reconciler::class);
-        $this->assertSame([], $reconciler->sourceChecks($sample, $center)['differences']);
+        $this->assertSame([], $reconciler->sourceChecks($sample, $center, $run)['differences']);
         $fingerprints = $reconciler->fingerprint();
         $this->assertSame([], $reconciler->compare($fingerprints));
         DB::table('payout_list_items')->where('legacy_id', 1)->update(['amount' => '99.00']);
@@ -130,6 +130,14 @@ class TransferTest extends TestCase
         }
         $this->assertSame(0, DB::table('migration_exceptions')->whereNull('resolution')->count());
         $this->assertStringContainsString('synthetic cohabitation note', DB::table('migration_exceptions')->where('reason', 'cohabitation_invalid')->value('value'));
+
+        // T30: the full reconciliation accounts for every archived row, and notices an archive that no longer matches the source.
+        $reconciler = app(Reconciler::class);
+        $sample = new SamplePlan($source, null);
+        $this->assertSame([], $reconciler->sourceChecks($sample, $center, $run)['differences']);
+        $this->assertSame([], array_filter($reconciler->linkChecks(), fn ($c) => $c['target'] !== 0));
+        DB::table('migration_exceptions')->where('reason', 'payout_list_missing')->delete();
+        $this->assertContains('archive.signature_list.payout_list_missing', array_column($reconciler->sourceChecks($sample, $center, $run)['differences'], 'check'));
     }
 
     public function test_sample_excludes_a_whole_incomplete_family_without_dropping_its_source_rows(): void
