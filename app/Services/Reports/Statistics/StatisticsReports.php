@@ -287,7 +287,8 @@ final class StatisticsReports
     {
         $found = $counts->get();
         $names = DB::table($lookup)->whereIn('id', $found->pluck('k')->filter()->all())->get(['id', 'name_ar', 'name_en'])->mapWithKeys(fn ($r) => [$r->id => $this->name($r)]);
-        $rows = $found->sortByDesc('n')->when($limit, fn ($c) => $c->take($limit))->map(fn ($r) => [$names[$r->k] ?? __('statistics.unspecified'), (int) $r->n]);
+        // ties keep the same order on every database engine
+        $rows = $found->sortBy([['n', 'desc'], ['k', 'asc']])->when($limit, fn ($c) => $c->take($limit))->map(fn ($r) => [$names[$r->k] ?? __('statistics.unspecified'), (int) $r->n]);
 
         return $this->table($rows->all());
     }
