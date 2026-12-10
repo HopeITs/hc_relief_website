@@ -82,7 +82,7 @@ class Index extends Component
         $user = auth()->user();
         $counts = [];
         foreach ($allowed as $scope) {
-            $counts[$scope] = app(TableQuery::class)->prepare($user, app(self::SCOPES[$scope]), ['search' => $this->search])->query()->count();
+            $counts[$scope] = app(TableQuery::class)->prepare($user, app(self::SCOPES[$scope]), ['search' => $this->search])->count();
         }
 
         return view('livewire.search.index', $this->table() + ['allowed' => $allowed, 'counts' => $counts, 'cell' => $this->cells()])

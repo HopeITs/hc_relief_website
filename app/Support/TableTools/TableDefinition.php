@@ -33,6 +33,22 @@ abstract class TableDefinition
     /** FROM, joins and the rows that never show (soft-deleted, for example). Select only what links need (f.id); columns are added. */
     abstract public function base(): Builder;
 
+    /** A join-order hint written before the ids and the count of a page; empty leaves the database to choose. */
+    public function joinHint(TableState $state): string
+    {
+        return '';
+    }
+
+    /**
+     * The number of rows when it is cheaper to count them another way than the list query; null counts the list query.
+     *
+     * @param  list<int>  $centers
+     */
+    public function total(TableState $state, array $centers): ?int
+    {
+        return null;
+    }
+
     /** @return list<Column> in display order */
     abstract public function columns(): array;
 

@@ -5,6 +5,7 @@ namespace App\Tables;
 use App\Support\TableTools\Column;
 use App\Support\TableTools\Filter;
 use App\Support\TableTools\TableDefinition;
+use App\Support\TableTools\TableState;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -29,6 +30,28 @@ final class AidHistoryTable extends TableDefinition
     public function centerColumn(): string
     {
         return 'pli.center_id';
+    }
+
+    /**
+     * Read from the receipts in their own order: left to choose, the database starts from the partners and sorts a quarter of a
+     * million rows to show twenty five. A search or another sort needs every row anyway.
+     */
+    public function joinHint(TableState $state): string
+    {
+        return $state->search === '' && $state->sort === null ? 'STRAIGHT_JOIN' : '';
+    }
+
+    /** Without a search or filter the total needs only the joins that can hide a receipt. */
+    public function total(TableState $state, array $centers): ?int
+    {
+        if ($state->search !== '' || $state->filters !== []) {
+            return null;
+        }
+
+        return (int) DB::table('payout_list_items as pli')->join('distribution_partners as dp', 'dp.id', '=', 'pli.distribution_partner_id')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')
+            ->leftJoin('families as f', 'f.id', '=', 'pli.family_id')->whereIn('pli.center_id', $centers)->where('pli.is_received', true)
+            ->whereNull('pli.deleted_at')->whereNull('dp.deleted_at')->whereNull('d.deleted_at')->whereNull('f.deleted_at')
+            ->selectRaw('STRAIGHT_JOIN COUNT(*) AS total')->value('total');
     }
 
     public function base(): Builder

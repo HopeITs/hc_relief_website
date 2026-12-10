@@ -6,7 +6,10 @@ use App\Livewire\Desk\Active;
 use App\Livewire\Desk\AidHistory;
 use App\Models\Account;
 use App\Services\Desk\DeskCards;
+use App\Support\TableTools\TableQuery;
+use App\Support\TableTools\TableRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -107,6 +110,31 @@ class DeskPagesTest extends TestCase
         Livewire::actingAs($this->admin)->test(AidHistory::class)->assertSee('Archive')->assertSee(__('payouts.no_family'));
         $this->actingAs($this->admin)->get("/ar/distributions/{$this->center}/{$dp}")->assertOk()->assertSee('عائلة غير مسجلة')->assertSee('40.00')->assertDontSee('openReceive(', false);
         $this->actingAs($this->admin)->get("/ar/distributions/{$this->center}/{$dp}/print")->assertOk()->assertSee('عائلة غير مسجلة');
+    }
+
+    /** The pages read ids first, hint the join order and count some lists another way: the rows must be those of the plain query. */
+    public function test_every_list_pages_the_same_rows_as_its_plain_query(): void
+    {
+        foreach (['Q-P1' => 'سامر', 'Q-P2' => 'ليلى', 'Q-P3' => 'نادر'] as $code => $name) {
+            $f = $this->family($code, $name, '2026-03-05');
+            $this->receipt($f, 'D-'.$code, '2026-04-1'.substr($code, -1), '5'.substr($code, -1).'.00');
+            $this->receipt($f, 'E-'.$code, '2026-02-1'.substr($code, -1), '9.00');
+        }
+        $deleted = $this->family('Q-P9', 'محذوفة');
+        $this->receipt($deleted, 'Gone', '2026-05-01', '1.00');
+        DB::table('families')->where('id', $deleted)->update(['deleted_at' => now()]);
+
+        foreach (TableRegistry::LISTS as $class) {
+            foreach ([[], ['search' => 'Q-P'], ['sort' => 'code', 'dir' => 'desc']] as $state) {
+                $table = app(TableQuery::class)->prepare($this->admin, app($class), $state);
+                foreach ([1, 2] as $page) {
+                    Paginator::currentPageResolver(fn () => $page);
+                    $got = $table->paginate(2);
+                    $this->assertSame($table->query()->count(), $got->total(), $class);
+                    $this->assertEquals($table->query()->forPage($page, 2)->get()->all(), $got->getCollection()->all(), $class);
+                }
+            }
+        }
     }
 
     public function test_pages_follow_capabilities_and_centers(): void

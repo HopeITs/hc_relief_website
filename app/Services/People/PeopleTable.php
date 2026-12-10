@@ -5,6 +5,7 @@ namespace App\Services\People;
 use App\Support\TableTools\Column;
 use App\Support\TableTools\Filter;
 use App\Support\TableTools\TableDefinition;
+use App\Support\TableTools\TableState;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -33,6 +34,12 @@ final class PeopleTable extends TableDefinition
     public function centerColumn(): string
     {
         return 'p.center_id';
+    }
+
+    /** Without a search or filter every join keeps one row per person, so the total is the people themselves. */
+    public function total(TableState $state, array $centers): ?int
+    {
+        return $state->search === '' && $state->filters === [] ? DB::table('people')->whereNull('deleted_at')->whereIn('center_id', $centers)->count() : null;
     }
 
     public function base(): Builder

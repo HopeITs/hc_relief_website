@@ -135,6 +135,6 @@ trait WithTable
         [$this->sort, $this->dir] = [$table->state->sort, $table->state->dir];
         $canExport = app(TableQuery::class)->centers(auth()->user(), $table->definition, export: true) !== [];
 
-        return ['table' => $table, 'rows' => $table->query()->paginate($this->tablePerPage()), 'canExport' => $canExport];
+        return ['table' => $table, 'rows' => $table->paginate($this->tablePerPage()), 'canExport' => $canExport];
     }
 }

@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Support\TableTools;
 
 use Illuminate\Database\Query\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\DB;
 
 /** A list ready to read: the account's centers, the columns and filters it may use, the checked state and the query built from them. */
 final class PreparedTable
@@ -29,6 +32,34 @@ final class PreparedTable
     public function query(): Builder
     {
         return clone $this->query;
+    }
+
+    /** How many rows the list has in this state. */
+    public function count(): int
+    {
+        $cheaper = $this->definition->total($this->state, $this->centers);
+        if ($cheaper !== null) {
+            return $cheaper;
+        }
+        $hint = $this->definition->joinHint($this->state);
+
+        return (int) ($hint === '' ? $this->query()->getCountForPagination() : $this->query()->reorder()->select(DB::raw($hint.' COUNT(*) AS total'))->value('total'));
+    }
+
+    /**
+     * One page of the list. The ids of the page are read first and the columns after, so a column that costs a query of its own is
+     * worked out for the rows shown, not for every row of the list before it is sorted.
+     */
+    public function paginate(int $perPage): LengthAwarePaginator
+    {
+        $page = Paginator::resolveCurrentPage();
+        $id = str_replace('center_id', 'id', $this->definition->centerColumn());
+        $hint = $this->definition->joinHint($this->state);
+        $total = $this->count();
+        $ids = $total === 0 ? [] : $this->query()->select(DB::raw(trim($hint.' '.$id).' AS id'))->forPage($page, $perPage)->pluck('id')->all();
+        $rows = $ids === [] ? collect() : $this->query()->whereIn($id, $ids)->get();
+
+        return new LengthAwarePaginator($rows, $total, $perPage, $page, ['path' => Paginator::resolveCurrentPath(), 'pageName' => 'page']);
     }
 
     /** @return array<string, string> sortable visible column key => heading */
