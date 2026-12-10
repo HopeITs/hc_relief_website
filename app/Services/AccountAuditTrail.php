@@ -96,6 +96,10 @@ final class AccountAuditTrail
             || ($details !== null && $outcome !== 'succeeded')) {
             throw new InvalidArgumentException('Invalid audit event.');
         }
+        // A refusal may name a center that does not exist (it comes from the address bar); it is still recorded, without it.
+        if ($center !== null && ! DB::table('centers')->where('id', $center)->exists()) {
+            $center = null;
+        }
         $request = app()->runningInConsole() ? null : request();
         DB::table('account_audit_events')->insert([
             'account_id' => $actor, 'center_id' => $center, 'event_type' => $event, 'outcome' => $outcome,

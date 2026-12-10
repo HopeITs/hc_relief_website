@@ -264,6 +264,9 @@ final class PartnerBalances
 
         return DB::transaction(function () use ($actor, $center, $partnerId, $year, $carryCents, $note) {
             abort_unless(DB::table('partners')->where('id', $partnerId)->where('center_id', $center)->whereNull('deleted_at')->lockForUpdate()->exists(), 404);
+            // Receipts and figure changes lock their list: taking every list of the partner first makes them finish before the totals
+            // are read, or wait and then find the year closed. This must stay ahead of any plain read of the transaction.
+            DB::table('distribution_partners as dp')->join('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->where('pp.partner_id', $partnerId)->where('dp.center_id', $center)->lockForUpdate()->pluck('dp.id');
             if ($this->closing($center, $partnerId, $year) !== null) {
                 throw ValidationException::withMessages(['year' => __('balances.errors.closed')]);
             }

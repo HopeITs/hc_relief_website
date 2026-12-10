@@ -41,6 +41,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('login', fn (Request $request) => [
             Limit::perMinute(30)->by('login-ip:'.hash('sha256', (string) $request->ip())),
             Limit::perMinute(6)->by('login-identity:'.hash('sha256', json_encode([mb_strtolower(trim((string) $request->input('login'))), $request->ip()]))),
+            // The same account guessed from many addresses; wide enough that a person mistyping does not reach it.
+            Limit::perHour(60)->by('login-account:'.hash('sha256', mb_strtolower(trim((string) $request->input('login'))))),
         ]);
     }
 }

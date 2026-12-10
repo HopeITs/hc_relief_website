@@ -52,7 +52,8 @@ final class AuditLog
     {
         abort_unless($this->canView($actor, $center), 403);
         $ids = $this->events($center)->whereNotNull('e.account_id')->distinct()->pluck('e.account_id')
-            ->merge(DB::table('legacy_audit_log')->where('center_id', $center)->whereNotNull('account_id')->distinct()->pluck('account_id'))->unique()->values();
+            // asked from the side of the few accounts: reading the distinct accounts of the whole desktop log took seconds
+            ->merge(DB::table('accounts as a')->whereRaw('(SELECT l.id FROM legacy_audit_log l WHERE l.account_id = a.id AND l.center_id = ? LIMIT 1) IS NOT NULL', [$center])->pluck('a.id'))->unique()->values();
 
         return DB::table('accounts')->whereIn('id', $ids)->orderBy('name')->get(['id', 'name']);
     }
@@ -80,16 +81,27 @@ final class AuditLog
             abort(403);
         }
         $legacy = ($f['source'] ?? 'events') === 'legacy';
-        $rows = $this->rows($actor, $center, $f);
-        abort_if(count($rows) > self::MAX_EXPORT, 422);
-        $this->audit->record($actor->id, 'exports.audit', 'succeeded', $center, null, null, [['field' => 'source', 'after' => $legacy ? 'legacy' : 'events'], ['field' => 'rows', 'after' => count($rows)]]);
+        // Counted before anything is read: the desktop log alone is far larger than a file may be.
+        $query = $this->query($center, $f);
+        $count = (clone $query)->reorder()->count();
+        if ($count > self::MAX_EXPORT) {
+            $this->audit->record($actor->id, 'exports.audit', 'failed', $center);
+            abort(422, __('tables.export_too_large', ['max' => number_format(self::MAX_EXPORT)]));
+        }
+        $this->audit->record($actor->id, 'exports.audit', 'succeeded', $center, null, null, [['field' => 'source', 'after' => $legacy ? 'legacy' : 'events'], ['field' => 'rows', 'after' => $count]]);
+        // the desktop's raw SQL text is long and is not part of the file
+        $legacy && $query->select('l.occurred_on', 'l.legacy_username', 'l.screen', 'l.action', 'l.affected_id', 'l.details', 'l.additional_details', 'a.name as account_name');
 
         $heads = $legacy
             ? [__('audit.date'), __('audit.legacy_user'), __('audit.account'), __('audit.screen'), __('audit.action'), __('audit.affected'), __('audit.details')]
             : [__('audit.when'), __('audit.account'), __('audit.event'), __('audit.outcome'), __('audit.subject'), __('audit.details'), 'IP'];
-        $body = array_map(fn ($r) => $legacy
-            ? [$r->occurred_on, $r->legacy_username, $r->account_name, $r->screen, $r->action, $r->affected_id, trim($r->details.' '.$r->additional_details)]
-            : [$r->occurred_at, $r->account_name, $r->event_type, $r->outcome, $r->subject_type ? $r->subject_type.' #'.$r->subject_id : '', $this->summary($r->details), $r->ip], $rows);
+        $body = (function () use ($query, $legacy) {
+            foreach ($query->cursor() as $r) {
+                yield $legacy
+                    ? [$r->occurred_on, $r->legacy_username, $r->account_name, $r->screen, $r->action, $r->affected_id, trim($r->details.' '.$r->additional_details)]
+                    : [$r->occurred_at, $r->account_name, $r->event_type, $r->outcome, $r->subject_type ? $r->subject_type.' #'.$r->subject_id : '', $this->summary($r->details), $r->ip];
+            }
+        })();
 
         return $this->writer->stream($format, 'audit-'.($legacy ? 'legacy' : 'events'), __('audit.title'), $heads, $body, rightToLeft: app()->getLocale() === 'ar');
     }
