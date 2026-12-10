@@ -5,6 +5,7 @@ namespace App\Livewire\Complaints;
 use App\Services\Attachments\AttachmentStore;
 use App\Services\Complaints\ComplaintService;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /** T23: one complaint: details, edit, status changes with the decision note, assignment, follow-up notes, timeline and attachments. Rules are in ComplaintService. */
@@ -83,6 +84,9 @@ class Show extends Component
         $this->service()->assign(auth()->user(), $this->centerId, $this->complaintId, $this->assignTo);
         session()->flash('complaints_status', __('complaints.assigned'));
     }
+
+    #[On('attachments-changed')]
+    public function attachmentsChanged(): void {}
 
     public function render(): mixed
     {

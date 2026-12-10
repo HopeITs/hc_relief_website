@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Livewire\Attachments\Index as AttachmentsPage;
 use App\Livewire\Attachments\Logo;
 use App\Livewire\Attachments\Panel;
+use App\Livewire\Complaints\Show as ComplaintPage;
+use App\Livewire\Distributions\Setup\Index as DistributionsPage;
 use App\Livewire\Lookups\Index;
 use App\Livewire\Partners\Index as PartnersPage;
 use App\Livewire\People\Profile;
@@ -93,20 +95,117 @@ class AttachmentLinksTest extends TestCase
         return UploadedFile::fake()->createWithContent($name, self::PDF);
     }
 
+    public function test_distribution_and_complaint_buttons_refresh_after_upload_and_removal(): void
+    {
+        Storage::fake(AttachmentStore::DISK);
+        $center = $this->seedBase();
+        $records = $this->records($center);
+        $this->actingAs($this->account('editor', 'administrator', $center));
+        $pages = [
+            'distribution' => Livewire::test(DistributionsPage::class),
+            'complaint' => Livewire::test(ComplaintPage::class, ['center' => $center, 'complaint' => $records['complaint']]),
+        ];
+
+        foreach ($pages as $owner => $page) {
+            $page->assertSeeLivewire('attachments.panel')->assertSee('attachments-open', false);
+            $panel = Livewire::test(Panel::class)->dispatch('attachments-open', owner: $owner, id: $records[$owner], center: $center)
+                ->set('uploads', [$this->pdf($owner.'.pdf')])->call('save')
+                ->assertHasNoErrors()->assertDispatched('attachments-changed')->assertSee($owner.'.pdf');
+            $page->dispatch('attachments-changed')->assertSee(__('attachments.button_count', ['count' => 1]));
+
+            $file = (int) DB::table('attachments')->where('original_name', $owner.'.pdf')->value('id');
+            $this->get('/en/attachments/'.$file.'?download=1')->assertOk();
+            $panel->call('delete', $file)->assertDispatched('attachments-changed')->assertDontSee($owner.'.pdf');
+            $page->dispatch('attachments-changed')->assertDontSee(__('attachments.button_count', ['count' => 1]));
+        }
+    }
+
+    private function distributionPartner(int $center, int $distribution, int $partner, int $program): int
+    {
+        $link = DB::table('partner_programs')->where('center_id', $center)->where('partner_id', $partner)->where('program_id', $program)->value('id');
+        $link ??= DB::table('partner_programs')->insertGetId([
+            'center_id' => $center, 'partner_id' => $partner, 'program_id' => $program,
+            'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return (int) DB::table('distribution_partners')->insertGetId([
+            'center_id' => $center, 'distribution_id' => $distribution, 'partner_program_id' => $link,
+            'list_approved' => false, 'receipt_approved' => false, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    public function test_distribution_partner_button_opens_only_shared_and_that_partners_files(): void
+    {
+        Storage::fake(AttachmentStore::DISK);
+        $center = $this->seedBase();
+        $records = $this->records($center);
+        $other = $this->records($center, 'second');
+        $first = $this->distributionPartner($center, $records['distribution'], $records['partner'], $records['program']);
+        $second = $this->distributionPartner($center, $records['distribution'], $other['partner'], $records['program']);
+        $unrelated = $this->distributionPartner($center, $other['distribution'], $other['partner'], $records['program']);
+        $admin = $this->account('admin', 'administrator', $center);
+        $this->actingAs($admin);
+        app()->setLocale('en');
+        $store = app(AttachmentStore::class);
+        $store->store($admin, $center, 'distribution', $records['distribution'], $this->pdf('shared.pdf'));
+        $store->store($admin, $center, 'distribution', $records['distribution'], $this->pdf('second-only.pdf'), [], $second);
+
+        Livewire::test(DistributionsPage::class)->call('edit', $records['distribution'])
+            ->assertSeeLivewire('attachments.panel')->assertSee('attachments-open', false);
+        Livewire::test(Panel::class)->dispatch('attachments-open', owner: 'distribution', id: $records['distribution'], center: $center, partner: $first)
+            ->assertSet('partnerId', $first)->assertSee('shared.pdf')->assertDontSee('second-only.pdf')
+            ->assertViewHas('partners', fn ($partners) => $partners->get($first) === 'جهة '.$center)
+            ->set('uploads', [$this->pdf('first-only.pdf')])->call('save')->assertHasNoErrors();
+        $this->assertDatabaseHas('attachments', ['original_name' => 'first-only.pdf', 'distribution_id' => $records['distribution'], 'distribution_partner_id' => $first]);
+        Livewire::test(Panel::class)->call('openFor', 'distribution', $records['distribution'], $center, $second)
+            ->assertSee('shared.pdf')->assertSee('second-only.pdf')->assertDontSee('first-only.pdf');
+        Livewire::test(Panel::class)->call('openFor', 'distribution', $records['distribution'], $center, $unrelated)->assertNotFound();
+    }
+
+    public function test_distribution_and_complaint_files_are_read_only_for_viewers_and_reject_other_centers(): void
+    {
+        Storage::fake(AttachmentStore::DISK);
+        $center = $this->seedBase();
+        $records = $this->records($center);
+        $admin = $this->account('admin', 'administrator', $center);
+        $store = app(AttachmentStore::class);
+        $ids = [];
+        foreach (['distribution', 'complaint'] as $owner) {
+            $ids[$owner] = $store->store($admin, $center, $owner, $records[$owner], $this->pdf($owner.'.pdf'));
+        }
+        $this->actingAs($this->account('viewer', 'viewer', $center));
+        Livewire::test(DistributionsPage::class)->assertSeeLivewire('attachments.panel');
+        Livewire::test(ComplaintPage::class, ['center' => $center, 'complaint' => $records['complaint']])->assertSeeLivewire('attachments.panel');
+        foreach ($ids as $owner => $file) {
+            $this->get('/en/attachments/'.$file)->assertOk();
+            Livewire::test(Panel::class)->call('openFor', $owner, $records[$owner], $center)
+                ->assertSee($owner.'.pdf')->assertDontSee('type="file"', false)
+                ->set('uploads', [$this->pdf('forged.pdf')])->call('save')->assertForbidden();
+            Livewire::test(Panel::class)->call('openFor', $owner, $records[$owner], $center)->call('delete', $file)->assertForbidden();
+        }
+        $this->actingAs($this->account('outsider', 'administrator', $this->secondCenter()));
+        foreach ($ids as $owner => $file) {
+            $this->get('/en/attachments/'.$file)->assertNotFound();
+            Livewire::test(Panel::class)->call('openFor', $owner, $records[$owner], $center)->assertForbidden();
+        }
+        $this->assertDatabaseMissing('attachments', ['original_name' => 'forged.pdf']);
+        $this->assertSame(2, DB::table('attachments')->whereNull('deleted_at')->count());
+    }
+
     /** One record of every owner kind in that center. @return array<string, int> */
-    private function records(int $center): array
+    private function records(int $center, string $suffix = ''): array
     {
         $now = now();
-        $family = (int) DB::table('families')->insertGetId(['center_id' => $center, 'code' => 'F'.$center.random_int(100, 999), 'lives_with_other_family' => false, 'created_at' => $now, 'updated_at' => $now]);
+        $family = (int) DB::table('families')->insertGetId(['center_id' => $center, 'code' => 'F'.((int) DB::table('families')->max('id') + 1), 'lives_with_other_family' => false, 'created_at' => $now, 'updated_at' => $now]);
         $program = (int) DB::table('programs')->value('id');
 
         return [
             'family' => $family,
             'person' => (int) DB::table('people')->insertGetId(['center_id' => $center, 'first_name' => 'سامي', 'last_name' => 'حداد', 'is_beneficiary' => true, 'created_at' => $now, 'updated_at' => $now]),
             'visit' => (int) DB::table('visits')->insertGetId(['center_id' => $center, 'family_id' => $family, 'visit_type_id' => (int) DB::table('visit_types')->value('id'), 'state' => 'done', 'visited_on' => '2026-11-01', 'created_at' => $now, 'updated_at' => $now]),
-            'partner' => (int) DB::table('partners')->insertGetId(['center_id' => $center, 'name_ar' => 'جهة '.$center, 'is_active' => true, 'created_at' => $now, 'updated_at' => $now]),
+            'partner' => (int) DB::table('partners')->insertGetId(['center_id' => $center, 'name_ar' => 'جهة '.$center.$suffix, 'is_active' => true, 'created_at' => $now, 'updated_at' => $now]),
             'program' => $program,
-            'distribution' => (int) DB::table('distributions')->insertGetId(['center_id' => $center, 'program_id' => $program, 'name' => 'توزيع '.$center, 'kind' => 'cash', 'created_at' => $now, 'updated_at' => $now]),
+            'distribution' => (int) DB::table('distributions')->insertGetId(['center_id' => $center, 'program_id' => $program, 'name' => 'توزيع '.$center.$suffix, 'kind' => 'cash', 'created_at' => $now, 'updated_at' => $now]),
             'complaint' => (int) DB::table('complaints')->insertGetId(['center_id' => $center, 'family_id' => $family, 'within_criteria' => 'not_studied', 'is_priority' => false, 'status' => 'new', 'received_on' => '2026-11-02', 'created_at' => $now, 'updated_at' => $now]),
         ];
     }
