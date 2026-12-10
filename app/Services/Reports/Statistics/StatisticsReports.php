@@ -85,8 +85,9 @@ final class StatisticsReports
     public function choices(Account $actor, int $center): array
     {
         $this->authorize($actor, $center);
-        $aids = DB::table('aid_types as t')->whereExists(fn ($q) => $q->selectRaw('1')->from('visit_aids as a')->whereColumn('a.aid_type_id', 't.id')
-            ->where('a.center_id', $center)->whereIn('a.context', ['household', 'energy', 'housing'])->whereNull('a.deleted_at'))
+        // one row looked up per type: the database turns a plain EXISTS into a pass over every aid answer
+        $aids = DB::table('aid_types as t')->whereRaw("(SELECT a.id FROM visit_aids a WHERE a.aid_type_id = t.id AND a.center_id = ?
+                AND a.context IN ('household', 'energy', 'housing') AND a.deleted_at IS NULL LIMIT 1) IS NOT NULL", [$center])
             ->orderBy('t.sort_order')->orderBy('t.id')->get(['t.id', 't.name_ar', 't.name_en'])->mapWithKeys(fn ($t) => [(int) $t->id => $this->name($t)])->all();
 
         return [
@@ -216,16 +217,19 @@ final class StatisticsReports
         return $this->latest($q, 'v.family_id');
     }
 
-    /** Latest answer of each family aid per family: family_id, aid_type_id, aid_source_id, received. */
+    /** Latest answer of each family aid per family: family_id, aid_type_id, aid_source_id, received. Worked out once per call. */
     private function familyAids(?int $type = null): Builder
     {
-        $q = $this->visitScope(DB::table('visit_aids as a')->join('visits as v', 'v.id', '=', 'a.visit_id')
-            ->joinSub($this->families(), 'sc', 'sc.id', '=', 'v.family_id')->whereNull('a.deleted_at')->whereIn('a.context', ['household', 'energy', 'housing'])
-            ->where(fn ($w) => $w->whereNotNull('a.is_received')->orWhereNotNull('a.aid_source_id'))
-            ->when($type !== null, fn ($w) => $w->where('a.aid_type_id', $type)))
-            ->selectRaw('v.family_id, a.aid_type_id, a.aid_source_id, CASE WHEN a.is_received = 1 OR (a.is_received IS NULL AND a.aid_source_id IS NOT NULL) THEN 1 ELSE 0 END as received');
+        $table = $this->temporary('stat_family_aids', function () {
+            $q = $this->visitScope(DB::table('visit_aids as a')->join('visits as v', 'v.id', '=', 'a.visit_id')
+                ->joinSub($this->families(), 'sc', 'sc.id', '=', 'v.family_id')->whereNull('a.deleted_at')->whereIn('a.context', ['household', 'energy', 'housing'])
+                ->where(fn ($w) => $w->whereNotNull('a.is_received')->orWhereNotNull('a.aid_source_id')))
+                ->selectRaw('v.family_id, a.aid_type_id, a.aid_source_id, CASE WHEN a.is_received = 1 OR (a.is_received IS NULL AND a.aid_source_id IS NOT NULL) THEN 1 ELSE 0 END as received');
 
-        return $this->latest($q, 'v.family_id, a.aid_type_id');
+            return $this->latest($q, 'v.family_id, a.aid_type_id')->select(['x.family_id', 'x.aid_type_id', 'x.aid_source_id', 'x.received']);
+        }, 'family_id, aid_type_id');
+
+        return DB::table($table.' as x')->when($type !== null, fn ($w) => $w->where('x.aid_type_id', $type));
     }
 
     /** Families receiving the chosen aid (any family aid when none is chosen): family_id. */
