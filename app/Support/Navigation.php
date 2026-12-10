@@ -20,7 +20,6 @@ final class Navigation
         'families' => [
             ['key' => 'families', 'icon' => 'home-heart', 'route' => 'families.index', 'capability' => 'families.view', 'task' => 'M4.3'],
             ['key' => 'family_map', 'icon' => 'map', 'route' => 'families.map', 'capability' => 'families.view'],
-            ['key' => 'active_families', 'icon' => 'check', 'route' => 'families.active', 'capability' => 'families.view', 'task' => 'M4.13'],
             ['key' => 'people', 'icon' => 'user', 'route' => 'people.index', 'capability' => 'people.view', 'task' => 'M4.4'],
             ['key' => 'visits', 'icon' => 'calendar', 'route' => 'visits.index', 'capability' => 'visits.view'],
         ],
@@ -58,7 +57,7 @@ final class Navigation
                 $out[$group][] = [
                     'key' => $item['key'], 'icon' => $item['icon'], 'task' => $exists ? null : ($item['task'] ?? null),
                     'url' => $exists ? route($item['route'], ['locale' => app()->getLocale()]) : null,
-                    'current' => $exists && request()->routeIs($item['route'].'*'),
+                    'current' => $exists && (request()->routeIs($item['route'].'*') || ($item['key'] === 'families' && request()->routeIs('families.active'))),
                 ];
             }
         }

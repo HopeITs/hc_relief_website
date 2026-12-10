@@ -16,7 +16,6 @@ use App\Livewire\Accounts\Centers;
 use App\Livewire\Accounts\Index as AccountsIndex;
 use App\Livewire\Complaints\Report;
 use App\Livewire\Complaints\Show;
-use App\Livewire\Desk\Active;
 use App\Livewire\Desk\AidHistory;
 use App\Livewire\Distributions\Setup\Scales;
 use App\Livewire\Families\Editor;
@@ -58,7 +57,7 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
         Route::get('/complaints/create/{center}/{family}', App\Livewire\Complaints\Editor::class)->whereNumber('center')->whereNumber('family')->name('complaints.create');
         Route::get('/complaints/{center}/{complaint}', Show::class)->whereNumber('center')->whereNumber('complaint')->name('complaints.show');
         Route::get('/search', App\Livewire\Search\Index::class)->name('search.index');
-        Route::get('/families/active', Active::class)->name('families.active');
+        Route::get('/families/active', App\Livewire\Families\Index::class)->name('families.active');
         Route::get('/families/aid-history', AidHistory::class)->name('families.aid');
         Route::get('/criteria', App\Livewire\Criteria\Index::class)->name('criteria.index');
         Route::get('/legacy-scores/rules', Rules::class)->name('legacy-scores.rules');

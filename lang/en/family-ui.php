@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'active_filter' => 'Funding status', 'active_yes' => 'Active', 'active_no' => 'Inactive',
     'map_title' => 'Family map', 'map_intro' => 'Find recorded family locations using the same search and filters as the family list.',
     'map_count' => ':mapped of :total matching families have a valid recorded location.', 'map_family_hint' => 'Select a marker to open the family file.',
     'map_empty' => 'No matching families have a recorded location.', 'map_retry' => 'The map could not load. Try again.',
