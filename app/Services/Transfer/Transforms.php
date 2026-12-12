@@ -29,6 +29,7 @@ final class Transforms
             'int' => filter_var($value, FILTER_VALIDATE_INT) !== false ? [(int) $value, null] : [null, 'integer_invalid'],
             'year' => self::year($value),
             'date' => self::date((string) $value, $withTime),
+            'clock' => ($time = self::clock((string) $value)) === null ? [null, 'clock_invalid'] : [$time, null],
             'money' => self::decimal($value, 15, 2),
             'rate' => self::decimal($value, 14, 4),
             'me_round' => [preg_match('/M\s*&\s*E\s*-\s*(\d+)/i', (string) $value, $m) ? (int) $m[1] : null, null],
@@ -36,6 +37,23 @@ final class Transforms
             'role' => self::enum($value, ['L0_Admin' => 'administrator', 'Admin' => 'administrator', 'Data' => 'data_entry', 'Viewer' => 'viewer'], $rule),
             default => throw new \InvalidArgumentException("Context required for transform {$rule}."),
         };
+    }
+
+    /** "HH:MM" (24h) from the desktop's "10:00 AM" or a typed "14:30"; null when the text is not one clock time. */
+    public static function clock(?string $text): ?string
+    {
+        if (! preg_match('/^\s*(\d{1,2}):(\d{2})\s*(am|pm|ص|م)?\s*$/iu', (string) $text, $m)) {
+            return null;
+        }
+        [$hour, $minute, $half] = [(int) $m[1], (int) $m[2], mb_strtolower($m[3] ?? '')];
+        if ($minute > 59 || $hour > ($half === '' ? 23 : 12) || ($half !== '' && $hour === 0)) {
+            return null;
+        }
+        if ($half !== '') {
+            $hour = $hour % 12 + (in_array($half, ['pm', 'م'], true) ? 12 : 0);
+        }
+
+        return sprintf('%02d:%02d', $hour, $minute);
     }
 
     private static function enum(mixed $value, array $map, string $rule): array

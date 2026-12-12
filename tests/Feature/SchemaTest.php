@@ -29,7 +29,7 @@ class SchemaTest extends TestCase
     public function test_the_schema_file_is_the_approved_one(): void
     {
         [$approved, $schema] = $this->schema();
-        $this->assertSame('v6', $approved['version']);
+        $this->assertSame('v7', $approved['version']);
         $this->assertSame($approved['sha256'], $schema['sha256']);
         $this->assertSame([], $schema['validation_errors']);
     }

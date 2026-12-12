@@ -5,6 +5,7 @@ namespace App\Services\Distributions\Setup;
 use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
+use App\Services\Transfer\Transforms;
 use App\Support\TableTools\ArabicSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
@@ -105,7 +106,7 @@ final class DistributionSetup
             ->selectSub(DB::table('payout_list_items as pl')->whereColumn('pl.distribution_partner_id', 'dp.id')->whereNull('pl.deleted_at')->selectRaw('COUNT(*)'), 'list_items')
             ->get();
         $slots = DB::table('distribution_slots')->whereIn('distribution_partner_id', $partners->pluck('id')->all() ?: [0])->whereNull('deleted_at')
-            ->orderByRaw('slot_date IS NULL')->orderBy('slot_date')->orderBy('id')->get(['id', 'distribution_partner_id', 'slot_date', 'slot_time'])->groupBy('distribution_partner_id');
+            ->orderByRaw('slot_date IS NULL')->orderBy('slot_date')->orderBy('id')->get(['id', 'distribution_partner_id', 'slot_date', 'slot_time', 'cancelled_at'])->groupBy('distribution_partner_id');
         foreach ($partners as $p) {
             $p->slots = $slots->get($p->id, collect());
             $p->removable = ! $p->list_approved && ! $p->receipt_approved && ! $p->list_items && $p->admin_cost === null && $p->received_amount === null;
@@ -449,7 +450,7 @@ final class DistributionSetup
         if ($errors) {
             throw ValidationException::withMessages($errors);
         }
-        $data = ['slot_date' => $date === '' ? null : $date, 'slot_time' => $time === '' ? null : $time];
+        $data = ['slot_date' => $date === '' ? null : $date, 'slot_time' => $time === '' ? null : $time, 'start_time' => Transforms::clock($time)];
 
         return DB::transaction(function () use ($actor, $center, $distributionPartner, $slot, $data) {
             $this->lockPartner($center, $distributionPartner);

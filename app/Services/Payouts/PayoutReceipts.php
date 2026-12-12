@@ -55,7 +55,7 @@ final class PayoutReceipts
         $h->received = (clone $rows)->where('pl.is_received', true)->count();
         $h->total = (string) ((clone $rows)->sum('pl.amount') ?? '0');
         $h->received_total = (string) ((clone $rows)->where('pl.is_received', true)->sum('pl.amount') ?? '0');
-        $h->slots = DB::table('distribution_slots')->where('distribution_partner_id', $partnerId)->whereNull('deleted_at')->orderByRaw('slot_date IS NULL')->orderBy('slot_date')->orderBy('id')->get(['slot_date', 'slot_time']);
+        $h->slots = DB::table('distribution_slots')->where('distribution_partner_id', $partnerId)->whereNull('deleted_at')->whereNull('cancelled_at')->orderByRaw('slot_date IS NULL')->orderBy('slot_date')->orderBy('id')->get(['slot_date', 'slot_time']);
         $h->can_receive = $h->state === 'approved' && $this->access->check($actor, $center, 'payouts.receive');
         $h->can_approve_receipt = $h->state === 'approved' && $this->access->check($actor, $center, 'payouts.approve');
 

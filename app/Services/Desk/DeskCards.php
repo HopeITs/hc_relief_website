@@ -4,6 +4,8 @@ namespace App\Services\Desk;
 
 use App\Models\Account;
 use App\Services\AccountAccess;
+use App\Services\Distributions\Calendar;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -13,7 +15,13 @@ use Illuminate\Support\Facades\DB;
  */
 final class DeskCards
 {
-    public function __construct(private AccountAccess $access) {}
+    public function __construct(private AccountAccess $access, private Calendar $calendar) {}
+
+    /** The next appointments, listed under the cards. Empty without distributions.view. */
+    public function appointments(Account $actor, int $center, int $limit = 5): Collection
+    {
+        return $this->access->check($actor, $center, 'distributions.view') ? $this->calendar->reminders($actor, $center)['upcoming']->take($limit) : collect();
+    }
 
     /** @return list<array{key: string, count: int, route: string, tone: string}> */
     public function for(Account $actor, int $center): array
@@ -38,6 +46,12 @@ final class DeskCards
             $cards[] = ['lists_pending', DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->where('dp.center_id', $center)
                 ->whereNull('dp.deleted_at')->whereNull('d.deleted_at')->where('dp.list_approved', false)->count(), 'distributions.index', 'warn'];
             $cards[] = ['receipts_month', DB::table('payout_list_items')->where('center_id', $center)->whereNull('deleted_at')->where('is_received', true)->where('received_at', '>=', $month.' 00:00:00')->count(), 'families.aid', 'neutral'];
+        }
+        if ($can('distributions.view')) {
+            $due = $this->calendar->reminders($actor, $center);
+            $cards[] = ['slots_upcoming', $due['upcoming']->count(), 'distributions.calendar', 'brand'];
+            $cards[] = ['slots_unapproved', $due['unapproved']->count(), 'distributions.calendar', 'warn'];
+            $cards[] = ['slots_overdue', $due['overdue']->count(), 'distributions.calendar', 'danger'];
         }
         if ($can('families.view')) {
             $cards[] = ['active_families', DB::table('family_enrollments')->where('center_id', $center)->where('is_active', true)->whereNull('deleted_at')->distinct()->count('family_id'), 'families.active', 'neutral'];

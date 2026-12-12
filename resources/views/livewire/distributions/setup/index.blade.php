@@ -189,7 +189,7 @@
                         <ul style="list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px">
                             @foreach($p->slots as $slot)
                             <li wire:key="slot-{{ $slot->id }}" style="display:flex;gap:8px;align-items:center;justify-content:space-between">
-                                <span><span class="ltr">{{ $slot->slot_date ? substr($slot->slot_date, 0, 10) : '' }}</span> {{ $slot->slot_time }}</span>
+                                <span><span class="ltr">{{ $slot->slot_date ? substr($slot->slot_date, 0, 10) : '' }}</span> {{ $slot->slot_time }}@if($slot->cancelled_at) <x-hc.badge tone="warn">{{ __('calendar.cancelled') }}</x-hc.badge>@endif</span>
                                 @if($canManage)<x-hc.button icon="trash" variant="secondary" size="sm" wire:click="removeSlot({{ $p->id }}, {{ $slot->id }})" wire:confirm="{{ __('distributions.confirm_remove_slot') }}">{{ __('distributions.remove') }}</x-hc.button>@endif
                             </li>
                             @endforeach

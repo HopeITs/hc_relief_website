@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Account;
 use App\Services\AccountAccess;
+use App\Services\Distributions\Calendar;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -25,6 +26,7 @@ final class Navigation
         'distributions' => [
             ['key' => 'partners', 'icon' => 'layers', 'route' => 'partners.index', 'capability' => 'partners.view', 'task' => 'M4.5'],
             ['key' => 'distributions', 'icon' => 'wallet', 'route' => 'distributions.index', 'capability' => 'distributions.view'],
+            ['key' => 'distribution_calendar', 'icon' => 'calendar', 'route' => 'distributions.calendar', 'capability' => 'distributions.view'],
             ['key' => 'distribution_lists', 'icon' => 'clipboard', 'route' => 'distribution-lists.index', 'capability' => 'distributions.view'],
             ['key' => 'payout_scales', 'icon' => 'coins', 'route' => 'distributions.scales', 'capability' => 'distributions.view'],
             ['key' => 'finance_report', 'icon' => 'chart', 'route' => 'reports.finance', 'capability' => 'balances.view'],
@@ -46,7 +48,7 @@ final class Navigation
         ],
     ];
 
-    /** @return array<string, list<array{key:string, icon:string, url:?string, current:bool, task:?string}>> */
+    /** @return array<string, list<array{key:string, icon:string, url:?string, badge:int, current:bool, task:?string}>> */
     public static function for(Account $account): array
     {
         $access = app(AccountAccess::class);
@@ -60,6 +62,7 @@ final class Navigation
                 $out[$group][] = [
                     'key' => $item['key'], 'icon' => $item['icon'], 'task' => $exists ? null : ($item['task'] ?? null),
                     'url' => $exists ? route($item['route'], ['locale' => app()->getLocale()]) : null,
+                    'badge' => $exists && $item['key'] === 'distribution_calendar' ? app(Calendar::class)->badge($account) : 0,
                     'current' => $exists && (request()->routeIs($item['route'].'*') || ($item['key'] === 'families' && request()->routeIs('families.active'))),
                 ];
             }

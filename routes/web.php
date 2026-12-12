@@ -86,6 +86,7 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
         Route::get('/partners', PartnersIndex::class)->name('partners.index');
         Route::get('/distributions', App\Livewire\Distributions\Setup\Index::class)->name('distributions.index');
         Route::get('/distribution-lists', Directory::class)->name('distribution-lists.index');
+        Route::get('/distributions/calendar', App\Livewire\Distributions\Calendar::class)->name('distributions.calendar');
         Route::get('/distributions/scales', Scales::class)->name('distributions.scales');
         Route::get('/distributions/{center}/{partner}', Lists::class)->whereNumber('center')->whereNumber('partner')->name('payouts.show');
         Route::get('/distributions/{center}/{partner}/print', PayoutPrintController::class)->whereNumber('center')->whereNumber('partner')->name('payouts.print');

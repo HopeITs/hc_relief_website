@@ -36,6 +36,19 @@
             </div>
         </section>
         @endif
+        @if($appointments->isNotEmpty())
+        <x-hc.card :title="__('calendar.desk_title')" :subtitle="__('calendar.desk_note')" style="margin-block-end:20px">
+            <ul class="hc-desk-list">
+                @foreach($appointments as $s)
+                    <li><a href="{{ route('payouts.show', ['locale' => app()->getLocale(), 'center' => $centerId, 'partner' => $s->distribution_partner_id]) }}">
+                        <strong class="ltr">{{ $s->slot_date }}</strong><span class="ltr">{{ $s->start_time ? \App\Services\Distributions\Calendar::label($s->start_time) : $s->slot_time }}</span>
+                        <span>{{ app()->getLocale() === 'ar' ? $s->name_ar : ($s->name_en ?: $s->name_ar) }} · {{ $s->distribution }}</span>
+                        <span class="age">{{ __('payouts.state_'.$s->state) }}</span>
+                    </a></li>
+                @endforeach
+            </ul>
+        </x-hc.card>
+        @endif
         @if($waiting !== [])
         <x-hc.card :title="__('desk.waiting')" :subtitle="__('desk.waiting_note')" style="margin-block-end:20px">
             <ul class="hc-desk-list">

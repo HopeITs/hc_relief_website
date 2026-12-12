@@ -11,7 +11,7 @@
  * Usage: php build-schema.php [version]   (exit code 1 when there are validation errors)
  */
 
-$version = $argv[1] ?? 'v6';
+$version = $argv[1] ?? 'v7';
 $dir = __DIR__;
 $def = require "$dir/unified-schema-$version.php";
 
@@ -24,7 +24,7 @@ foreach (file("$dir/source-columns.tsv", FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY
 $transforms = ['trim', 'int', 'date', 'money', 'rate', 'lookup', 'bool01', 'sex', 'food_level', 'savings', 'car_usage',
     'frequency', 'visit_state', 'me_round', 'role', 'hash', 'file', 'year', 'account_by_name', 'payout_amount',
     'program_from_partners', 'first_received', 'score_snapshot', 'complaint', 'pair', 'active_type', 'visit_type_code',
-    'device_state', 'device_present', 'need_flag', 'receipt_method', 'yesno'];
+    'device_state', 'device_present', 'need_flag', 'receipt_method', 'yesno', 'clock'];
 $types = ['id', 'str', 'text', 'longtext', 'int', 'bigint', 'smallint', 'tinyint', 'bool', 'date', 'datetime', 'dec', 'enum', 'json', 'char', 'fk'];
 
 $errors = [];

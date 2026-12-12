@@ -21,6 +21,8 @@ class DistributionSlot extends CenterModel
             'legacy_id' => 'integer',
             'distribution_partner_id' => 'integer',
             'slot_date' => 'date',
+            'cancelled_at' => 'datetime',
+            'postponed_from' => 'date',
             'created_by' => 'integer',
             'updated_by' => 'integer',
         ];

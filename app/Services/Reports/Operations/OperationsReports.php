@@ -180,7 +180,7 @@ final class OperationsReports
             ->when($program !== null, fn ($q) => $q->where('program_id', $program))->orderByRaw('COALESCE(distributed_on, created_at)')->orderBy('id')->pluck('name', 'id')->all();
         $rows = [];
         $lists = DB::table('distribution_partners as dp')->join('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->join('partners as pa', 'pa.id', '=', 'pp.partner_id')->join('programs as pr', 'pr.id', '=', 'pp.program_id')
-            ->leftJoin('distribution_slots as s', fn ($j) => $j->on('s.distribution_partner_id', '=', 'dp.id')->whereNull('s.deleted_at'))
+            ->leftJoin('distribution_slots as s', fn ($j) => $j->on('s.distribution_partner_id', '=', 'dp.id')->whereNull('s.deleted_at')->whereNull('s.cancelled_at'))
             ->where('dp.center_id', $center)->whereIn('dp.distribution_id', array_keys($distributions) ?: [0])->whereNull('dp.deleted_at')
             ->groupBy('dp.id', 'dp.distribution_id', 'pa.id', 'pa.name_ar', 'pa.name_en', 'pr.code')
             ->selectRaw('dp.distribution_id, pa.id as partner_id, pa.name_ar, pa.name_en, pr.code, MIN(s.slot_date) as slot_date, MIN(s.slot_time) as slot_time')->orderBy('pa.name_ar')->get();

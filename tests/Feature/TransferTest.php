@@ -26,6 +26,7 @@ class TransferTest extends TestCase
         Storage::fake('local');
         $source = new SyntheticLegacySource;
         $source->seedSample();
+        $source->table('partner_distribution_date')->insert(['id' => 1, 'partner_distribution_id' => 1, 'date' => '2026-12-05', 'time' => '05:30 PM']);
         $sample = new SamplePlan($source, 1);
         $preflight = app(Preflight::class)->inspect($source, $sample);
         $this->assertTrue($preflight['ready']);
@@ -34,6 +35,7 @@ class TransferTest extends TestCase
         $run = DB::table('migration_runs')->insertGetId(['center_id' => $center, 'source_database' => 'synthetic', 'archive_sha256' => str_repeat('a', 64), 'status' => 'running', 'started_at' => now()]);
         app(UnifiedImporter::class)->run($source, $sample, $run, $center);
         $this->assertDatabaseCount('families', 1);
+        $this->assertDatabaseHas('distribution_slots', ['slot_time' => '05:30 PM', 'start_time' => '17:30']);
         $this->assertDatabaseHas('family_member_count_snapshots', ['beneficiaries_count' => null, 'members_count' => 1]);
         $this->assertDatabaseHas('person_statuses', ['is_active_member' => true]);
         $this->assertDatabaseCount('person_visit_needs', 1);
@@ -203,7 +205,7 @@ class TransferTest extends TestCase
 
     public function test_approved_schema_loader_verifies_the_canonical_sha(): void
     {
-        $this->assertSame('f2f-unified-v6', UnifiedSchema::load()['meta']['version']);
+        $this->assertSame('f2f-unified-v7', UnifiedSchema::load()['meta']['version']);
     }
 
     public function test_source_float_is_converted_from_its_stored_value_before_php_formats_it(): void

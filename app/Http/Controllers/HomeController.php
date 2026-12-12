@@ -21,6 +21,7 @@ class HomeController
             'programs' => $facts->programs(),
             'desk' => $center === null ? [] : $desk->for(auth()->user(), $center->id),
             'waiting' => $center === null ? [] : $desk->waiting(auth()->user(), $center->id),
+            'appointments' => $center === null ? collect() : $desk->appointments(auth()->user(), $center->id),
             'centerId' => $center?->id,
         ]);
     }
