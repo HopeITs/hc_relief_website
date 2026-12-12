@@ -9,5 +9,5 @@ return [
     'date' => 'التاريخ', 'legacy_user' => 'مستخدم المكتبي', 'screen' => 'الشاشة', 'action' => 'العملية', 'affected' => 'رقم السجل', 'sql' => 'العبارة',
     'empty' => 'لا توجد سجلات', 'empty_hint' => 'لا شيء يطابق هذه التصفية.',
     'outcomes' => ['succeeded' => 'نجحت', 'denied' => 'مرفوضة', 'failed' => 'فشلت'],
-    'modules' => ['login' => 'تسجيل الدخول', 'logout' => 'تسجيل الخروج', 'access' => 'الصلاحيات', 'account' => 'الحسابات', 'center' => 'المراكز', 'families' => 'العائلات', 'people' => 'الأفراد', 'visits' => 'الزيارات', 'partners' => 'الشركاء', 'distributions' => 'التوزيعات', 'payouts' => 'الصرف', 'balances' => 'الأرصدة', 'funding' => 'التمويل', 'complaints' => 'الشكاوى', 'criteria' => 'المعايير', 'attachments' => 'المرفقات', 'lookups' => 'القوائم', 'exports' => 'التصدير'],
+    'modules' => ['login' => 'تسجيل الدخول', 'logout' => 'تسجيل الخروج', 'access' => 'الصلاحيات', 'account' => 'الحسابات', 'center' => 'المراكز', 'families' => 'العائلات', 'people' => 'الأفراد', 'visits' => 'الزيارات', 'partners' => 'الشركاء', 'distributions' => 'التوزيعات', 'payouts' => 'الصرف', 'balances' => 'الأرصدة', 'budgets' => 'الميزانيات', 'funding' => 'التمويل', 'complaints' => 'الشكاوى', 'criteria' => 'المعايير', 'attachments' => 'المرفقات', 'lookups' => 'القوائم', 'exports' => 'التصدير'],
 ];

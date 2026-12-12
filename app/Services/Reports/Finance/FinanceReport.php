@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class FinanceReport
 {
-    public const GROUPS = ['partner', 'program', 'year'];
+    public const GROUPS = ['partner', 'program', 'year', 'budget'];
 
     private const YEAR = 'YEAR(COALESCE(d.distributed_on, d.created_at))';
 
@@ -42,20 +42,23 @@ final class FinanceReport
         return $v === null || $v === '' ? 0 : (int) round(((float) $v) * 100);
     }
 
-    /** @return array{0: string, 1: string} key and label expressions of the grouping */
+    /** @return array{0: string, 1: string} key and label expressions of the grouping; key 0 = lists without a partner, program or budget */
     private function dimension(string $by): array
     {
         return match ($by) {
-            'program' => ['pr.id', 'pr.name_ar'],
+            'program' => ['COALESCE(pr.id, 0)', 'pr.name_ar'],
             'year' => [self::YEAR, self::YEAR],
-            default => ['pa.id', 'pa.name_ar'],
+            'budget' => ['COALESCE(b.id, 0)', 'b.name'],
+            default => ['COALESCE(pa.id, 0)', 'pa.name_ar'],
         };
     }
 
     private function lists(int $center, array $filters): Builder
     {
-        return DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->join('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
-            ->join('partners as pa', 'pa.id', '=', 'pp.partner_id')->join('programs as pr', 'pr.id', '=', 'pp.program_id')
+        return DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
+            ->leftJoin('partners as pa', 'pa.id', '=', 'pp.partner_id')->leftJoin('programs as pr', 'pr.id', '=', DB::raw('COALESCE(pp.program_id, d.program_id)'))
+            ->leftJoin('budgets as b', fn ($j) => $j->on('b.id', '=', 'd.budget_id')->whereNull('b.deleted_at'))
+            ->when(filled($filters['budget'] ?? null), fn ($q) => $q->where('b.id', (int) $filters['budget']))
             ->where('dp.center_id', $center)->where('d.center_id', $center)->where('dp.list_approved', true)->whereNull('dp.deleted_at')->whereNull('d.deleted_at')
             ->when(filled($filters['year'] ?? null), fn ($q) => $q->whereRaw(self::YEAR.' = ?', [(int) $filters['year']]))
             ->when(filled($filters['program'] ?? null), fn ($q) => $q->where('pr.id', (int) $filters['program']))
@@ -63,7 +66,7 @@ final class FinanceReport
     }
 
     /**
-     * @param  array{year?: mixed, program?: mixed, partner?: mixed}  $filters
+     * @param  array{year?: mixed, program?: mixed, partner?: mixed, budget?: mixed}  $filters
      * @return array{rows: Collection, totals: array<string, mixed>, in_kind: Collection, by: string}
      */
     public function report(Account $actor, int $center, string $by = 'partner', array $filters = []): array
@@ -105,6 +108,16 @@ final class FinanceReport
             }
         }
 
+        $none = ['partner' => __('finance.no_partner'), 'program' => __('finance.no_program'), 'budget' => __('finance.no_budget'), 'year' => ''][$by];
+        foreach ($groups as &$group) {
+            $group['label'] ??= $none;
+        }
+        unset($group);
+        foreach ($inKind as &$item) {
+            $item['label'] ??= $none;
+        }
+        unset($item);
+
         $sorted = collect($groups)->sortBy($by === 'year' ? fn ($g) => -$g['key'] : fn ($g) => $g['label'])->values();
         $totals = $blank();
         foreach ($sorted as $g) {
@@ -132,7 +145,8 @@ final class FinanceReport
         $this->authorize($actor, $center);
         $report = $this->report($actor, $center, 'partner', ['year' => $year]);
 
-        return $report['rows']->map(function ($row) use ($actor, $center, $year) {
+        // Lists without a partner are not in any partner's ledger.
+        return $report['rows']->filter(fn ($row) => (int) $row->key !== 0)->map(function ($row) use ($actor, $center, $year) {
             $ledger = $this->balances->year($actor, $center, (int) $row->key, $year);
             $diff = ['delivered' => [$row->cash_delivered, $ledger['delivered']], 'incoming' => [$row->incoming, $ledger['incoming']], 'admin' => [$row->admin, $ledger['admin']]];
 

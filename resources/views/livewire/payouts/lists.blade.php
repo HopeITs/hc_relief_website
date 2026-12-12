@@ -11,23 +11,42 @@
             <p>
                 <x-hc.badge :tone="$h->state === 'draft' ? 'warn' : 'ok'">{{ __('payouts.state_'.$h->state) }}</x-hc.badge>
                 <x-hc.badge>{{ __($isCash ? 'payouts.kind_cash' : 'payouts.kind_in_kind') }}</x-hc.badge>
-                <span class="muted ltr">{{ $h->program_code }}</span>
+                @if($h->program_code)<span class="muted ltr">{{ $h->program_code }}</span>@endif
                 @if($h->distributed_on)<span class="muted ltr">{{ substr($h->distributed_on, 0, 10) }}</span>@endif
+                @if($overview['titled'])<x-hc.badge>{{ __('distributions.audiences.'.$h->audience) }}</x-hc.badge>@endif
+                @if($h->budget_name)<span class="muted" dir="auto">{{ __('distributions.fields.budget_id') }}: {{ $h->budget_name }} — {{ $h->budget_funder }}</span>@endif
             </p>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px">
             <x-hc.button variant="secondary" icon="wallet" :href="route('distributions.index', ['locale' => app()->getLocale()])">{{ __('payouts.back') }}</x-hc.button>
             <x-hc.button variant="secondary" icon="printer" :href="route('payouts.print', ['locale' => app()->getLocale(), 'center' => $centerId, 'partner' => $partnerId])" target="_blank" rel="noopener">{{ __('payouts.print') }}</x-hc.button>
             @if($overview['can_generate'])<x-hc.button wire:click="generate" icon="sync" wire:loading.attr="disabled">{{ __('payouts.generate') }}</x-hc.button>@endif
-            @if($overview['can_approve'] && $h->rows > 0)<x-hc.button wire:click="approveList" wire:confirm="{{ __('payouts.confirm_approve') }}" icon="check" wire:loading.attr="disabled">{{ __('payouts.approve_list') }}</x-hc.button>@endif
+            @if($overview['can_approve'] && ($h->rows > 0 || $overview['open_event']))<x-hc.button wire:click="approveList" wire:confirm="{{ __($overview['open_event'] ? 'payouts.confirm_open_event' : 'payouts.confirm_approve') }}" icon="check" wire:loading.attr="disabled">{{ __('payouts.approve_list') }}</x-hc.button>@endif
             @if($h->can_approve_receipt)<x-hc.button wire:click="approveReceipt" wire:confirm="{{ __('payouts.confirm_approve_receipt') }}" icon="check" wire:loading.attr="disabled">{{ __('payouts.approve_receipt') }}</x-hc.button>@endif
         </div>
     </header>
 
     @if(session('payouts_status'))<div style="margin-block-end:16px"><x-hc.alert type="success">{{ session('payouts_status') }}</x-hc.alert></div>@endif
-    @foreach(['locked', 'not_ready', 'rows', 'state', 'family_id'] as $key)
+    @foreach(['locked', 'not_ready', 'rows', 'state', 'family_id', 'year', 'received_amount', 'admin_cost'] as $key)
         @error($key)<div style="margin-block-end:16px"><x-hc.alert type="danger">{{ $message }}</x-hc.alert></div>@enderror
     @endforeach
+    @if(session('payouts_warning'))<div style="margin-block-end:16px"><x-hc.alert type="warning">{{ session('payouts_warning') }}</x-hc.alert></div>@endif
+    @if($over)<div style="margin-block-end:16px"><x-hc.alert type="warning">{{ __('budgets.approval_over', ['name' => $over['name'], 'over' => $over['over'], 'currency' => __('budgets.currencies.'.$over['currency'])]) }}</x-hc.alert></div>@endif
+
+    @if($overview['can_register'])
+    <x-hc.card style="margin-block-end:16px">
+        <h2 style="margin-block-end:4px">{{ __('payouts.register_title') }}</h2>
+        <p class="hc-hint" style="margin-block-end:12px">{{ __('payouts.register_hint') }}</p>
+        <form wire:submit="register" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end">
+            <x-hc.field :label="__('payouts.family')" for="register-code" style="flex:1 1 200px">
+                <input id="register-code" class="hc-input ltr" wire:model="code" maxlength="20" autocomplete="off" required>
+            </x-hc.field>
+            <x-hc.button type="submit" icon="plus" wire:loading.attr="disabled">{{ __('payouts.register') }}</x-hc.button>
+        </form>
+    </x-hc.card>
+    @elseif($overview['open_event'] && $overview['state'] === 'draft')
+    <div style="margin-block-end:16px"><x-hc.alert type="warning">{{ __('payouts.open_event_draft') }}</x-hc.alert></div>
+    @endif
 
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-block-end:16px">
         <x-hc.stat :label="__('payouts.rows')" :value="number_format($h->rows)" />
@@ -95,8 +114,15 @@
     @if($overview['can_late'])
     <x-hc.card style="margin-block-start:16px">
         <h2 style="margin-block-end:4px">{{ __('payouts.late_title') }}</h2>
-        <p class="hc-hint" style="margin-block-end:12px">{{ __('payouts.late_hint') }}</p>
-        @if($late === [])
+        <p class="hc-hint" style="margin-block-end:12px">{{ __($overview['titled'] ? 'payouts.late_code_hint' : 'payouts.late_hint') }}</p>
+        @if($overview['titled'])
+        <form wire:submit="addLate" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end">
+            <x-hc.field :label="__('payouts.family')" for="late-code" style="flex:1 1 200px">
+                <input id="late-code" class="hc-input ltr" wire:model="lateFamily" maxlength="20" autocomplete="off" required>
+            </x-hc.field>
+            <x-hc.button type="submit" icon="plus" wire:loading.attr="disabled">{{ __('payouts.late_add') }}</x-hc.button>
+        </form>
+        @elseif($late === [])
             <p class="muted">{{ __('payouts.late_none') }}</p>
         @else
         <form wire:submit="addLate" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end">
@@ -109,6 +135,17 @@
             <x-hc.button type="submit" icon="plus" wire:loading.attr="disabled">{{ __('payouts.late_add') }}</x-hc.button>
         </form>
         @endif
+    </x-hc.card>
+    @endif
+
+    @if($canAdminCost)
+    <x-hc.card style="margin-block-start:16px">
+        <form wire:submit="saveAdminCost" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end">
+            <x-hc.field :label="__('payouts.admin_cost')" for="admin-cost" :hint="__('payouts.admin_hint')" style="flex:1 1 220px">
+                <input id="admin-cost" class="hc-input ltr" inputmode="decimal" wire:model="adminCost" maxlength="18">
+            </x-hc.field>
+            <x-hc.button type="submit" variant="secondary" icon="check" wire:loading.attr="disabled">{{ __('payouts.save') }}</x-hc.button>
+        </form>
     </x-hc.card>
     @endif
 

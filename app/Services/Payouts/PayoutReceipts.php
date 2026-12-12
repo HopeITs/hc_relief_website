@@ -43,11 +43,15 @@ final class PayoutReceipts
     public function header(Account $actor, int $center, int $partnerId): object
     {
         $this->authorize($actor, $center, 'distributions.view');
-        $h = DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->join('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
-            ->join('partners as pa', 'pa.id', '=', 'pp.partner_id')->join('programs as pr', 'pr.id', '=', 'pp.program_id')
+        // Left joins: a titled list has no partner, and its distribution may have no program.
+        $h = DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
+            ->leftJoin('partners as pa', 'pa.id', '=', 'pp.partner_id')->leftJoin('programs as pr', 'pr.id', '=', DB::raw('COALESCE(pp.program_id, d.program_id)'))
+            ->leftJoin('budgets as b', 'b.id', '=', 'd.budget_id')->leftJoin('partners as funder', 'funder.id', '=', 'b.funder_partner_id')
             ->where('dp.id', $partnerId)->where('dp.center_id', $center)->where('d.center_id', $center)->whereNull('dp.deleted_at')->whereNull('d.deleted_at')
-            ->first(['dp.id', 'dp.list_approved', 'dp.list_approved_at', 'dp.receipt_approved', 'dp.receipt_approved_at', 'd.id as distribution_id', 'd.name', 'd.kind', 'd.distributed_on', 'd.notes',
-                'pa.name_ar as partner_ar', 'pa.name_en as partner_en', 'pr.id as program_id', 'pr.code as program_code', 'pr.name_ar as program_ar', 'pr.name_en as program_en', 'pr.logo_path as program_logo']);
+            ->selectRaw('dp.id, dp.partner_program_id, dp.admin_cost, dp.list_approved, dp.list_approved_at, dp.receipt_approved, dp.receipt_approved_at, d.id as distribution_id, d.name, d.kind, d.audience, d.distributed_on, d.notes,
+                COALESCE(pa.name_ar, dp.title) as partner_ar, COALESCE(pa.name_en, dp.title) as partner_en, pr.id as program_id, pr.code as program_code, pr.name_ar as program_ar, pr.name_en as program_en, pr.logo_path as program_logo,
+                b.id as budget_id, b.name as budget_name, COALESCE(funder.name_ar, b.funder_name) as budget_funder')
+            ->first();
         abort_if($h === null, 404);
         $rows = $this->rows($center, $partnerId);
         $h->state = $h->receipt_approved ? 'receipt_approved' : ($h->list_approved ? 'approved' : 'draft');
@@ -159,7 +163,9 @@ final class PayoutReceipts
                 'is_received' => true, 'received_at' => $date.' '.now()->format('H:i:s'), 'received_by' => $actor->id, 'receipt_method' => $method,
                 'manual_reason' => $method === 'manual' ? $reason : null, 'signature_path' => $method === 'signature' ? $path : null, 'updated_at' => now(), 'updated_by' => $actor->id,
             ]);
-            $this->funding->noteReceipt($center, $familyId, (int) $partner->partner_program_id, $date);
+            if ($partner->partner_program_id !== null) {
+                $this->funding->noteReceipt($center, $familyId, (int) $partner->partner_program_id, $date);
+            }
             $this->audit->record($actor->id, 'payouts.received', 'succeeded', $center, 'distribution_partners', $partnerId, AccountAuditTrail::changes([], ['family_id' => $familyId, 'method' => $method, 'date' => $date]));
         });
     }

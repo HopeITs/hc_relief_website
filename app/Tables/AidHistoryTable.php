@@ -57,7 +57,7 @@ final class AidHistoryTable extends TableDefinition
     public function base(): Builder
     {
         return DB::table('payout_list_items as pli')->join('distribution_partners as dp', 'dp.id', '=', 'pli.distribution_partner_id')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')
-            ->join('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->join('partners as pa', 'pa.id', '=', 'pp.partner_id')->join('programs as pr', 'pr.id', '=', 'pp.program_id')
+            ->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->leftJoin('partners as pa', 'pa.id', '=', 'pp.partner_id')->leftJoin('programs as pr', 'pr.id', '=', DB::raw('COALESCE(pp.program_id, d.program_id)'))
             ->leftJoin('families as f', 'f.id', '=', 'pli.family_id')->join('centers as c', 'c.id', '=', 'pli.center_id')
             ->where('pli.is_received', true)->whereNull('pli.deleted_at')->whereNull('dp.deleted_at')->whereNull('d.deleted_at')->whereNull('f.deleted_at') // a row with no family passes too
 
@@ -75,7 +75,7 @@ final class AidHistoryTable extends TableDefinition
             new Column('distribution', 'desk.cols.distribution', 'd.name', sortable: true, searchable: true),
             new Column('kind', 'desk.cols.kind', 'd.kind', sortable: true, value: fn ($r) => __('distributions.kinds.'.$r->kind)),
             new Column('program', 'desk.cols.program', 'pr.code', sortable: true, searchable: true),
-            new Column('partner', 'desk.cols.partner', "COALESCE(NULLIF(pa.$name, ''), pa.name_ar)", sortable: true, searchable: true),
+            new Column('partner', 'desk.cols.partner', "COALESCE(NULLIF(pa.$name, ''), pa.name_ar, dp.title)", sortable: true, searchable: true),
             new Column('members', 'desk.cols.members', 'pli.members_count', sortable: true, numeric: true),
             new Column('amount', 'desk.cols.amount', 'pli.amount', sortable: true, numeric: true),
             new Column('center', 'family-ui.center', 'c.'.$name, sortable: true, visible: false),
@@ -91,7 +91,7 @@ final class AidHistoryTable extends TableDefinition
             Filter::dates('received_between', 'desk.cols.received_on', 'pli.received_at'),
             new Filter('year', 'desk.cols.year', fn ($ids) => DB::table('payout_list_items')->whereIn('center_id', $ids)->where('is_received', true)->whereNull('deleted_at')->whereNotNull('received_at')
                 ->selectRaw('YEAR(received_at) as y')->distinct()->orderByDesc('y')->pluck('y', 'y')->all(), fn ($q, $v) => $q->whereRaw('YEAR(pli.received_at) = ?', [(int) $v])),
-            new Filter('program', 'desk.cols.program', fn ($ids) => DB::table('programs')->orderBy('sort_order')->pluck('code', 'id')->all(), fn ($q, $v) => $q->where('pp.program_id', (int) $v)),
+            new Filter('program', 'desk.cols.program', fn ($ids) => DB::table('programs')->orderBy('sort_order')->pluck('code', 'id')->all(), fn ($q, $v) => $q->where('pr.id', (int) $v)),
             new Filter('partner', 'desk.cols.partner', fn ($ids) => DB::table('partners')->whereIn('center_id', $ids)->whereNull('deleted_at')->orderBy('name_ar')->pluck($name, 'id')->all(), fn ($q, $v) => $q->where('pp.partner_id', (int) $v)),
             new Filter('kind', 'desk.cols.kind', fn ($ids) => collect(['cash', 'in_kind'])->mapWithKeys(fn ($k) => [$k => __('distributions.kinds.'.$k)])->all(), fn ($q, $v) => $q->where('d.kind', (string) $v)),
         ];

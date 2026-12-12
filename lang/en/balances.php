@@ -59,6 +59,7 @@ return [
     'no_adjustments' => 'No adjustments.',
     'kind_in_kind' => 'In kind (no amounts)',
     'errors' => [
+        'no_incoming' => 'A list without a partner has no incoming money; what came in is the amount of its budget.',
         'amount' => 'Enter a valid amount (up to two decimals).',
         'reason' => 'Enter the reason (at least 3 characters).',
         'year' => 'The year is not valid.',

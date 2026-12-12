@@ -29,6 +29,12 @@ final class DistributionSetup
 
     public const MAX_ITEMS = 40;
 
+    /** Who receives (schema v8). `roster` waits for the upload of phase 4. */
+    public const AUDIENCES = ['program_partners', 'selected_partners', 'criteria', 'manual', 'open_event'];
+
+    /** Audiences whose lists belong to partners; the others have lists with a title of their own. */
+    public const PARTNER_AUDIENCES = ['program_partners', 'selected_partners'];
+
     public function __construct(private AccountAccess $access, private AccountAuditTrail $audit) {}
 
     public function authorize(Account $actor, int $center, string $capability = 'distributions.view'): void
@@ -66,7 +72,7 @@ final class DistributionSetup
         $kind = in_array($filters['kind'] ?? '', self::KINDS, true) ? $filters['kind'] : null;
 
         return $this->distributions($center)->leftJoin('programs as p', 'p.id', '=', 'distributions.program_id')->leftJoin('payout_scales as s', 's.id', '=', 'distributions.payout_scale_id')
-            ->select(['distributions.id', 'distributions.name', 'distributions.kind', 'distributions.distributed_on', 'distributions.exchange_rate', 'distributions.legacy_id',
+            ->select(['distributions.id', 'distributions.name', 'distributions.kind', 'distributions.audience', 'distributions.distributed_on', 'distributions.exchange_rate', 'distributions.legacy_id',
                 'p.code as program_code', 'p.name_ar as program_ar', 'p.name_en as program_en', 's.name as scale_name'])
             ->selectSub(DB::table('distribution_partners as dp')->whereColumn('dp.distribution_id', 'distributions.id')->whereNull('dp.deleted_at')->selectRaw('COUNT(*)'), 'partners_count')
             ->selectSub(DB::table('distribution_items as di')->whereColumn('di.distribution_id', 'distributions.id')->whereNull('di.deleted_at')->selectRaw('COUNT(*)'), 'items_count')
@@ -93,23 +99,28 @@ final class DistributionSetup
         $row->locked = $this->isLocked($id);
         $row->items = DB::table('distribution_items')->where('distribution_id', $id)->whereNull('deleted_at')->orderBy('id')->get(['id', 'item_name', 'unit', 'quantity', 'basis']);
         $row->partners = $this->partnerRows($id);
+        $row->criteria = $row->audience_criteria === null ? [] : (json_decode((string) $row->audience_criteria, true) ?: []);
 
         return $row;
     }
 
     private function partnerRows(int $distribution): Collection
     {
-        $partners = DB::table('distribution_partners as dp')->join('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->join('partners as pa', 'pa.id', '=', 'pp.partner_id')
-            ->join('programs as pr', 'pr.id', '=', 'pp.program_id')
-            ->where('dp.distribution_id', $distribution)->whereNull('dp.deleted_at')->orderBy('pa.name_ar')->orderBy('dp.id')
-            ->select(['dp.id', 'dp.partner_program_id', 'pa.name_ar', 'pa.name_en', 'pr.code as program_code', 'dp.list_approved', 'dp.receipt_approved', 'dp.admin_cost', 'dp.received_amount'])
-            ->selectSub(DB::table('payout_list_items as pl')->whereColumn('pl.distribution_partner_id', 'dp.id')->whereNull('pl.deleted_at')->selectRaw('COUNT(*)'), 'list_items')
+        // Left joins: a list without a partner is named by its title.
+        $rows = fn () => DB::table('payout_list_items as pl')->whereColumn('pl.distribution_partner_id', 'dp.id')->whereNull('pl.deleted_at');
+        $partners = DB::table('distribution_partners as dp')->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->leftJoin('partners as pa', 'pa.id', '=', 'pp.partner_id')
+            ->leftJoin('programs as pr', 'pr.id', '=', 'pp.program_id')
+            ->where('dp.distribution_id', $distribution)->whereNull('dp.deleted_at')->orderByRaw('COALESCE(pa.name_ar, dp.title)')->orderBy('dp.id')
+            ->selectRaw('dp.id, dp.partner_program_id, COALESCE(pa.name_ar, dp.title) as name_ar, COALESCE(pa.name_en, dp.title) as name_en, pr.code as program_code, dp.list_approved, dp.receipt_approved, dp.admin_cost, dp.received_amount')
+            ->selectSub($rows()->selectRaw('COUNT(*)'), 'list_items')
+            ->selectSub($rows()->where(fn ($q) => $q->whereNotNull('pl.legacy_id')->orWhere('pl.is_received', true))->selectRaw('COUNT(*)'), 'kept_items')
             ->get();
         $slots = DB::table('distribution_slots')->whereIn('distribution_partner_id', $partners->pluck('id')->all() ?: [0])->whereNull('deleted_at')
             ->orderByRaw('slot_date IS NULL')->orderBy('slot_date')->orderBy('id')->get(['id', 'distribution_partner_id', 'slot_date', 'slot_time', 'cancelled_at'])->groupBy('distribution_partner_id');
         foreach ($partners as $p) {
             $p->slots = $slots->get($p->id, collect());
-            $p->removable = ! $p->list_approved && ! $p->receipt_approved && ! $p->list_items && $p->admin_cost === null && $p->received_amount === null;
+            // A draft list goes with its partner; approved lists, money, receipts and desktop rows keep it.
+            $p->removable = ! $p->list_approved && ! $p->receipt_approved && ! $p->kept_items && $p->admin_cost === null && $p->received_amount === null;
         }
 
         return $partners;
@@ -130,21 +141,64 @@ final class DistributionSetup
         return DB::table('partner_programs as pp')->join('partners as pa', 'pa.id', '=', 'pp.partner_id')->join('programs as pr', 'pr.id', '=', 'pp.program_id')
             ->where('pp.center_id', $center)->where('pp.is_active', true)->where('pa.is_active', true)->whereNull('pp.deleted_at')->whereNull('pa.deleted_at')
             ->when($program, fn ($q) => $q->where('pp.program_id', $program))
-            ->whereNotIn('pp.id', DB::table('distribution_partners')->where('distribution_id', $distribution)->whereNull('deleted_at')->select('partner_program_id'))
+            ->whereNotIn('pp.id', DB::table('distribution_partners')->where('distribution_id', $distribution)->whereNull('deleted_at')->whereNotNull('partner_program_id')->select('partner_program_id'))
             ->orderBy('pa.name_ar')->orderBy('pr.sort_order')->get(['pp.id', 'pa.name_ar', 'pa.name_en', 'pr.code as program_code']);
+    }
+
+    /** Active partner links of a program with the families each funds now, for choosing partners of a new distribution. */
+    public function linkOptions(int $center, ?int $program): Collection
+    {
+        return DB::table('partner_programs as pp')->join('partners as pa', 'pa.id', '=', 'pp.partner_id')->join('programs as pr', 'pr.id', '=', 'pp.program_id')
+            ->where('pp.center_id', $center)->where('pp.is_active', true)->where('pa.is_active', true)->whereNull('pp.deleted_at')->whereNull('pa.deleted_at')
+            ->when($program, fn ($q) => $q->where('pp.program_id', $program))->orderBy('pa.name_ar')->orderBy('pr.sort_order')->orderBy('pp.id')
+            ->select(['pp.id', 'pa.name_ar', 'pa.name_en', 'pr.code as program_code'])
+            ->selectSub(DB::table('family_enrollments as fe')->join('families as f', 'f.id', '=', 'fe.family_id')->whereColumn('fe.partner_program_id', 'pp.id')
+                ->where('fe.is_active', true)->whereNull('fe.deleted_at')->whereNull('f.deleted_at')->selectRaw('COUNT(*)'), 'families')
+            ->get();
+    }
+
+    /** Partners of the program that have families but are not in the distribution yet (added to the program later, or removed). */
+    public function missingLinks(int $center, int $distribution): Collection
+    {
+        $available = $this->availableLinks($center, $distribution)->pluck('id')->flip();
+        $program = $this->distributions($center)->where('id', $distribution)->value('program_id');
+
+        return $this->linkOptions($center, $program === null ? null : (int) $program)->filter(fn ($l) => $l->families > 0 && $available->has($l->id))->values();
+    }
+
+    public function addMissingPartners(Account $actor, int $center, int $distribution): int
+    {
+        $this->authorize($actor, $center, 'distributions.manage');
+
+        return DB::transaction(function () use ($actor, $center, $distribution) {
+            abort_if($this->distributions($center)->where('id', $distribution)->lockForUpdate()->first() === null, 404);
+            $links = $this->missingLinks($center, $distribution);
+            foreach ($links as $link) {
+                $this->addPartner($actor, $center, $distribution, $link->id);
+            }
+
+            return $links->count();
+        });
+    }
+
+    /** Budgets a distribution can be put on. */
+    public function budgetOptions(int $center): Collection
+    {
+        return DB::table('budgets')->where('center_id', $center)->whereNull('deleted_at')->orderByDesc('starts_on')->orderByDesc('id')->get(['id', 'name', 'currency']);
     }
 
     // The distribution ----------------------------------------------------------------------------------------------
 
     /**
-     * @param  array<string, mixed>  $input  name, kind, program_id, distributed_on, exchange_rate, payout_scale_id, notes, items[]
+     * @param  array<string, mixed>  $input  name, kind, program_id, distributed_on, exchange_rate, payout_scale_id, notes, items[];
+     *                                       audience, budget_id, in_kind_cost; links[] = partner links to attach (new distributions)
      */
     public function save(Account $actor, int $center, ?int $id, array $input): int
     {
         $this->authorize($actor, $center, 'distributions.manage');
         $v = $this->clean($input);
 
-        return DB::transaction(function () use ($actor, $center, $id, $v) {
+        return DB::transaction(function () use ($actor, $center, $id, $v, $input) {
             $before = $id === null ? null : $this->distributions($center)->where('id', $id)->lockForUpdate()->first();
             abort_if($id !== null && $before === null, 404);
             $locked = $id !== null && $this->isLocked($id);
@@ -166,13 +220,23 @@ final class DistributionSetup
                 ->where(fn ($q) => $q->whereNull('deleted_at')->orWhere('id', $before?->payout_scale_id))->exists())) {
                 $errors['payout_scale_id'] = __('distributions.errors.scale_required');
             }
+            $audience = array_key_exists('audience', $input) ? $input['audience'] : ($before->audience ?? 'program_partners');
+            if (! in_array($audience, self::AUDIENCES, true) && $audience !== $before?->audience) {
+                $errors['audience'] = __('distributions.errors.audience');
+            }
+            $values['audience'] = $audience;
+            $links = $before === null && in_array($audience, self::PARTNER_AUDIENCES, true) && is_array($input['links'] ?? null) ? array_values(array_unique(array_map('intval', $input['links']))) : null;
+            if ($links !== null && $audience === 'program_partners' && $values['program_id'] === null) {
+                $errors['program_id'] = __('distributions.errors.program_required');
+            }
+            $this->checkBudget($actor, $center, $before, $input, $values, $errors);
             $existing = $id === null ? collect() : DB::table('distribution_items')->where('distribution_id', $id)->lockForUpdate()->get()->keyBy('id');
             $items = $this->checkItems($v['items'], $values['kind'], $errors);
             if ($locked && $before) {
-                $rateChanged = ($before->exchange_rate === null) !== ($values['exchange_rate'] === null)
-                    || ($before->exchange_rate !== null && (float) $before->exchange_rate !== (float) $values['exchange_rate']);
+                // A rate that was never really entered (empty or 1) may still be filled in: it changes no payout, only how a budget converts.
+                $rateChanged = (float) $before->exchange_rate > 1 && (float) $before->exchange_rate !== (float) $values['exchange_rate'];
                 if ($before->kind !== $values['kind'] || (int) $before->program_id !== (int) $values['program_id'] || (int) $before->payout_scale_id !== (int) $values['payout_scale_id']
-                    || $rateChanged || $this->itemChanges($existing, $items) !== []) {
+                    || $before->audience !== $values['audience'] || $rateChanged || $this->itemChanges($existing, $items) !== []) {
                     $errors['locked'] = __('distributions.errors.locked');
                 }
             }
@@ -193,6 +257,16 @@ final class DistributionSetup
             }
             $this->writeItems($actor, $center, $id, $existing, $items);
             $this->audit->record($actor->id, $before ? 'distributions.updated' : 'distributions.created', 'succeeded', $center, 'distributions', $id, array_merge($changes ?? [], $itemChanges));
+            if ($before !== null && ! $locked) {
+                $this->realign($actor, $center, $before, $values);
+            }
+            foreach ($links ?? [] as $link) {
+                $this->addPartner($actor, $center, $id, $link);
+            }
+            if ($values['audience'] === 'open_event' && ! DB::table('distribution_partners')->where('distribution_id', $id)->whereNull('deleted_at')->exists()) {
+                DB::table('distribution_partners')->insert(['center_id' => $center, 'distribution_id' => $id, 'title' => __('distributions.open_event_list'),
+                    'created_at' => now(), 'created_by' => $actor->id, 'updated_at' => now(), 'updated_by' => $actor->id]);
+            }
 
             return $id;
         });
@@ -216,7 +290,7 @@ final class DistributionSetup
             $errors['distributed_on'] = __('distributions.errors.date');
         }
         $rate = null;
-        if ($kind === 'cash') {
+        if ($kind === 'cash' || (filled($input['budget_id'] ?? null) && filled($input['exchange_rate'] ?? null))) {
             $raw = is_string($input['exchange_rate'] ?? null) ? trim(str_replace(',', '', $input['exchange_rate'])) : ($input['exchange_rate'] ?? null);
             if ($raw !== null && $raw !== '') {
                 if (! is_numeric($raw) || (float) $raw <= 0 || (float) $raw > 9999999999.9999 || preg_match('/^\d+(\.\d{1,4})?$/', (string) $raw) !== 1) {
@@ -225,7 +299,8 @@ final class DistributionSetup
                     $rate = number_format((float) $raw, 4, '.', '');
                 }
             }
-        } elseif (filled($input['exchange_rate'] ?? null) || filled($input['payout_scale_id'] ?? null)) {
+        } elseif (filled($input['payout_scale_id'] ?? null) || (filled($input['exchange_rate'] ?? null) && ! filled($input['budget_id'] ?? null))) {
+            // An in-kind distribution carries a rate only to convert it into its budget's currency.
             $errors['kind'] = __('distributions.errors.kind_mix');
         }
         $notes = is_string($input['notes'] ?? null) ? trim($input['notes']) : '';
@@ -239,6 +314,59 @@ final class DistributionSetup
             'name' => $name, 'kind' => $kind, 'program_id' => $program, 'distributed_on' => $date === '' ? null : $date, 'exchange_rate' => $rate,
             'payout_scale_id' => $scale, 'notes' => $notes === '' ? null : $notes,
         ]];
+    }
+
+    /** The budget link and the in-kind cost. Without balances.view the account cannot see budgets, so both stay as they are. */
+    private function checkBudget(Account $actor, int $center, ?object $before, array $input, array &$values, array &$errors): void
+    {
+        $sees = $this->access->check($actor, $center, 'balances.view');
+        $budgetId = $sees && array_key_exists('budget_id', $input) ? (filled($input['budget_id']) ? (int) $input['budget_id'] : null) : ($before->budget_id ?? null);
+        $budget = $budgetId === null ? null : DB::table('budgets')->where('id', $budgetId)->where('center_id', $center)->whereNull('deleted_at')->first(['id', 'currency']);
+        if ($budgetId !== null && $budget === null) {
+            $errors['budget_id'] = __('distributions.errors.budget');
+        }
+        $values['budget_id'] = $budget?->id;
+        if ($budget && $budget->currency !== 'SYP' && $values['kind'] === 'cash' && (float) $values['exchange_rate'] <= 1 && ! isset($errors['exchange_rate'])) {
+            $errors['exchange_rate'] = __('distributions.errors.rate_for_budget', ['currency' => __('budgets.currencies.'.$budget->currency)]);
+        }
+        $raw = array_key_exists('in_kind_cost', $input) ? str_replace(',', '', trim((string) $input['in_kind_cost'])) : (string) ($before->in_kind_cost ?? '');
+        if ($values['kind'] !== 'in_kind') {
+            $raw = '';
+        }
+        if ($raw !== '' && preg_match('/\A\d{1,12}(\.\d{1,2})?\z/', $raw) !== 1) {
+            $errors['in_kind_cost'] = __('distributions.errors.cost');
+            $raw = '';
+        }
+        $values['in_kind_cost'] = $raw === '' ? null : number_format((float) $raw, 2, '.', '');
+    }
+
+    /** Before any list has a row: partners that no longer fit the audience or program leave, with their slots and chosen families. */
+    private function realign(Account $actor, int $center, object $before, array $values): void
+    {
+        $wasPartners = in_array($before->audience, self::PARTNER_AUDIENCES, true);
+        $isPartners = in_array($values['audience'], self::PARTNER_AUDIENCES, true);
+        $typeChanged = $wasPartners !== $isPartners || (! $isPartners && $before->audience !== $values['audience']);
+        $programChanged = $isPartners && $values['program_id'] !== null && (int) $before->program_id !== (int) $values['program_id'];
+        if (! $typeChanged && ! $programChanged) {
+            return;
+        }
+        $leaving = DB::table('distribution_partners as dp')->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->where('dp.distribution_id', $before->id)->whereNull('dp.deleted_at')
+            ->when(! $typeChanged, fn ($q) => $q->where('pp.program_id', '!=', $values['program_id']))->pluck('dp.id')->all();
+        $stamp = ['deleted_at' => now(), 'updated_at' => now(), 'updated_by' => $actor->id];
+        DB::table('distribution_slots')->whereIn('distribution_partner_id', $leaving ?: [0])->whereNull('deleted_at')->update($stamp);
+        DB::table('distribution_partners')->whereIn('id', $leaving ?: [0])->update($stamp);
+        if ($typeChanged) {
+            DB::table('distribution_targets')->where('distribution_id', $before->id)->whereNull('deleted_at')->update($stamp + ['note' => 'auto']);
+        }
+        if ($typeChanged || $leaving !== []) {
+            $this->audit->record($actor->id, 'distributions.lists_replaced', 'succeeded', $center, 'distributions', $before->id,
+                [['field' => 'audience', 'before' => $before->audience, 'after' => $values['audience']], ['field' => 'lists_removed', 'before' => count($leaving), 'after' => 0]]);
+        }
+        if ($programChanged && $values['audience'] === 'program_partners') {
+            foreach ($this->linkOptions($center, (int) $values['program_id'])->where('families', '>', 0) as $link) {
+                $this->addPartner($actor, $center, (int) $before->id, $link->id);
+            }
+        }
     }
 
     private static function validDate(string $date): bool
@@ -355,6 +483,7 @@ final class DistributionSetup
             $partnerIds = DB::table('distribution_partners')->where('distribution_id', $id)->whereNull('deleted_at')->pluck('id')->all();
             DB::table('distribution_slots')->whereIn('distribution_partner_id', $partnerIds ?: [0])->whereNull('deleted_at')->update($stamp);
             DB::table('distribution_partners')->where('distribution_id', $id)->whereNull('deleted_at')->update($stamp);
+            DB::table('distribution_targets')->where('distribution_id', $id)->whereNull('deleted_at')->update($stamp);
             DB::table('distribution_items')->where('distribution_id', $id)->whereNull('deleted_at')->update($stamp);
             DB::table('distributions')->where('id', $id)->update($stamp);
             $this->audit->record($actor->id, 'distributions.deleted', 'succeeded', $center, 'distributions', $id, [['field' => 'name', 'before' => $before->name, 'after' => null]]);
@@ -375,6 +504,9 @@ final class DistributionSetup
         return DB::transaction(function () use ($actor, $center, $distribution, $link) {
             $dist = $this->distributions($center)->where('id', $distribution)->lockForUpdate()->first();
             abort_if($dist === null, 404);
+            if (! in_array($dist->audience, self::PARTNER_AUDIENCES, true)) {
+                throw ValidationException::withMessages(['partner_program_id' => __('distributions.errors.no_partners_audience')]);
+            }
             $row = DB::table('partner_programs as pp')->join('partners as pa', 'pa.id', '=', 'pp.partner_id')
                 ->where('pp.id', $link)->where('pp.center_id', $center)->where('pp.is_active', true)->where('pa.is_active', true)->whereNull('pp.deleted_at')->whereNull('pa.deleted_at')
                 ->first(['pp.id', 'pp.program_id']);
@@ -411,22 +543,24 @@ final class DistributionSetup
         return $row;
     }
 
-    /** Only a partner with no list, approval or money yet can leave; its slots go with it. */
+    /** A partner (or a titled list) can leave until its list is approved or has money or receipts; a draft list and slots go with it. */
     public function removePartner(Account $actor, int $center, int $id): void
     {
         $this->authorize($actor, $center, 'distributions.manage');
         DB::transaction(function () use ($actor, $center, $id) {
             $row = $this->lockPartner($center, $id);
             $used = $row->list_approved || $row->receipt_approved || $row->admin_cost !== null || $row->received_amount !== null
-                || DB::table('payout_list_items')->where('distribution_partner_id', $id)->exists();
+                || DB::table('payout_list_items')->where('distribution_partner_id', $id)->where(fn ($q) => $q->whereNotNull('legacy_id')->orWhere('is_received', true))->exists();
             if ($used) {
                 throw ValidationException::withMessages(['partner' => __('distributions.errors.partner_in_use')]);
             }
             $stamp = ['deleted_at' => now(), 'updated_at' => now(), 'updated_by' => $actor->id];
             DB::table('distribution_slots')->where('distribution_partner_id', $id)->whereNull('deleted_at')->update($stamp);
+            $drafts = DB::table('payout_list_items')->where('distribution_partner_id', $id)->whereNull('deleted_at')->update($stamp);
+            DB::table('distribution_targets')->where('distribution_partner_id', $id)->whereNull('deleted_at')->update($stamp + ['note' => 'auto']);
             DB::table('distribution_partners')->where('id', $id)->update($stamp);
             $this->audit->record($actor->id, 'distributions.partner_removed', 'succeeded', $center, 'distribution_partners', $id,
-                [['field' => 'partner_program_id', 'before' => (int) $row->partner_program_id, 'after' => null]]);
+                [['field' => 'partner_program_id', 'before' => $row->partner_program_id, 'after' => null], ['field' => 'draft_rows', 'before' => $drafts, 'after' => 0]]);
         });
     }
 

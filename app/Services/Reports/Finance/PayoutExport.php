@@ -47,16 +47,16 @@ final class PayoutExport
         abort_if($month !== null && ($year === null || $month < 1 || $month > 12), 404);
         abort_if($distribution === null && $year === null && $picked === [] && empty($scope['all']), 404);
 
-        $lists = DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->join('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
-            ->join('partners as pa', 'pa.id', '=', 'pp.partner_id')->join('programs as pr', 'pr.id', '=', 'pp.program_id')
+        $lists = DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
+            ->leftJoin('partners as pa', 'pa.id', '=', 'pp.partner_id')->leftJoin('programs as pr', 'pr.id', '=', DB::raw('COALESCE(pp.program_id, d.program_id)'))
             ->where('dp.center_id', $center)->where('d.center_id', $center)->where('dp.list_approved', true)->whereNull('dp.deleted_at')->whereNull('d.deleted_at')
             ->when($distribution !== null, fn ($q) => $q->where('d.id', $distribution))
             ->when($year !== null && $distribution === null, fn ($q) => $q->whereRaw('YEAR(COALESCE(d.distributed_on, d.created_at)) = ?', [$year]))
             ->when($month !== null, fn ($q) => $q->whereRaw('MONTH(COALESCE(d.distributed_on, d.created_at)) = ?', [$month]))
             ->when($partner !== null, fn ($q) => $q->where('pa.id', $partner))
             ->when($picked !== [], fn ($q) => $q->whereIn('dp.id', $picked))
-            ->orderBy('d.distributed_on')->orderBy('d.id')->orderBy('pa.name_ar')->orderBy('dp.id')
-            ->get(['dp.id', 'd.name', 'd.kind', 'pa.name_ar as partner', 'pr.code as program']);
+            ->orderBy('d.distributed_on')->orderBy('d.id')->orderByRaw('COALESCE(pa.name_ar, dp.title)')->orderBy('dp.id')
+            ->get(['dp.id', 'd.name', 'd.kind', DB::raw('COALESCE(pa.name_ar, dp.title) as partner'), 'pr.code as program']);
         abort_if($lists->isEmpty(), 404, __('finance.export_none'));
         $total = DB::table('payout_list_items')->where('center_id', $center)->whereIn('distribution_partner_id', $lists->pluck('id'))->whereNull('deleted_at')->count();
         if ($total > self::MAX_ROWS) {
@@ -71,7 +71,7 @@ final class PayoutExport
             foreach ($lists as $list) {
                 $cash = $list->kind === 'cash';
                 yield [
-                    'sheet' => ($multiple ? $list->name.' - ' : '').$list->partner.' '.$list->program,
+                    'sheet' => ($multiple ? $list->name.' - ' : '').trim($list->partner.' '.$list->program),
                     'headings' => [__('finance.x_family'), __('finance.x_receiver'), __('finance.x_members'), __($cash ? 'finance.x_amount' : 'finance.x_items'), __('finance.x_received'), __('finance.x_received_on'), __('finance.x_method'), __('finance.x_staff'), __('finance.x_reason')],
                     'numeric' => $cash ? [2, 3] : [2],
                     'rows' => (function () use ($list, $actor, $center, $cash, $only) {

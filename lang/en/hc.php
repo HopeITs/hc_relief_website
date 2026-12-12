@@ -15,7 +15,7 @@ return [
 
     'group_families' => 'Families and visits', 'group_distributions' => 'Distributions and partners', 'group_follow' => 'Follow-up', 'group_admin' => 'Administration', 'group_help' => 'Help',
     'nav_home' => 'Home', 'nav_families' => 'Families', 'nav_active_families' => 'Active families', 'nav_people' => 'People', 'nav_visits' => 'Visits',
-    'nav_distribution_lists' => 'Distribution lists', 'nav_distribution_calendar' => 'Distribution calendar', 'nav_partners' => 'Partners and programs', 'nav_distributions' => 'Distributions', 'nav_balances' => 'Partner balances', 'nav_finance_report' => 'Finance reports', 'nav_payout_scales' => 'Payout scales',
+    'nav_distribution_lists' => 'Distribution lists', 'nav_distribution_calendar' => 'Distribution calendar', 'nav_partners' => 'Partners and programs', 'nav_distributions' => 'Distributions', 'nav_balances' => 'Partner balances', 'nav_budgets' => 'Budgets', 'nav_finance_report' => 'Finance reports', 'nav_payout_scales' => 'Payout scales',
     'nav_attachments' => 'Attachments', 'nav_complaints' => 'Complaints', 'nav_criteria' => 'Criteria', 'nav_reports' => 'Reports', 'nav_search' => 'Search',
     'nav_accounts' => 'Accounts and permissions', 'nav_lookups' => 'Lists', 'nav_audit' => 'Event log', 'nav_help' => 'What\'s new',
 

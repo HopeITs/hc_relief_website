@@ -53,8 +53,8 @@
                     <tr wire:key="directory-list-{{ $row->id }}">
                         @if($canExport)<td data-label="{{ __('distributions.select') }}">@if($row->list_approved)<input type="checkbox" value="{{ $row->id }}" wire:model.live="selected" aria-label="{{ __('distributions.select') }}: {{ $row->distribution_name }} — {{ $name($row) }}">@endif</td>@endif
                         <td data-label="{{ __('distributions.distribution_filter') }}"><a class="row-link" dir="auto" href="{{ route('distributions.index', ['locale' => app()->getLocale(), 'center' => $centerId, 'distribution' => $row->distribution_id]) }}">{{ $row->distribution_name }}</a></td>
-                        <td data-label="{{ __('distributions.partner_profile') }}"><a class="row-link" dir="auto" href="{{ route('distribution-lists.index', ['locale' => app()->getLocale(), 'center' => $centerId, 'partner' => $row->partner_id]) }}">{{ $name($row) }}</a></td>
-                        <td data-label="{{ __('distributions.fields.program_id') }}"><bdi dir="ltr">{{ $row->program_code }}</bdi></td>
+                        <td data-label="{{ __('distributions.partner_profile') }}">@if($row->partner_id)<a class="row-link" dir="auto" href="{{ route('distribution-lists.index', ['locale' => app()->getLocale(), 'center' => $centerId, 'partner' => $row->partner_id]) }}">{{ $name($row) }}</a>@else<span dir="auto">{{ $name($row) }}</span>@endif</td>
+                        <td data-label="{{ __('distributions.fields.program_id') }}"><bdi dir="ltr">{{ $row->program_code ?: '—' }}</bdi></td>
                         <td data-label="{{ __('distributions.fields.distributed_on') }}"><bdi dir="ltr">{{ $row->distributed_on ? substr($row->distributed_on, 0, 10) : '—' }}</bdi></td>
                         <td data-label="{{ __('distributions.list_state') }}"><x-hc.badge :tone="$listState === 'draft' ? 'warn' : 'ok'">{{ __('payouts.state_'.$listState) }}</x-hc.badge></td>
                         <td data-label="{{ __('distributions.list_rows') }}">{{ number_format($row->rows_count) }}</td>

@@ -3,7 +3,7 @@
 @php($loc = $ar ? 'ar_SY' : 'en')
 @php($name = fn ($row) => $ar ? $row->name_ar : ($row->name_en ?: $row->name_ar))
 @php($time = fn ($s) => $s->start_time ? \App\Services\Distributions\Calendar::label($s->start_time) : ($s->slot_time ?: '—'))
-@php($tone = fn ($s) => ['F2F' => 'cal-f2f', 'MPC' => 'cal-mpc'][$s->program_code] ?? 'cal-other')
+@php($tone = fn ($s) => ['F2F' => 'cal-f2f', 'MPC' => 'cal-mpc'][$s->program_code ?? ''] ?? 'cal-other')
 @php($listUrl = fn ($s) => route('payouts.show', ['locale' => app()->getLocale(), 'center' => $centerId, 'partner' => $s->distribution_partner_id]))
 <div class="cal-screen">
     @once

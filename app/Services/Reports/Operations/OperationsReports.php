@@ -74,7 +74,7 @@ final class OperationsReports
         $q = DB::table('families as fa')->where('fa.center_id', $center)->whereNull('fa.deleted_at')->select('fa.id');
         if (filled($f['distribution'] ?? null)) {
             $q->whereIn('fa.id', fn ($s) => $s->select('pli.family_id')->from('payout_list_items as pli')->join('distribution_partners as dp', 'dp.id', '=', 'pli.distribution_partner_id')
-                ->join('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->where('dp.center_id', $center)->where('dp.distribution_id', (int) $f['distribution'])
+                ->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->where('dp.center_id', $center)->where('dp.distribution_id', (int) $f['distribution'])
                 ->whereNull('dp.deleted_at')->whereNull('pli.deleted_at')->when(filled($f['partner'] ?? null), fn ($w) => $w->where('pp.partner_id', (int) $f['partner'])));
         }
         if (($f['scope'] ?? 'all') === 'active' || filled($f['program'] ?? null)) {
@@ -142,7 +142,7 @@ final class OperationsReports
     /** The family codes and receiver names of a distribution's lists. @return Collection<int, object> keyed by family id */
     private function distributionFamilies(int $center, int $distribution, ?int $partner): Collection
     {
-        return DB::table('payout_list_items as pli')->join('distribution_partners as dp', 'dp.id', '=', 'pli.distribution_partner_id')->join('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
+        return DB::table('payout_list_items as pli')->join('distribution_partners as dp', 'dp.id', '=', 'pli.distribution_partner_id')->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
             ->join('families as fa', 'fa.id', '=', 'pli.family_id')
             ->leftJoin('family_members as fm', fn ($j) => $j->on('fm.family_id', '=', 'fa.id')->where('fm.is_receiver', true)->whereNull('fm.deleted_at')->whereNull('fm.left_on'))
             ->leftJoin('people as p', 'p.id', '=', 'fm.person_id')
@@ -179,14 +179,16 @@ final class OperationsReports
         $distributions = DB::table('distributions')->where('center_id', $center)->whereNull('deleted_at')->whereRaw('YEAR(COALESCE(distributed_on, created_at)) = ?', [$year])
             ->when($program !== null, fn ($q) => $q->where('program_id', $program))->orderByRaw('COALESCE(distributed_on, created_at)')->orderBy('id')->pluck('name', 'id')->all();
         $rows = [];
-        $lists = DB::table('distribution_partners as dp')->join('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->join('partners as pa', 'pa.id', '=', 'pp.partner_id')->join('programs as pr', 'pr.id', '=', 'pp.program_id')
+        $lists = DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
+            ->leftJoin('partners as pa', 'pa.id', '=', 'pp.partner_id')->leftJoin('programs as pr', 'pr.id', '=', DB::raw('COALESCE(pp.program_id, d.program_id)'))
             ->leftJoin('distribution_slots as s', fn ($j) => $j->on('s.distribution_partner_id', '=', 'dp.id')->whereNull('s.deleted_at')->whereNull('s.cancelled_at'))
             ->where('dp.center_id', $center)->whereIn('dp.distribution_id', array_keys($distributions) ?: [0])->whereNull('dp.deleted_at')
-            ->groupBy('dp.id', 'dp.distribution_id', 'pa.id', 'pa.name_ar', 'pa.name_en', 'pr.code')
-            ->selectRaw('dp.distribution_id, pa.id as partner_id, pa.name_ar, pa.name_en, pr.code, MIN(s.slot_date) as slot_date, MIN(s.slot_time) as slot_time')->orderBy('pa.name_ar')->get();
+            ->groupBy('dp.id', 'dp.distribution_id', 'dp.title', 'pa.id', 'pa.name_ar', 'pa.name_en', 'pr.code')
+            ->selectRaw('dp.distribution_id, pa.id as partner_id, COALESCE(pa.name_ar, dp.title) as name_ar, COALESCE(pa.name_en, dp.title) as name_en, pr.code, MIN(s.slot_date) as slot_date, MIN(s.slot_time) as slot_time')
+            ->orderByRaw('COALESCE(pa.name_ar, dp.title)')->get();
         foreach ($lists as $l) {
-            $key = $l->partner_id.'-'.$l->code;
-            $rows[$key] ??= ['partner' => $ar ? $l->name_ar : ($l->name_en ?: $l->name_ar), 'program' => $l->code, 'cells' => array_fill_keys(array_keys($distributions), null)];
+            $key = ($l->partner_id ?? $l->name_ar).'-'.$l->code;
+            $rows[$key] ??= ['partner' => $ar ? $l->name_ar : ($l->name_en ?: $l->name_ar), 'program' => (string) $l->code, 'cells' => array_fill_keys(array_keys($distributions), null)];
             $rows[$key]['cells'][(int) $l->distribution_id] = $l->slot_date === null ? null : trim($l->slot_date.' '.$l->slot_time);
         }
 

@@ -31,6 +31,7 @@ final class Navigation
             ['key' => 'payout_scales', 'icon' => 'coins', 'route' => 'distributions.scales', 'capability' => 'distributions.view'],
             ['key' => 'finance_report', 'icon' => 'chart', 'route' => 'reports.finance', 'capability' => 'balances.view'],
             ['key' => 'balances', 'icon' => 'coins', 'route' => 'balances.index', 'capability' => 'balances.view'],
+            ['key' => 'budgets', 'icon' => 'wallet', 'route' => 'budgets.index', 'capability' => 'balances.view'],
         ],
         'follow' => [
             ['key' => 'attachments', 'icon' => 'file', 'route' => 'attachments.index', 'capability' => null],

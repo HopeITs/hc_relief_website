@@ -1,7 +1,11 @@
 <?php
 
 return [
+    'register_title' => 'Record a family that came', 'register_hint' => 'Enter the family code: it is added to the list and the receipt opens.', 'register' => 'Record', 'open_event_draft' => 'Approve the list first to start recording families.',
+    'confirm_open_event' => 'Approve the list to start recording families?', 'late_code_hint' => 'Enter the family code to add it to this approved list.', 'admin_cost' => 'Admin cost (SYP)', 'admin_hint' => 'Taken from what remains of the budget.', 'admin_saved' => 'Admin cost saved.',
+    'list_title' => 'List',
     'errors' => [
+        'unknown_code' => 'No family with this code in the center.', 'register_state' => 'Recording needs an open distribution whose list is approved and its receipt not yet approved.',
         'no_scale' => 'Choose a payout scale with steps for the cash distribution before generating the list.',
         'no_items' => 'Add at least one item to the in-kind distribution before generating the list.',
         'frozen' => 'The list is approved and frozen; only late additions are possible.',

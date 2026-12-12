@@ -22,9 +22,10 @@ final class ListDirectory
     {
         return DB::table('distribution_partners as dp')
             ->join('distributions as d', fn ($j) => $j->on('d.id', '=', 'dp.distribution_id')->on('d.center_id', '=', 'dp.center_id'))
-            ->join('partner_programs as pp', fn ($j) => $j->on('pp.id', '=', 'dp.partner_program_id')->on('pp.center_id', '=', 'dp.center_id'))
-            ->join('partners as pa', fn ($j) => $j->on('pa.id', '=', 'pp.partner_id')->on('pa.center_id', '=', 'pp.center_id'))
-            ->join('programs as pr', 'pr.id', '=', 'pp.program_id')
+            // Left joins: a list without a partner is named by its title.
+            ->leftJoin('partner_programs as pp', fn ($j) => $j->on('pp.id', '=', 'dp.partner_program_id')->on('pp.center_id', '=', 'dp.center_id'))
+            ->leftJoin('partners as pa', fn ($j) => $j->on('pa.id', '=', 'pp.partner_id')->on('pa.center_id', '=', 'pp.center_id'))
+            ->leftJoin('programs as pr', 'pr.id', '=', DB::raw('COALESCE(pp.program_id, d.program_id)'))
             ->where('dp.center_id', $center)->whereNull('dp.deleted_at')->whereNull('d.deleted_at')->whereNull('pp.deleted_at')->whereNull('pa.deleted_at');
     }
 
@@ -59,7 +60,7 @@ final class ListDirectory
             $query->where('dp.receipt_approved', true);
         }
         $rows = $query->select('dp.id', 'dp.center_id', 'd.id as distribution_id', 'd.name as distribution_name', 'd.distributed_on', 'd.kind',
-            'pa.id as partner_id', 'pa.name_ar', 'pa.name_en', 'pr.code as program_code', 'dp.list_approved', 'dp.receipt_approved')
+            'pa.id as partner_id', DB::raw('COALESCE(pa.name_ar, dp.title) as name_ar'), DB::raw('COALESCE(pa.name_en, dp.title) as name_en'), 'pr.code as program_code', 'dp.list_approved', 'dp.receipt_approved')
             ->selectSub(DB::table('payout_list_items as pl')->whereColumn('pl.distribution_partner_id', 'dp.id')->whereColumn('pl.center_id', 'dp.center_id')->whereNull('pl.deleted_at')->selectRaw('COUNT(*)'), 'rows_count')
             ->orderByDesc(DB::raw('COALESCE(d.distributed_on, d.created_at)'))->orderByDesc('dp.id')->paginate(25);
 

@@ -192,9 +192,9 @@ class Panel extends Component
             $data['name'] = AttachmentStore::labels($this->owner, [$this->ownerId])[$this->ownerId] ?? '#'.$this->ownerId;
             $data['categories'] = $this->store()->categories($this->owner);
             if ($this->owner === 'distribution') {
-                $data['partners'] = DB::table('distribution_partners as dp')->join('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
-                    ->join('partners as p', 'p.id', '=', 'pp.partner_id')->where('dp.distribution_id', $this->ownerId)->where('dp.center_id', $this->centerId)
-                    ->select('dp.id')->selectRaw((app()->getLocale() === 'ar' ? 'p.name_ar' : 'COALESCE(p.name_en, p.name_ar)').' as label')
+                $data['partners'] = DB::table('distribution_partners as dp')->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
+                    ->leftJoin('partners as p', 'p.id', '=', 'pp.partner_id')->where('dp.distribution_id', $this->ownerId)->where('dp.center_id', $this->centerId)
+                    ->select('dp.id')->selectRaw((app()->getLocale() === 'ar' ? 'COALESCE(p.name_ar, dp.title)' : 'COALESCE(p.name_en, p.name_ar, dp.title)').' as label')
                     ->pluck('label', 'id');
             }
         }

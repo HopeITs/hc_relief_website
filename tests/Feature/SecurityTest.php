@@ -18,7 +18,7 @@ class SecurityTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const SECRETS = ['SECRETFAMILY', 'SECRETPERSON', 'SECRETPARTNER', 'SECRETDIST', 'SECRETCOMPLAINT', 'SECRETFILE'];
+    private const SECRETS = ['SECRETFAMILY', 'SECRETPERSON', 'SECRETPARTNER', 'SECRETDIST', 'SECRETCOMPLAINT', 'SECRETFILE', 'SECRETBUDGET', 'SECRETFUNDER'];
 
     private int $center;
 
@@ -40,6 +40,7 @@ class SecurityTest extends TestCase
         $partner = $this->add('partners', ['name_ar' => 'SECRETPARTNER', 'partner_group_id' => DB::table('partner_groups')->value('id')]);
         $link = $this->add('partner_programs', ['partner_id' => $partner, 'program_id' => $program]);
         $distribution = $this->add('distributions', ['name' => 'SECRETDIST', 'kind' => 'cash', 'program_id' => $program, 'distributed_on' => now()->toDateString()]);
+        $this->ids['budget'] = $this->add('budgets', ['name' => 'SECRETBUDGET', 'funder_name' => 'SECRETFUNDER', 'amount' => 1, 'currency' => 'SYP', 'starts_on' => now()->toDateString()]);
         $this->ids['partner'] = $this->add('distribution_partners', ['distribution_id' => $distribution, 'partner_program_id' => $link]);
         $this->ids['visit'] = $this->add('visits', ['family_id' => $this->ids['family'], 'visit_type_id' => DB::table('visit_types')->value('id'), 'state' => 'done', 'visited_on' => now()->toDateString()]);
         $this->ids['complaint'] = $this->add('complaints', ['family_id' => $this->ids['family'], 'within_criteria' => 'not_studied', 'status' => 'new', 'description' => 'SECRETCOMPLAINT']);

@@ -22,6 +22,9 @@ class Index extends Component
     #[Url]
     public string $program = '';
 
+    #[Url]
+    public string $budget = '';
+
     public string $exportDistribution = '';
 
     public function mount(): void
@@ -40,9 +43,9 @@ class Index extends Component
     {
         if ($property === 'centerId') {
             $this->report()->years(auth()->user(), $this->centerId);
-            $this->reset('year', 'program', 'exportDistribution');
+            $this->reset('year', 'program', 'budget', 'exportDistribution');
         }
-        if (in_array($property, ['year', 'by', 'program'], true)) {
+        if (in_array($property, ['year', 'by', 'program', 'budget'], true)) {
             $this->by = in_array($this->by, FinanceReport::GROUPS, true) ? $this->by : 'partner';
             $this->exportDistribution = '';
         }
@@ -53,7 +56,7 @@ class Index extends Component
         $user = auth()->user();
         $r = $this->report();
         $year = filled($this->year) ? (int) $this->year : null;
-        $filters = ['year' => $year, 'program' => $this->program];
+        $filters = ['year' => $year, 'program' => $this->program, 'budget' => $this->budget];
         $report = $r->report($user, $this->centerId, $this->by, $filters);
 
         return view('livewire.reports.finance.index', [
@@ -61,6 +64,7 @@ class Index extends Component
             'years' => $r->years($user, $this->centerId),
             'programs' => DB::table('programs')->orderBy('sort_order')->get(['id', 'code', 'name_ar', 'name_en']),
             'centers' => app(AccountAccess::class)->centers($user, 'balances.view'),
+            'budgets' => DB::table('budgets')->where('center_id', $this->centerId)->whereNull('deleted_at')->orderByDesc('starts_on')->orderByDesc('id')->get(['id', 'name']),
             'distributions' => $r->distributions($user, $this->centerId, $year),
             'mismatches' => $year === null ? null : $r->reconcile($user, $this->centerId, $year),
             'canExport' => $r->canExport($user, $this->centerId),

@@ -7,6 +7,7 @@ return [
     'by_partner' => 'By partner',
     'by_program' => 'By program',
     'by_year' => 'By year',
+    'by_budget' => 'By budget', 'budget' => 'Budget', 'all_budgets' => 'All budgets', 'no_partner' => 'No partner', 'no_program' => 'No program', 'no_budget' => 'No budget',
     'year' => 'Year',
     'all_years' => 'All years',
     'program' => 'Program',

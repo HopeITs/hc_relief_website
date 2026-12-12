@@ -14,11 +14,15 @@
                 <select id="fin-center" class="hc-select" wire:model.live="centerId">@foreach($centers as $c)<option value="{{ $c->id }}">{{ $ar ? $c->name_ar : $c->name_en }}</option>@endforeach</select></div>
             @endif
             <div class="hc-field"><label class="hc-label" for="fin-by">{{ __('finance.by') }}</label>
-                <select id="fin-by" class="hc-select" wire:model.live="by"><option value="partner">{{ __('finance.by_partner') }}</option><option value="program">{{ __('finance.by_program') }}</option><option value="year">{{ __('finance.by_year') }}</option></select></div>
+                <select id="fin-by" class="hc-select" wire:model.live="by"><option value="partner">{{ __('finance.by_partner') }}</option><option value="program">{{ __('finance.by_program') }}</option><option value="year">{{ __('finance.by_year') }}</option><option value="budget">{{ __('finance.by_budget') }}</option></select></div>
             <div class="hc-field"><label class="hc-label" for="fin-year">{{ __('finance.year') }}</label>
                 <select id="fin-year" class="hc-select" wire:model.live="year"><option value="">{{ __('finance.all_years') }}</option>@foreach($years as $y)<option value="{{ $y }}">{{ $y }}</option>@endforeach</select></div>
             <div class="hc-field"><label class="hc-label" for="fin-program">{{ __('finance.program') }}</label>
                 <select id="fin-program" class="hc-select" wire:model.live="program"><option value="">{{ __('finance.all_programs') }}</option>@foreach($programs as $p)<option value="{{ $p->id }}">{{ $p->code }} — {{ $ar ? $p->name_ar : ($p->name_en ?: $p->name_ar) }}</option>@endforeach</select></div>
+            @if($budgets->isNotEmpty())
+            <div class="hc-field"><label class="hc-label" for="fin-budget">{{ __('finance.budget') }}</label>
+                <select id="fin-budget" class="hc-select" wire:model.live="budget"><option value="">{{ __('finance.all_budgets') }}</option>@foreach($budgets as $b)<option value="{{ $b->id }}">{{ $b->name }}</option>@endforeach</select></div>
+            @endif
         </div>
         <div class="hc-table-wrap">
             <table class="hc-table stack">

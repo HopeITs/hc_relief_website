@@ -179,6 +179,8 @@ class DistributionSetupTest extends TestCase
         $this->assertTrue($svc->isLocked($id));
         $this->invalid(fn () => $svc->save($admin, $center, $id, $this->cash($scale, ['exchange_rate' => '14000'])), 'locked');
         $this->invalid(fn () => $svc->save($admin, $center, $id, $this->cash($scale, ['kind' => 'in_kind', 'payout_scale_id' => '', 'exchange_rate' => '', 'items' => [['item_name' => 'أ', 'unit' => 'ب', 'quantity' => '1', 'basis' => 'per_family']]])), 'locked');
+        // A draft row no longer keeps its partner; a received one does.
+        DB::table('payout_list_items')->where('distribution_partner_id', $dp)->update(['is_received' => true]);
         $this->invalid(fn () => $svc->removePartner($admin, $center, $dp), 'partner');
         $this->invalid(fn () => $svc->delete($admin, $center, $id), 'record');
         // Name, date and notes stay editable.

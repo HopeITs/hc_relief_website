@@ -199,6 +199,10 @@ final class PartnerBalances
             if ($this->isClosedFor($center, $distributionPartnerId)) {
                 throw ValidationException::withMessages(['year' => __('balances.errors.closed')]);
             }
+            // A titled list has no donor money of its own: what came in is the amount of its budget.
+            if ($row->partner_program_id === null && ($values['received_amount'] ?? null) !== null) {
+                throw ValidationException::withMessages(['received_amount' => __('balances.errors.no_incoming')]);
+            }
             $changes = AccountAuditTrail::changes($row, $values);
             if ($changes === null) {
                 return;

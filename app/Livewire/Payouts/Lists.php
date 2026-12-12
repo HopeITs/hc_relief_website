@@ -2,6 +2,9 @@
 
 namespace App\Livewire\Payouts;
 
+use App\Services\AccountAccess;
+use App\Services\Budgets\Budgets;
+use App\Services\Budgets\PartnerBalances;
 use App\Services\Payouts\PayoutLists;
 use App\Services\Payouts\PayoutReceipts;
 use App\Services\Signatures\PayoutSignatures;
@@ -39,11 +42,16 @@ class Lists extends Component
 
     public string $lateFamily = '';
 
+    /** The family code typed at an open event. */
+    public string $code = '';
+
+    public string $adminCost = '';
+
     public function mount(int $center, int $partner): void
     {
         $this->centerId = $center;
         $this->partnerId = $partner;
-        $this->receipts()->header(auth()->user(), $center, $partner);
+        $this->adminCost = (string) $this->receipts()->header(auth()->user(), $center, $partner)->admin_cost;
     }
 
     private function receipts(): PayoutReceipts
@@ -82,6 +90,35 @@ class Lists extends Component
     {
         $this->lists()->approve(auth()->user(), $this->centerId, $this->partnerId);
         session()->flash('payouts_status', __('payouts.approved_done'));
+        if ($over = $this->overBudget()) {
+            session()->flash('payouts_warning', __('budgets.approval_over', ['name' => $over['name'], 'over' => $over['over'], 'currency' => __('budgets.currencies.'.$over['currency'])]));
+        }
+    }
+
+    /** How far the distribution's budget is overdrawn (counting `$draft` as approved); only for those who see budgets. */
+    private function overBudget(?int $draft = null): ?array
+    {
+        AccountAccess::forget();
+        if (! app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'balances.view')) {
+            return null;
+        }
+
+        return app(Budgets::class)->overrun($this->centerId, (int) $this->receipts()->header(auth()->user(), $this->centerId, $this->partnerId)->distribution_id, $draft);
+    }
+
+    public function register(): void
+    {
+        $this->resetValidation();
+        $family = $this->lists()->register(auth()->user(), $this->centerId, $this->partnerId, $this->code);
+        $this->code = '';
+        $this->openReceive($family);
+    }
+
+    public function saveAdminCost(): void
+    {
+        $this->resetValidation();
+        app(PartnerBalances::class)->setFigures(auth()->user(), $this->centerId, $this->partnerId, ['admin_cost' => $this->adminCost]);
+        session()->flash('payouts_status', __('payouts.admin_saved'));
     }
 
     public function removeFamily(int $familyId): void
@@ -132,7 +169,10 @@ class Lists extends Component
     public function addLate(): void
     {
         $this->resetValidation();
-        $this->lists()->addLate(auth()->user(), $this->centerId, $this->partnerId, (int) $this->lateFamily);
+        // A list without a partner takes any family of the center, typed by its code; a partner list offers its own families.
+        $family = $this->receipts()->header(auth()->user(), $this->centerId, $this->partnerId)->partner_program_id === null
+            ? $this->lists()->familyByCode($this->centerId, $this->lateFamily) : (int) $this->lateFamily;
+        $this->lists()->addLate(auth()->user(), $this->centerId, $this->partnerId, $family);
         $this->lateFamily = '';
         session()->flash('payouts_status', __('payouts.late_done'));
     }
@@ -147,7 +187,9 @@ class Lists extends Component
             'h' => $header,
             'overview' => $overview,
             'rows' => $this->receipts()->page($user, $this->centerId, $this->partnerId, ['search' => $this->search, 'status' => $this->status]),
-            'late' => $overview['can_late'] ? $this->lists()->lateCandidates($user, $this->centerId, $this->partnerId) : [],
+            'late' => $overview['can_late'] && ! $overview['titled'] ? $this->lists()->lateCandidates($user, $this->centerId, $this->partnerId) : [],
+            'over' => $overview['can_approve'] ? $this->overBudget($this->partnerId) : null,
+            'canAdminCost' => $overview['titled'] && app(AccountAccess::class)->check($user, $this->centerId, 'distributions.manage') && app(AccountAccess::class)->check($user, $this->centerId, 'balances.view'),
             'receiving' => $this->receivingFamily !== null && $header->can_receive
                 ? $this->receipts()->page($user, $this->centerId, $this->partnerId, ['family_id' => $this->receivingFamily])->getCollection()->first() : null,
         ])->layout('components.layouts.hc', ['title' => __('payouts.title')]);

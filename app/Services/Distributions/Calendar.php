@@ -39,9 +39,9 @@ final class Calendar
         return DB::table('distribution_slots as s')
             ->join('distribution_partners as dp', 'dp.id', '=', 's.distribution_partner_id')
             ->join('distributions as d', 'd.id', '=', 'dp.distribution_id')
-            ->join('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
-            ->join('partners as pa', 'pa.id', '=', 'pp.partner_id')
-            ->join('programs as pr', 'pr.id', '=', 'pp.program_id')
+            ->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
+            ->leftJoin('partners as pa', 'pa.id', '=', 'pp.partner_id')
+            ->leftJoin('programs as pr', 'pr.id', '=', DB::raw('COALESCE(pp.program_id, d.program_id)'))
             ->where('s.center_id', $center)->where('dp.center_id', $center)->where('d.center_id', $center)
             ->whereNull('s.deleted_at')->whereNull('dp.deleted_at')->whereNull('d.deleted_at');
     }
@@ -52,7 +52,7 @@ final class Calendar
         $this->authorize($actor, $center);
 
         return $this->rows($this->base($center)->whereBetween('s.slot_date', [$from, $to])
-            ->when(filled($filters['program'] ?? null), fn (Builder $q) => $q->where('pp.program_id', (int) $filters['program']))
+            ->when(filled($filters['program'] ?? null), fn (Builder $q) => $q->where('pr.id', (int) $filters['program']))
             ->when(filled($filters['partner'] ?? null), fn (Builder $q) => $q->where('pa.id', (int) $filters['partner']))
             ->when(filled($filters['distribution'] ?? null), fn (Builder $q) => $q->where('d.id', (int) $filters['distribution'])));
     }
@@ -68,10 +68,10 @@ final class Calendar
 
     private function rows(Builder $query): Collection
     {
-        return $query->orderBy('s.slot_date')->orderByRaw('s.start_time IS NULL')->orderBy('s.start_time')->orderBy('pa.name_ar')->orderBy('s.id')
+        return $query->orderBy('s.slot_date')->orderByRaw('s.start_time IS NULL')->orderBy('s.start_time')->orderByRaw('COALESCE(pa.name_ar, dp.title)')->orderBy('s.id')
             ->select(['s.id', 's.distribution_partner_id', 's.slot_date', 's.slot_time', 's.start_time', 's.end_time', 's.location', 's.note',
                 's.cancelled_at', 's.cancel_reason', 's.postponed_from', 'd.id as distribution_id', 'd.name as distribution', 'pa.id as partner_id',
-                'pa.name_ar', 'pa.name_en', 'pr.code as program_code', 'dp.list_approved', 'dp.receipt_approved'])
+                DB::raw('COALESCE(pa.name_ar, dp.title) as name_ar'), DB::raw('COALESCE(pa.name_en, dp.title) as name_en'), 'pr.code as program_code', 'dp.list_approved', 'dp.receipt_approved'])
             ->selectSub(DB::table('payout_list_items as pl')->whereColumn('pl.distribution_partner_id', 'dp.id')->whereNull('pl.deleted_at')->selectRaw('COUNT(*)'), 'families')
             ->get()->each(function (object $s): void {
                 $s->slot_date = $s->slot_date === null ? null : substr($s->slot_date, 0, 10);
@@ -127,10 +127,12 @@ final class Calendar
     {
         $this->authorize($actor, $center);
 
-        return DB::table('distribution_partners as dp')->join('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
-            ->join('partners as pa', 'pa.id', '=', 'pp.partner_id')->join('programs as pr', 'pr.id', '=', 'pp.program_id')
+        return DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')
+            ->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->leftJoin('partners as pa', 'pa.id', '=', 'pp.partner_id')
+            ->leftJoin('programs as pr', 'pr.id', '=', DB::raw('COALESCE(pp.program_id, d.program_id)'))
             ->where('dp.center_id', $center)->where('dp.distribution_id', $distribution)->whereNull('dp.deleted_at')
-            ->orderBy('pa.name_ar')->orderBy('dp.id')->get(['dp.id', 'pa.name_ar', 'pa.name_en', 'pr.code as program_code']);
+            ->orderByRaw('COALESCE(pa.name_ar, dp.title)')->orderBy('dp.id')
+            ->selectRaw('dp.id, COALESCE(pa.name_ar, dp.title) as name_ar, COALESCE(pa.name_en, dp.title) as name_en, pr.code as program_code')->get();
     }
 
     /**

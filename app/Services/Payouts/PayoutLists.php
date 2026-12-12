@@ -82,9 +82,15 @@ final class PayoutLists
             : collect();
     }
 
-    /** Families funded now through this partner's program link, with the reasons others are skipped. */
+    /** Families funded now through this partner's program link; for a titled list (no partner), the families chosen for it. */
     private function candidates(int $center, object $distribution, object $partner): Builder
     {
+        if ($partner->partner_program_id === null) {
+            return DB::table('families as f')->join('distribution_targets as t', 't.family_id', '=', 'f.id')
+                ->where('f.center_id', $center)->where('t.distribution_partner_id', $partner->id)->whereNull('t.deleted_at')->whereNull('f.deleted_at')
+                ->orderBy('f.code')->select(['f.id', 'f.code']);
+        }
+
         return DB::table('family_enrollments as fe')->join('families as f', 'f.id', '=', 'fe.family_id')
             ->where('fe.center_id', $center)->where('f.center_id', $center)->where('fe.partner_program_id', $partner->partner_program_id)
             ->where('fe.is_active', true)->whereNull('fe.deleted_at')->whereNull('f.deleted_at')->orderBy('f.code')->select(['f.id', 'f.code']);
@@ -106,14 +112,20 @@ final class PayoutLists
         $rows = DB::table('payout_list_items')->where('distribution_partner_id', $partnerId)->whereNull('deleted_at');
         $state = $p->receipt_approved ? 'receipt_approved' : ($p->list_approved ? 'approved' : 'draft');
 
+        $open = $d->audience === 'open_event';
+        $manage = $this->access->check($actor, $center, 'distributions.manage');
+
         return [
             'state' => $state,
+            'open_event' => $open,
+            'titled' => $p->partner_program_id === null,
+            'can_register' => $open && $state === 'approved' && $this->access->check($actor, $center, 'payouts.receive'),
             'rows' => (clone $rows)->count(),
             'total' => (string) ((clone $rows)->sum('amount') ?? '0'),
             'eligible' => $this->candidates($center, $d, $p)->count(),
-            'can_generate' => $state === 'draft' && $this->access->check($actor, $center, 'distributions.manage'),
+            'can_generate' => ! $open && $state === 'draft' && $manage,
             'can_approve' => $state === 'draft' && $this->access->check($actor, $center, 'payouts.approve'),
-            'can_late' => $state === 'approved' && $this->access->check($actor, $center, 'distributions.manage'),
+            'can_late' => ! $open && $state === 'approved' && $manage,
         ];
     }
 
@@ -221,6 +233,11 @@ final class PayoutLists
             $row = DB::table('payout_list_items')->where('distribution_partner_id', $partnerId)->where('family_id', $familyId)->whereNull('deleted_at')->whereNull('legacy_id')->lockForUpdate()->first();
             abort_if($row === null, 404);
             DB::table('payout_list_items')->where('id', $row->id)->update(['deleted_at' => now(), 'updated_at' => now(), 'updated_by' => $actor->id]);
+            // On a titled list the family also stops being chosen, or the next generate would bring it back.
+            if ($p->partner_program_id === null) {
+                DB::table('distribution_targets')->where('distribution_id', $p->distribution_id)->where('family_id', $familyId)->whereNull('deleted_at')
+                    ->update(['deleted_at' => now(), 'note' => 'removed', 'updated_at' => now(), 'updated_by' => $actor->id]);
+            }
             $this->audit->record($actor->id, 'payouts.removed', 'succeeded', $center, 'distribution_partners', $partnerId, AccountAuditTrail::changes([], ['family_id' => $familyId]));
         });
     }
@@ -233,7 +250,8 @@ final class PayoutLists
         return DB::transaction(function () use ($actor, $center, $partnerId) {
             $result = $this->sync($actor, $center, $partnerId, false);
             $rows = DB::table('payout_list_items')->where('distribution_partner_id', $partnerId)->whereNull('deleted_at')->count();
-            if ($rows === 0) {
+            // An open event is approved empty: families are added as they come.
+            if ($rows === 0 && DB::table('distributions as d')->join('distribution_partners as dp', 'dp.distribution_id', '=', 'd.id')->where('dp.id', $partnerId)->value('d.audience') !== 'open_event') {
                 throw ValidationException::withMessages(['rows' => __('payouts.errors.empty')]);
             }
             DB::table('distribution_partners')->where('id', $partnerId)->update(['list_approved' => true, 'list_approved_at' => now(), 'list_approved_by' => $actor->id, 'updated_at' => now(), 'updated_by' => $actor->id]);
@@ -255,23 +273,80 @@ final class PayoutLists
             if (! $p->list_approved || $p->receipt_approved) {
                 throw ValidationException::withMessages(['state' => __('payouts.errors.late_state')]);
             }
-            $family = $this->candidates($center, $d, $p)->where('f.id', $familyId)->first();
+            // A titled list takes any family of the center; a partner list only the families it funds.
+            $family = $p->partner_program_id === null
+                ? ($d->audience === 'open_event' ? null : DB::table('families')->where('id', $familyId)->where('center_id', $center)->whereNull('deleted_at')->first(['id']))
+                : $this->candidates($center, $d, $p)->where('f.id', $familyId)->first();
             if ($family === null) {
                 throw ValidationException::withMessages(['family_id' => __('payouts.errors.not_funded')]);
             }
-            $listed = DB::table('payout_list_items as pl')->join('distribution_partners as dp', 'dp.id', '=', 'pl.distribution_partner_id')
-                ->where('dp.distribution_id', $d->id)->where('pl.family_id', $familyId)->whereNull('pl.deleted_at')->whereNull('dp.deleted_at')->exists();
-            if ($listed) {
+            if ($this->onAList((int) $d->id, $familyId)) {
                 throw ValidationException::withMessages(['family_id' => __('payouts.errors.already_listed')]);
             }
-            $members = MemberCounts::count($familyId)['members'];
-            $price = $members > 0 ? $this->price($d, $members, $this->items($d)) : null;
-            if ($price === null || ($d->kind === 'cash' && $price['amount'] === null)) {
-                throw ValidationException::withMessages(['family_id' => __('payouts.errors.no_price')]);
+            $this->priceAndInsert($actor, $center, $d, $partnerId, $familyId);
+            if ($p->partner_program_id === null) {
+                $this->target($actor, $center, (int) $d->id, $partnerId, $familyId, 'manual');
             }
-            $this->insertRow($actor, $center, $partnerId, $familyId, $members, $price);
             $this->audit->record($actor->id, 'payouts.late_added', 'succeeded', $center, 'distribution_partners', $partnerId, AccountAuditTrail::changes([], ['family_id' => $familyId]));
         });
+    }
+
+    /** The family id of a code in the center, for the screens where staff type it. */
+    public function familyByCode(int $center, string $code): int
+    {
+        $id = DB::table('families')->where('center_id', $center)->whereNull('deleted_at')->where('code', trim($code))->value('id');
+        if ($id === null) {
+            throw ValidationException::withMessages(['family_id' => __('payouts.errors.unknown_code')]);
+        }
+
+        return (int) $id;
+    }
+
+    /** Open event: the family that came is added to the list, priced now and frozen; the receipt is then recorded as usual. */
+    public function register(Account $actor, int $center, int $partnerId, string $code): int
+    {
+        $this->authorize($actor, $center, 'payouts.receive');
+
+        return DB::transaction(function () use ($actor, $center, $partnerId, $code) {
+            ['distribution' => $d, 'partner' => $p] = $this->load($center, $partnerId, true);
+            if ($d->audience !== 'open_event' || ! $p->list_approved || $p->receipt_approved) {
+                throw ValidationException::withMessages(['state' => __('payouts.errors.register_state')]);
+            }
+            $familyId = $this->familyByCode($center, $code);
+            if ($this->onAList((int) $d->id, $familyId)) {
+                throw ValidationException::withMessages(['family_id' => __('payouts.errors.already_listed')]);
+            }
+            $this->priceAndInsert($actor, $center, $d, $partnerId, $familyId);
+            $this->target($actor, $center, (int) $d->id, $partnerId, $familyId, 'open_event');
+            $this->audit->record($actor->id, 'payouts.registered', 'succeeded', $center, 'distribution_partners', $partnerId, AccountAuditTrail::changes([], ['family_id' => $familyId]));
+
+            return $familyId;
+        });
+    }
+
+    private function onAList(int $distribution, int $familyId): bool
+    {
+        return DB::table('payout_list_items as pl')->join('distribution_partners as dp', 'dp.id', '=', 'pl.distribution_partner_id')
+            ->where('dp.distribution_id', $distribution)->where('pl.family_id', $familyId)->whereNull('pl.deleted_at')->whereNull('dp.deleted_at')->exists();
+    }
+
+    private function priceAndInsert(Account $actor, int $center, object $distribution, int $partnerId, int $familyId): void
+    {
+        $members = MemberCounts::count($familyId)['members'];
+        $price = $members > 0 ? $this->price($distribution, $members, $this->items($distribution)) : null;
+        if ($price === null || ($distribution->kind === 'cash' && $price['amount'] === null)) {
+            throw ValidationException::withMessages(['family_id' => __('payouts.errors.no_price')]);
+        }
+        $this->insertRow($actor, $center, $partnerId, $familyId, $members, $price);
+    }
+
+    /** Records a family added to a titled list among the chosen families of the distribution. */
+    private function target(Account $actor, int $center, int $distribution, int $partnerId, int $familyId, string $source): void
+    {
+        $data = ['distribution_partner_id' => $partnerId, 'deleted_at' => null, 'note' => null, 'updated_at' => now(), 'updated_by' => $actor->id];
+        $old = DB::table('distribution_targets')->where('distribution_id', $distribution)->where('family_id', $familyId)->lockForUpdate()->value('id');
+        $old ? DB::table('distribution_targets')->where('id', $old)->update($data)
+            : DB::table('distribution_targets')->insert($data + ['center_id' => $center, 'distribution_id' => $distribution, 'family_id' => $familyId, 'source' => $source, 'created_at' => now(), 'created_by' => $actor->id]);
     }
 
     /** Funded families through this partner's link that are on no list of the distribution yet (for late additions), at most 100. */

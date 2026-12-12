@@ -7,6 +7,7 @@ return [
     'by_partner' => 'حسب الجهة',
     'by_program' => 'حسب البرنامج',
     'by_year' => 'حسب السنة',
+    'by_budget' => 'حسب الميزانية', 'budget' => 'الميزانية', 'all_budgets' => 'كل الميزانيات', 'no_partner' => 'بلا جهة', 'no_program' => 'بلا برنامج', 'no_budget' => 'بلا ميزانية',
     'year' => 'السنة',
     'all_years' => 'كل السنوات',
     'program' => 'البرنامج',
