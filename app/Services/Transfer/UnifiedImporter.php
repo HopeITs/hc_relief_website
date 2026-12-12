@@ -462,10 +462,14 @@ final class UnifiedImporter
                 if ($table === 'distributions') {
                     $programs = $this->source->table('partner_distribution')->join('partner_donor', 'partner_donor.id', '=', 'partner_distribution.partner_donor_id')->where('distribution_id', $key)->distinct()->pluck('donor_id')->all();
                     $data['kind'] = 'cash';
+                    $data['audience'] = 'program_partners';
                     $data['program_id'] = count($programs) === 1 ? $this->ref('programs', $programs[0], $source, $key, 'program_id') : null;
                     if (count($programs) !== 1) {
                         $this->issue($source, $key, null, implode(',', $programs), 'distribution_program_ambiguous', 'NULL; no program inferred');
                     }
+                } elseif ($table === 'distribution_partners' && $data['partner_program_id'] === null) {
+                    // Schema v8 lets a web list have no partner; a desktop list must still have one.
+                    throw new RuntimeException("Missing required reference partner_distribution.partner_donor_id -> partner_programs (legacy row {$key}).");
                 } elseif ($table === 'payout_list_items') {
                     $data['amount'] = $this->payout($r);
                     // ق2 (schema v6): a row of a real list whose family is not recorded or was deleted keeps its place in the list.

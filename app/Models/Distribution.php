@@ -24,6 +24,9 @@ class Distribution extends CenterModel
             'distributed_on' => 'date',
             'exchange_rate' => 'decimal:4',
             'payout_scale_id' => 'integer',
+            'audience_criteria' => 'array',
+            'budget_id' => 'integer',
+            'in_kind_cost' => 'decimal:2',
             'created_by' => 'integer',
             'updated_by' => 'integer',
         ];
@@ -37,6 +40,11 @@ class Distribution extends CenterModel
     public function payoutScale(): BelongsTo
     {
         return $this->belongsTo(PayoutScale::class, 'payout_scale_id');
+    }
+
+    public function budget(): BelongsTo
+    {
+        return $this->belongsTo(Budget::class, 'budget_id');
     }
 
     public function createdBy(): BelongsTo
@@ -62,5 +70,10 @@ class Distribution extends CenterModel
     public function attachments(): HasMany
     {
         return $this->hasMany(Attachment::class, 'distribution_id');
+    }
+
+    public function distributionTargets(): HasMany
+    {
+        return $this->hasMany(DistributionTarget::class, 'distribution_id');
     }
 }

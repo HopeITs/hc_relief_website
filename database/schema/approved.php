@@ -6,7 +6,7 @@
  * Change it only after the owner approves a new version.
  */
 return [
-    'version' => 'v7',
-    'file' => 'docs/planning/m1/unified-schema-v7.json',
-    'sha256' => '38a9f544391e1478ca56da9e81c567bb4d8befefba306f22e58f4ff618174148',
+    'version' => 'v8',
+    'file' => 'docs/planning/m1/unified-schema-v8.json',
+    'sha256' => '419bc01b1b85f126cc52fc310b8d90df2c65f9b6af2993affcbc2c12cdf436a9',
 ];

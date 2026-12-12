@@ -127,4 +127,9 @@ class Family extends CenterModel
     {
         return $this->hasMany(Attachment::class, 'family_id');
     }
+
+    public function distributionTargets(): HasMany
+    {
+        return $this->hasMany(DistributionTarget::class, 'family_id');
+    }
 }

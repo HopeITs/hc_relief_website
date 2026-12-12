@@ -68,6 +68,8 @@ function columnLine(array $c): string
         $line .= $n === 'is_active' ? '->default(true)' : '->default(false)';
     } elseif ($n === 'sort_order') {
         $line .= '->default(0)';
+    } elseif ($n === 'audience') {
+        $line .= "->default('program_partners')";
     }
 
     return $line.';';
