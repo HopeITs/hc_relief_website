@@ -2,7 +2,7 @@
 
 return [
     'family_tab' => 'Family questionnaire', 'details_tab' => 'Visit details', 'save' => 'Save questionnaire', 'saved' => 'Questionnaire saved.', 'nothing' => 'No changes to save.',
-    'progress' => 'Questionnaire sections', 'answered' => 'answered', 'not_done' => 'The questionnaire is filled in once an M&E visit is done.', 'read_only' => 'Read-only for your access.',
+    'progress' => 'Questionnaire sections', 'filled_count' => ':filled of :total sections filled', 'filled_mark' => 'Filled:', 'answered' => 'answered', 'not_done' => 'The questionnaire is filled in once an M&E visit is done.', 'read_only' => 'Read-only for your access.',
     'empty' => 'This visit has no answers.', 'copy' => 'Copy the answers of :name', 'copy_hint' => 'The latest earlier visit\'s answers are copied as starting values and the fields you change are marked. Nothing is saved until "Save questionnaire".',
     'copied' => 'Answers copied from :name. Review them, then save.', 'changed' => 'changed', 'draft_restored' => 'An unsaved draft from :time was restored.', 'draft_discard' => 'Discard draft',
     'draft_saved' => 'Draft kept on the server for you', 'unsaved' => 'Unsaved changes', 'retired' => 'Question removed from the new questionnaire (old data, read-only)',

@@ -42,15 +42,10 @@
         <x-hc.button icon="copy" size="sm" variant="secondary" wire:click="copyPrevious">{{ __('survey.copy', ['name' => $previous->name ?: ($previous->visited_on ?? $previous->scheduled_on)]) }}</x-hc.button></x-hc.alert></div>
     @endif
 
-    <nav class="survey-progress" aria-label="{{ __('survey.progress') }}">
-        @php($done = count(array_filter(P::SECTIONS, $filled)))
-        <div class="survey-bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{ count(P::SECTIONS) }}" aria-valuenow="{{ $done }}" aria-label="{{ __('survey.progress') }}"><span style="inline-size:{{ round($done / count(P::SECTIONS) * 100) }}%"></span></div>
-        <ol>@foreach(P::SECTIONS as $i => $s)<li><a href="#person-{{ $s }}" @class(['is-done' => $filled($s)])><span class="ltr">{{ $i + 1 }}</span> {{ __('survey.person.sections.'.$s) }}</a></li>@endforeach</ol>
-        @if($editable)<div class="survey-save"><span class="visit-small" wire:dirty.remove>@if($dirty){{ __('survey.draft_saved') }}@endif</span><span class="visit-small" wire:dirty>{{ __('survey.unsaved') }}</span>
-            <x-hc.button icon="check" type="button" wire:click="save" wire:loading.attr="disabled">{{ __('survey.save') }}</x-hc.button></div>@endif
-    </nav>
+    <div class="hc-guided survey-layout">
+    @include('livewire.visits.survey.rail', ['prefix' => 'person', 'steps' => array_combine(P::SECTIONS, array_map(fn ($s) => [__('survey.person.sections.'.$s), $filled($s)], P::SECTIONS))])
 
-    <div class="visit-sections" wire:key="person-form-{{ $personId }}">
+    <div class="visit-sections hc-guided-form" wire:key="person-form-{{ $personId }}">
     @foreach(P::SECTIONS as $s)
     <x-hc.card :title="__('survey.person.sections.'.$s)" id="person-{{ $s }}" class="survey-section">
         <div class="visit-grid">
@@ -124,6 +119,7 @@
         </div>
     </x-hc.card>
     @endforeach
+    </div>
     </div>
     @if($editable)<div class="visit-footer" style="margin-block-start:20px"><x-hc.button icon="check" type="button" wire:click="save" wire:loading.attr="disabled">{{ __('survey.save') }}</x-hc.button></div>@endif
     @endif

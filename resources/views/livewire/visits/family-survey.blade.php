@@ -67,15 +67,10 @@
         <x-hc.button icon="copy" size="sm" variant="secondary" wire:click="copyPrevious">{{ __('survey.copy', ['name' => $previous->name ?: ($previous->visited_on ?? $previous->scheduled_on)]) }}</x-hc.button></x-hc.alert></div>
     @endif
 
-    <nav class="survey-progress" aria-label="{{ __('survey.progress') }}">
-        @php($done = count(array_filter($sections, $filled)))
-        <div class="survey-bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{ count($sections) }}" aria-valuenow="{{ $done }}" aria-label="{{ __('survey.progress') }}"><span style="inline-size:{{ count($sections) ? round($done / count($sections) * 100) : 0 }}%"></span></div>
-        <ol>@foreach($sections as $i => $s)<li><a href="#survey-{{ $s }}" @class(['is-done' => $filled($s)])><span class="ltr">{{ $i + 1 }}</span> {{ __('survey.sections.'.$s) }}</a></li>@endforeach</ol>
-        @if($editable)<div class="survey-save"><span class="visit-small" wire:dirty.remove>@if($dirty){{ __('survey.draft_saved') }}@endif</span><span class="visit-small" wire:dirty>{{ __('survey.unsaved') }}</span>
-            <x-hc.button icon="check" type="button" wire:click="save" wire:loading.attr="disabled">{{ __('survey.save') }}</x-hc.button></div>@endif
-    </nav>
+    <div class="hc-guided survey-layout">
+    @include('livewire.visits.survey.rail', ['prefix' => 'survey', 'steps' => array_combine($sections, array_map(fn ($s) => [__('survey.sections.'.$s), $filled($s)], $sections))])
 
-    <div class="visit-sections">
+    <div class="visit-sections hc-guided-form">
     @foreach($sections as $s)
     <x-hc.card :title="__('survey.sections.'.$s)" id="survey-{{ $s }}" class="survey-section">
         <div class="visit-grid">
@@ -174,6 +169,7 @@
         </div>
     </x-hc.card>
     @endforeach
+    </div>
     </div>
     @if($editable)<div class="visit-footer" style="margin-block-start:20px"><x-hc.button icon="check" type="button" wire:click="save" wire:loading.attr="disabled">{{ __('survey.save') }}</x-hc.button></div>@endif
 </div>
