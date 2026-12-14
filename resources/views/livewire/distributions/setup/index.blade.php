@@ -14,6 +14,8 @@
             <x-hc.button variant="secondary" icon="clipboard" :href="route('distribution-lists.index', ['locale' => app()->getLocale(), 'center' => $centerId] + ($editing ? ['distribution' => $editing->id] : []))">{{ __('distributions.lists_title') }}</x-hc.button>
             @if($canPartners)<x-hc.button variant="secondary" icon="layers" :href="route('partners.index', ['locale' => app()->getLocale(), 'center' => $centerId])">{{ __('hc.nav_partners') }}</x-hc.button>@endif
             <x-hc.button variant="secondary" icon="coins" :href="route('distributions.scales', ['locale' => app()->getLocale()])">{{ __('distributions.scales_title') }}</x-hc.button>
+            <x-hc.button variant="secondary" icon="layers" :href="route('distributions.catalogue', ['locale' => app()->getLocale(), 'center' => $centerId])">{{ __('catalogue.title') }}</x-hc.button>
+            @if($editing && $editing->kind === 'in_kind')<x-hc.button variant="secondary" icon="clipboard" :href="route('distributions.needs', ['locale' => app()->getLocale(), 'center' => $centerId, 'distribution' => $editing->id])">{{ __('distributions.needs') }}</x-hc.button>@endif
             @if($canManage && !$open)<x-hc.button wire:click="create" icon="plus" wire:loading.attr="disabled">{{ __('distributions.new_title') }}</x-hc.button>@endif
         </div>
     </header>
@@ -175,33 +177,7 @@
                 </x-hc.field>
             </div>
             @else
-            <section aria-labelledby="dist-items-title">
-                <h3 id="dist-items-title" style="margin-block-end:4px">{{ __('distributions.items') }}</h3>
-                <p class="hc-hint" style="margin-block-end:12px">{{ __('distributions.items_hint') }}</p>
-                @error('items')<div style="margin-block-end:12px"><x-hc.alert type="danger">{{ $message }}</x-hc.alert></div>@enderror
-                <div style="display:grid;gap:12px">
-                @foreach($form['items'] ?? [] as $i => $item)
-                    <div wire:key="item-{{ $i }}-{{ $item['id'] ?? 'n' }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;align-items:end;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-sm)">
-                        <x-hc.field :label="__('distributions.fields.item_name')" :for="'items.'.$i.'.item_name'" :error="$errors->first('items.'.$i.'.item_name')">
-                            <input class="hc-input" dir="auto" wire:model="form.items.{{ $i }}.item_name" maxlength="150" @disabled(!$canManage || $locked)>
-                        </x-hc.field>
-                        <x-hc.field :label="__('distributions.fields.unit')" :for="'items.'.$i.'.unit'" :error="$errors->first('items.'.$i.'.unit')">
-                            <input class="hc-input" dir="auto" wire:model="form.items.{{ $i }}.unit" maxlength="40" @disabled(!$canManage || $locked)>
-                        </x-hc.field>
-                        <x-hc.field :label="__('distributions.fields.quantity')" :for="'items.'.$i.'.quantity'" :error="$errors->first('items.'.$i.'.quantity')">
-                            <input class="hc-input ltr" inputmode="decimal" wire:model="form.items.{{ $i }}.quantity" maxlength="12" @disabled(!$canManage || $locked)>
-                        </x-hc.field>
-                        <x-hc.field :label="__('distributions.fields.basis')" :for="'items.'.$i.'.basis'" :error="$errors->first('items.'.$i.'.basis')">
-                            <select class="hc-select" wire:model="form.items.{{ $i }}.basis" @disabled(!$canManage || $locked)>
-                                @foreach(['per_family', 'per_member'] as $b)<option value="{{ $b }}">{{ __('distributions.bases.'.$b) }}</option>@endforeach
-                            </select>
-                        </x-hc.field>
-                        @if($canManage && !$locked)<div><x-hc.button icon="trash" type="button" variant="danger" size="sm" wire:click="removeItem({{ $i }})">{{ __('distributions.remove') }}</x-hc.button></div>@endif
-                    </div>
-                @endforeach
-                </div>
-                @if($canManage && !$locked)<div style="margin-block-start:12px"><x-hc.button type="button" variant="secondary" size="sm" icon="plus" wire:click="addItem">{{ __('distributions.add_item') }}</x-hc.button></div>@endif
-            </section>
+            @include('livewire.distributions.setup.contents')
             @endif
 
             <x-hc.field :label="__('distributions.fields.notes')" for="dist-notes" :error="$errors->first('notes')">

@@ -4,6 +4,8 @@ namespace App\Livewire\Distributions\Setup;
 
 use App\Services\AccountAccess;
 use App\Services\Attachments\AttachmentStore;
+use App\Services\Distributions\Contents\Catalogue;
+use App\Services\Distributions\Contents\Entitlement;
 use App\Services\Distributions\Setup\DistributionSetup;
 use App\Services\Distributions\Targets;
 use Illuminate\Support\Facades\DB;
@@ -61,6 +63,13 @@ class Index extends Component
     #[Locked]
     public ?int $previewCount = null;
 
+    /** Schema v9: "what does a family of N get?" for the contents on the form. */
+    public string $previewMembers = '5';
+
+    public string $pickKit = '';
+
+    public string $pickItem = '';
+
     public function mount(): void
     {
         $this->centerId = $this->centerId ?: (int) app(AccountAccess::class)->centers(auth()->user(), 'distributions.view')->first()?->id;
@@ -109,12 +118,51 @@ class Index extends Component
             $this->form['payout_scale_id'] = '';
             $this->form['exchange_rate'] = '';
             $this->form['items'] = ($this->form['kind'] ?? '') === 'in_kind' ? [$this->blankItem()] : [];
+            $this->form['kits'] = [];
         }
+        if (preg_match('/\Aform\.((items|kits\.\d+\.lines)\.\d+)\.item_name\z/', $property, $m) === 1) {
+            $this->fillFromCatalogue($m[1]);
+        }
+    }
+
+    /** A typed name the catalogue knows brings its unit and category, without overwriting what is already filled. */
+    private function fillFromCatalogue(string $path): void
+    {
+        $row = data_get($this->form, $path);
+        $item = app(Catalogue::class)->activeItems($this->centerId)->firstWhere('name', trim((string) ($row['item_name'] ?? '')));
+        if ($item === null || filled($row['unit'] ?? null)) {
+            return;
+        }
+        data_set($this->form, $path.'.unit', $item->unit);
+        data_set($this->form, $path.'.category_id', (string) $item->category_id);
     }
 
     private function blankItem(): array
     {
-        return ['id' => null, 'item_name' => '', 'unit' => '', 'quantity' => '', 'basis' => 'per_family'];
+        return ['id' => null, 'item_name' => '', 'unit' => '', 'category_id' => '', 'quantity' => '', 'basis' => 'per_family', 'tiers' => [['from' => '1', 'qty' => '']]];
+    }
+
+    private function blankKit(): array
+    {
+        return ['id' => null, 'kit_id' => null, 'name' => '', 'basis' => 'per_family', 'quantity' => '1', 'tiers' => [['from' => '1', 'qty' => '1']], 'lines' => [$this->blankLine()]];
+    }
+
+    private function blankLine(): array
+    {
+        return ['id' => null, 'item_name' => '', 'unit' => '', 'category_id' => '', 'quantity' => ''];
+    }
+
+    /** Stored rule → the rows the form edits. */
+    private function formTiers(mixed $rule): array
+    {
+        $tiers = collect(Entitlement::tiers($rule))->map(fn ($t) => ['from' => (string) $t['from'], 'qty' => Entitlement::trim($t['qty'])])->all();
+
+        return $tiers ?: [['from' => '1', 'qty' => '1']];
+    }
+
+    private function editingContents(): void
+    {
+        abort_unless($this->open && ($this->form['kind'] ?? '') === 'in_kind', 422);
     }
 
     /** A new partner distribution starts with every partner of the program that has families. */
@@ -131,7 +179,7 @@ class Index extends Component
         $this->close();
         $default = $this->service()->scales($this->centerId)->firstWhere('is_default', true);
         $this->form = ['name' => '', 'kind' => 'cash', 'program_id' => (string) DB::table('programs')->where('is_active', true)->orderBy('sort_order')->orderBy('id')->value('id'),
-            'distributed_on' => '', 'exchange_rate' => '', 'payout_scale_id' => $default ? (string) $default->id : '', 'notes' => '', 'items' => [],
+            'distributed_on' => '', 'exchange_rate' => '', 'payout_scale_id' => $default ? (string) $default->id : '', 'notes' => '', 'items' => [], 'kits' => [],
             'audience' => 'program_partners', 'budget_id' => '', 'in_kind_cost' => '', 'cost_currency' => null, 'links' => []];
         $this->pickLinks();
         $this->open = true;
@@ -144,7 +192,10 @@ class Index extends Component
         $this->close();
         $this->form = ['name' => $row->name, 'kind' => $row->kind, 'program_id' => (string) $row->program_id, 'distributed_on' => (string) ($row->distributed_on ? substr($row->distributed_on, 0, 10) : ''),
             'exchange_rate' => $row->exchange_rate === null ? '' : rtrim(rtrim((string) $row->exchange_rate, '0'), '.'), 'payout_scale_id' => (string) $row->payout_scale_id, 'notes' => (string) $row->notes,
-            'items' => $row->items->map(fn ($i) => ['id' => $i->id, 'item_name' => $i->item_name, 'unit' => $i->unit, 'quantity' => (string) $i->quantity, 'basis' => $i->basis])->all(),
+            'items' => $row->items->whereNull('distribution_kit_id')->values()->map(fn ($i) => ['id' => $i->id, 'item_name' => $i->item_name, 'unit' => $i->unit, 'category_id' => (string) $i->category_id,
+                'quantity' => $i->basis === 'tiers' ? '' : Entitlement::trim($i->quantity), 'basis' => $i->basis, 'tiers' => $this->formTiers($i->rule)])->all(),
+            'kits' => $row->kits->map(fn ($k) => ['id' => $k->id, 'kit_id' => $k->kit_id, 'name' => $k->name, 'basis' => $k->basis, 'quantity' => $k->basis === 'tiers' ? '' : Entitlement::trim($k->quantity), 'tiers' => $this->formTiers($k->rule),
+                'lines' => $row->items->where('distribution_kit_id', $k->id)->values()->map(fn ($i) => ['id' => $i->id, 'item_name' => $i->item_name, 'unit' => $i->unit, 'category_id' => (string) $i->category_id, 'quantity' => Entitlement::trim($i->quantity)])->all()])->all(),
             'audience' => $row->audience, 'budget_id' => (string) $row->budget_id, 'in_kind_cost' => (string) $row->in_kind_cost,
             'cost_currency' => $row->budget_id ? DB::table('budgets')->where('id', $row->budget_id)->value('currency') : null];
         $saved = $row->criteria;
@@ -156,15 +207,96 @@ class Index extends Component
 
     public function close(): void
     {
-        $this->reset('editingId', 'creating', 'open', 'form', 'newPartner', 'slotInputs', 'filters', 'codes', 'targetSearch', 'previewCount');
+        $this->reset('editingId', 'creating', 'open', 'form', 'newPartner', 'slotInputs', 'filters', 'codes', 'targetSearch', 'previewCount', 'pickKit', 'pickItem');
         $this->resetPage('targets');
         $this->resetValidation();
     }
 
     public function addItem(): void
     {
-        abort_unless($this->open && ($this->form['kind'] ?? '') === 'in_kind', 422);
-        $this->form['items'][] = $this->blankItem();
+        $this->editingContents();
+        $item = app(Catalogue::class)->activeItems($this->centerId)->firstWhere('id', (int) $this->pickItem);
+        $this->form['items'][] = ($item ? ['item_name' => $item->name, 'unit' => $item->unit, 'category_id' => (string) $item->category_id] : []) + $this->blankItem();
+        $this->pickItem = '';
+    }
+
+    /** A new empty basket, or a copy of the chosen ready-made one. */
+    public function addKit(): void
+    {
+        $this->editingContents();
+        $kit = $this->pickKit === '' ? null : app(Catalogue::class)->findKit(auth()->user(), $this->centerId, (int) $this->pickKit);
+        $this->form['kits'][] = $kit === null ? $this->blankKit() : ['kit_id' => $kit->id, 'name' => $kit->name,
+            'lines' => $kit->lines->map(fn ($l) => ['id' => null, 'item_name' => $l->name, 'unit' => $l->unit, 'category_id' => (string) $l->category_id, 'quantity' => Entitlement::trim($l->quantity)])->values()->all()] + $this->blankKit();
+        $this->pickKit = '';
+        // The blank item row a new in-kind distribution starts with is not needed once there is a basket.
+        $this->form['items'] = array_values(array_filter($this->form['items'] ?? [], fn ($i) => filled($i['item_name'] ?? null) || filled($i['quantity'] ?? null)));
+    }
+
+    public function removeKit(int $index): void
+    {
+        $this->editingContents();
+        unset($this->form['kits'][$index]);
+        $this->form['kits'] = array_values($this->form['kits']);
+    }
+
+    public function addLine(int $kit): void
+    {
+        $this->editingContents();
+        abort_unless(isset($this->form['kits'][$kit]), 422);
+        $this->form['kits'][$kit]['lines'][] = $this->blankLine();
+    }
+
+    public function removeLine(int $kit, int $line): void
+    {
+        $this->editingContents();
+        abort_unless(isset($this->form['kits'][$kit]), 422);
+        unset($this->form['kits'][$kit]['lines'][$line]);
+        $this->form['kits'][$kit]['lines'] = array_values($this->form['kits'][$kit]['lines']);
+    }
+
+    /** @param string $path  "items.0" or "kits.1" */
+    public function addTier(string $path): void
+    {
+        $this->editingContents();
+        abort_unless(preg_match('/\A(items|kits)\.\d+\z/', $path) === 1 && data_get($this->form, $path) !== null, 422);
+        $tiers = data_get($this->form, $path.'.tiers', []);
+        $last = $tiers === [] ? 0 : (int) (end($tiers)['from'] ?: 1);
+        $tiers[] = ['from' => (string) ($last + 3), 'qty' => ''];
+        data_set($this->form, $path.'.tiers', $tiers);
+    }
+
+    public function removeTier(string $path, int $index): void
+    {
+        $this->editingContents();
+        abort_unless(preg_match('/\A(items|kits)\.\d+\z/', $path) === 1 && $index > 0, 422);
+        $tiers = data_get($this->form, $path.'.tiers', []);
+        unset($tiers[$index]);
+        data_set($this->form, $path.'.tiers', array_values($tiers));
+    }
+
+    /** What a family of the typed size would get from the contents as they are on the form now, saved or not. */
+    private function preview(): ?array
+    {
+        $members = (int) $this->previewMembers;
+        if (! $this->open || ($this->form['kind'] ?? '') !== 'in_kind' || $members < 1 || $members > 999) {
+            return null;
+        }
+        $rule = fn (array $r) => ['tiers' => array_values($r['tiers'] ?? [])];
+        $row = fn (array $r, ?int $kit) => (object) ['item_name' => trim((string) ($r['item_name'] ?? '')), 'unit' => trim((string) ($r['unit'] ?? '')), 'quantity' => (float) ($r['quantity'] ?? 0),
+            'basis' => $kit === null ? ($r['basis'] ?? '') : 'per_family', 'rule' => $rule($r), 'distribution_kit_id' => $kit];
+        $items = [];
+        $kits = [];
+        foreach ($this->form['items'] ?? [] as $i) {
+            $items[] = $row($i, null);
+        }
+        foreach ($this->form['kits'] ?? [] as $n => $k) {
+            $kits[] = (object) ['id' => $n + 1, 'name' => (string) ($k['name'] ?: __('distributions.basket')), 'quantity' => (float) ($k['quantity'] ?? 0), 'basis' => $k['basis'] ?? '', 'rule' => $rule($k)];
+            foreach ($k['lines'] ?? [] as $line) {
+                $items[] = $row($line, $n + 1);
+            }
+        }
+
+        return Entitlement::lines(array_filter($items, fn ($i) => $i->item_name !== ''), $kits, $members);
     }
 
     public function removeItem(int $index): void
@@ -292,6 +424,10 @@ class Index extends Component
             'years' => $service->years($user, $this->centerId),
             'scales' => $service->scales($this->centerId),
             'editing' => $editing,
+            'categories' => $this->open ? app(Catalogue::class)->categories() : collect(),
+            'catalogue' => $this->open ? app(Catalogue::class)->activeItems($this->centerId) : collect(),
+            'kitOptions' => $this->open ? app(Catalogue::class)->kits($user, $this->centerId)->where('is_active', true)->filter(fn ($k) => $k->lines->isNotEmpty()) : collect(),
+            'previewLines' => $this->preview(),
             'available' => $byPartner ? $service->availableLinks($this->centerId, $editing->id) : collect(),
             'byPartner' => $byPartner,
             'chosen' => $chosen,

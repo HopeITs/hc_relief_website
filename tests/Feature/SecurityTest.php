@@ -47,6 +47,7 @@ class SecurityTest extends TestCase
         Storage::disk('local')->put('attachments/x.pdf', '%PDF-1.4');
         $this->ids['attachment'] = $this->add('attachments', ['family_id' => $this->ids['family'], 'file_path' => 'attachments/x.pdf', 'original_name' => 'SECRETFILE.pdf', 'mime_type' => 'application/pdf', 'size_bytes' => 8]);
         $this->ids['id'] = $partner;
+        $this->ids['distribution'] = $distribution;
     }
 
     private function add(string $table, array $data): int

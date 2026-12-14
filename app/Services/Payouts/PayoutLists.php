@@ -5,6 +5,8 @@ namespace App\Services\Payouts;
 use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
+use App\Services\Distributions\Contents\Contents;
+use App\Services\Distributions\Contents\Entitlement;
 use App\Services\Distributions\Setup\PayoutScales;
 use App\Services\People\MemberCounts;
 use Illuminate\Database\Query\Builder;
@@ -25,7 +27,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class PayoutLists
 {
-    public function __construct(private AccountAccess $access, private AccountAuditTrail $audit, private PayoutScales $scales) {}
+    public function __construct(private AccountAccess $access, private AccountAuditTrail $audit, private PayoutScales $scales, private Contents $contents) {}
 
     private function authorize(Account $actor, int $center, string $capability): void
     {
@@ -55,31 +57,30 @@ final class PayoutLists
 
             return [$ok, $ok ? [] : ['not_ready' => __('payouts.errors.no_scale')]];
         }
-        $items = DB::table('distribution_items')->where('distribution_id', $distribution->id)->whereNull('deleted_at')->orderBy('id')->get(['item_name', 'unit', 'quantity', 'basis']);
+        $items = DB::table('distribution_items')->where('distribution_id', $distribution->id)->whereNull('deleted_at')->exists();
 
-        return [$items->isNotEmpty(), $items->isNotEmpty() ? [] : ['not_ready' => __('payouts.errors.no_items')]];
+        return [$items, $items ? [] : ['not_ready' => __('payouts.errors.no_items')]];
     }
 
-    /** @return array{amount: ?string, items: ?array} */
-    private function price(object $distribution, int $members, $items): array
+    /**
+     * The price of a family: cash from the scale, in kind the lines of its baskets and items. Null when an in-kind
+     * distribution has nothing for a family of this size (schema v9).
+     *
+     * @return ?array{amount: ?string, items: ?array}
+     */
+    private function price(object $distribution, int $members, ?array $contents): ?array
     {
         if ($distribution->kind === 'cash') {
             return ['amount' => $this->scales->amountFor((int) $distribution->payout_scale_id, $members), 'items' => null];
         }
-        $lines = [];
-        foreach ($items as $i) {
-            $total = $i->basis === 'per_member' ? number_format((float) $i->quantity * $members, 2, '.', '') : number_format((float) $i->quantity, 2, '.', '');
-            $lines[] = ['item_name' => $i->item_name, 'unit' => $i->unit, 'quantity' => number_format((float) $i->quantity, 2, '.', ''), 'basis' => $i->basis, 'total' => $total];
-        }
+        $lines = Entitlement::lines($contents['items'], $contents['kits'], $members);
 
-        return ['amount' => null, 'items' => $lines];
+        return $lines === [] ? null : ['amount' => null, 'items' => $lines];
     }
 
-    private function items(object $distribution)
+    private function contentsOf(object $distribution): ?array
     {
-        return $distribution->kind === 'in_kind'
-            ? DB::table('distribution_items')->where('distribution_id', $distribution->id)->whereNull('deleted_at')->orderBy('id')->get(['item_name', 'unit', 'quantity', 'basis'])
-            : collect();
+        return $distribution->kind === 'in_kind' ? $this->contents->of((int) $distribution->id) : null;
     }
 
     /** Families funded now through this partner's program link; for a titled list (no partner), the families chosen for it. */
@@ -158,7 +159,7 @@ final class PayoutLists
         if (! $ok) {
             throw ValidationException::withMessages($errors);
         }
-        $items = $this->items($d);
+        $items = $this->contentsOf($d);
         $now = now();
         $result = ['added' => 0, 'updated' => 0, 'removed' => 0, 'skipped' => []];
         $eligible = [];
@@ -167,7 +168,8 @@ final class PayoutLists
             $members = MemberCounts::count($family->id)['members'];
             $price = $members > 0 ? $this->price($d, $members, $items) : null;
             if ($price === null) {
-                $result['skipped']['no_members'] = ($result['skipped']['no_members'] ?? 0) + 1;
+                $why = $members > 0 ? 'no_entitlement' : 'no_members';
+                $result['skipped'][$why] = ($result['skipped'][$why] ?? 0) + 1;
 
                 continue;
             }
@@ -190,7 +192,7 @@ final class PayoutLists
                 continue;
             }
             [$members, $price] = $eligible[$familyId];
-            if ((int) $row->members_count !== $members || $row->amount !== $price['amount'] || json_decode((string) $row->items, true) !== $price['items']) {
+            if ((int) $row->members_count !== $members || $row->amount !== $price['amount'] || json_decode((string) $row->items, true) != $price['items']) {
                 DB::table('payout_list_items')->where('id', $row->id)->update(['members_count' => $members, 'amount' => $price['amount'], 'items' => $price['items'] === null ? null : json_encode($price['items'], JSON_UNESCAPED_UNICODE), 'updated_at' => $now, 'updated_by' => $actor->id]);
                 $result['updated']++;
             }
@@ -333,9 +335,9 @@ final class PayoutLists
     private function priceAndInsert(Account $actor, int $center, object $distribution, int $partnerId, int $familyId): void
     {
         $members = MemberCounts::count($familyId)['members'];
-        $price = $members > 0 ? $this->price($distribution, $members, $this->items($distribution)) : null;
+        $price = $members > 0 ? $this->price($distribution, $members, $this->contentsOf($distribution)) : null;
         if ($price === null || ($distribution->kind === 'cash' && $price['amount'] === null)) {
-            throw ValidationException::withMessages(['family_id' => __('payouts.errors.no_price')]);
+            throw ValidationException::withMessages(['family_id' => __($distribution->kind === 'in_kind' && $members > 0 ? 'payouts.errors.no_entitlement' : 'payouts.errors.no_price')]);
         }
         $this->insertRow($actor, $center, $partnerId, $familyId, $members, $price);
     }

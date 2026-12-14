@@ -42,7 +42,7 @@ return [
         'living_room_statuses' => 'حالات غرفة الجلوس', 'aid_types' => 'أنواع المساعدات', 'aid_sources' => 'مصادر المساعدات',
         'aid_periods' => 'دوريات المساعدات', 'expense_types' => 'أنواع المصاريف', 'income_types' => 'أنواع الدخل',
         'asset_types' => 'أنواع الأملاك', 'loss_types' => 'أنواع الخسائر', 'building_conditions' => 'حالات البناء',
-        'building_condition_states' => 'درجات حالة البناء', 'need_types' => 'الاحتياجات',
+        'building_condition_states' => 'درجات حالة البناء', 'item_categories' => 'تصنيفات المواد', 'need_types' => 'الاحتياجات',
         'disease_categories' => 'تصنيفات الأمراض', 'diseases' => 'الأمراض والإعاقات', 'person_statuses' => 'حالات الأفراد',
         'residences' => 'أماكن الإقامة', 'visit_types' => 'أنواع الزيارات', 'visitors' => 'الزوار',
         'work_kinds' => 'أنواع العمل', 'work_positions' => 'المناصب', 'work_places' => 'أماكن العمل',

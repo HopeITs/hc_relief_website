@@ -5,6 +5,7 @@ namespace App\Services\Distributions\Setup;
 use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
+use App\Services\Distributions\Contents\Contents;
 use App\Services\Transfer\Transforms;
 use App\Support\TableTools\ArabicSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -25,17 +26,13 @@ final class DistributionSetup
 {
     public const KINDS = ['cash', 'in_kind'];
 
-    public const BASES = ['per_family', 'per_member'];
-
-    public const MAX_ITEMS = 40;
-
     /** Who receives (schema v8). `roster` waits for the upload of phase 4. */
     public const AUDIENCES = ['program_partners', 'selected_partners', 'criteria', 'manual', 'open_event'];
 
     /** Audiences whose lists belong to partners; the others have lists with a title of their own. */
     public const PARTNER_AUDIENCES = ['program_partners', 'selected_partners'];
 
-    public function __construct(private AccountAccess $access, private AccountAuditTrail $audit) {}
+    public function __construct(private AccountAccess $access, private AccountAuditTrail $audit, private Contents $contents) {}
 
     public function authorize(Account $actor, int $center, string $capability = 'distributions.view'): void
     {
@@ -97,7 +94,7 @@ final class DistributionSetup
         $row = $this->distributions($center)->where('id', $id)->first();
         abort_if($row === null, 404);
         $row->locked = $this->isLocked($id);
-        $row->items = DB::table('distribution_items')->where('distribution_id', $id)->whereNull('deleted_at')->orderBy('id')->get(['id', 'item_name', 'unit', 'quantity', 'basis']);
+        ['items' => $row->items, 'kits' => $row->kits] = $this->contents->of($id);
         $row->partners = $this->partnerRows($id);
         $row->criteria = $row->audience_criteria === null ? [] : (json_decode((string) $row->audience_criteria, true) ?: []);
 
@@ -191,7 +188,7 @@ final class DistributionSetup
 
     /**
      * @param  array<string, mixed>  $input  name, kind, program_id, distributed_on, exchange_rate, payout_scale_id, notes, items[];
-     *                                       audience, budget_id, in_kind_cost; links[] = partner links to attach (new distributions)
+     *                                       audience, budget_id, in_kind_cost, kits[]; links[] = partner links to attach (new distributions)
      */
     public function save(Account $actor, int $center, ?int $id, array $input): int
     {
@@ -230,13 +227,16 @@ final class DistributionSetup
                 $errors['program_id'] = __('distributions.errors.program_required');
             }
             $this->checkBudget($actor, $center, $before, $input, $values, $errors);
-            $existing = $id === null ? collect() : DB::table('distribution_items')->where('distribution_id', $id)->lockForUpdate()->get()->keyBy('id');
-            $items = $this->checkItems($v['items'], $values['kind'], $errors);
+            // The distribution row is locked above, so its contents cannot change under us.
+            $existing = $id === null ? ['items' => collect(), 'kits' => collect()] : $this->contents->of($id);
+            $contents = $this->contents->check($v['items'], $v['kits'], $values['kind'], $errors);
+            $this->contents->keepCategories($existing, $contents);
+            $itemChanges = $this->contents->changes($existing, $contents);
             if ($locked && $before) {
                 // A rate that was never really entered (empty or 1) may still be filled in: it changes no payout, only how a budget converts.
                 $rateChanged = (float) $before->exchange_rate > 1 && (float) $before->exchange_rate !== (float) $values['exchange_rate'];
                 if ($before->kind !== $values['kind'] || (int) $before->program_id !== (int) $values['program_id'] || (int) $before->payout_scale_id !== (int) $values['payout_scale_id']
-                    || $before->audience !== $values['audience'] || $rateChanged || $this->itemChanges($existing, $items) !== []) {
+                    || $before->audience !== $values['audience'] || $rateChanged || $itemChanges !== []) {
                     $errors['locked'] = __('distributions.errors.locked');
                 }
             }
@@ -245,7 +245,6 @@ final class DistributionSetup
             }
 
             $changes = AccountAuditTrail::changes($before ?? [], $values);
-            $itemChanges = $this->itemChanges($existing, $items);
             if ($before && $changes === null && $itemChanges === []) {
                 return $id;
             }
@@ -255,7 +254,9 @@ final class DistributionSetup
             } else {
                 DB::table('distributions')->where('id', $id)->update($data);
             }
-            $this->writeItems($actor, $center, $id, $existing, $items);
+            if ($itemChanges !== []) {
+                $this->contents->write($actor, $center, $id, $contents);
+            }
             $this->audit->record($actor->id, $before ? 'distributions.updated' : 'distributions.created', 'succeeded', $center, 'distributions', $id, array_merge($changes ?? [], $itemChanges));
             if ($before !== null && ! $locked) {
                 $this->realign($actor, $center, $before, $values);
@@ -272,7 +273,7 @@ final class DistributionSetup
         });
     }
 
-    /** @return array{values: array<string, mixed>, items: list<mixed>, errors: array<string, string>} */
+    /** @return array{values: array<string, mixed>, items: list<mixed>, kits: list<mixed>, errors: array<string, string>} */
     private function clean(array $input): array
     {
         $errors = [];
@@ -310,7 +311,7 @@ final class DistributionSetup
         $program = filled($input['program_id'] ?? null) ? (is_numeric($input['program_id']) ? (int) $input['program_id'] : -1) : null;
         $scale = $kind === 'cash' && filled($input['payout_scale_id'] ?? null) ? (is_numeric($input['payout_scale_id']) ? (int) $input['payout_scale_id'] : -1) : null;
 
-        return ['errors' => $errors, 'items' => is_array($input['items'] ?? null) ? array_values($input['items']) : [], 'values' => [
+        return ['errors' => $errors, 'items' => is_array($input['items'] ?? null) ? array_values($input['items']) : [], 'kits' => is_array($input['kits'] ?? null) ? array_values($input['kits']) : [], 'values' => [
             'name' => $name, 'kind' => $kind, 'program_id' => $program, 'distributed_on' => $date === '' ? null : $date, 'exchange_rate' => $rate,
             'payout_scale_id' => $scale, 'notes' => $notes === '' ? null : $notes,
         ]];
@@ -376,99 +377,6 @@ final class DistributionSetup
         return $parsed !== false && $parsed->format('Y-m-d') === $date && $parsed->format('Y') >= '2000' && $parsed->format('Y') <= '2100';
     }
 
-    /** @return array<int|string, array<string, mixed>> keyed by existing item id (int) or "new-N" */
-    private function checkItems(array $rows, string $kind, array &$errors): array
-    {
-        $filled = fn ($r) => is_array($r) && (filled($r['item_name'] ?? null) || filled($r['unit'] ?? null) || filled($r['quantity'] ?? null));
-        if ($kind === 'cash') {
-            if (collect($rows)->contains($filled)) {
-                $errors['items'] = __('distributions.errors.items_on_cash');
-            }
-
-            return [];
-        }
-        if (count($rows) > self::MAX_ITEMS) {
-            $errors['items'] = __('distributions.errors.too_many_items', ['max' => self::MAX_ITEMS]);
-
-            return [];
-        }
-        $out = [];
-        $names = [];
-        foreach ($rows as $i => $row) {
-            $row = is_array($row) ? $row : [];
-            if (! $filled($row)) {
-                continue; // an untouched blank row
-            }
-            $item = trim(preg_replace('/\s+/u', ' ', (string) ($row['item_name'] ?? '')));
-            $unit = trim(preg_replace('/\s+/u', ' ', (string) ($row['unit'] ?? '')));
-            $qty = is_string($row['quantity'] ?? null) ? trim(str_replace(',', '', $row['quantity'])) : ($row['quantity'] ?? null);
-            $basis = $row['basis'] ?? null;
-            if ($item === '' || mb_strlen($item) > 150) {
-                $errors["items.$i.item_name"] = __('distributions.errors.item_name');
-            } elseif (isset($names[mb_strtolower($item)])) {
-                $errors["items.$i.item_name"] = __('distributions.errors.item_duplicate');
-            }
-            $names[mb_strtolower($item)] = true;
-            if ($unit === '' || mb_strlen($unit) > 40) {
-                $errors["items.$i.unit"] = __('distributions.errors.item_unit');
-            }
-            $qtyOk = is_numeric($qty) && (float) $qty > 0 && (float) $qty <= 99999999.99 && preg_match('/^\d+(\.\d{1,2})?$/', (string) $qty) === 1;
-            if (! $qtyOk) {
-                $errors["items.$i.quantity"] = __('distributions.errors.item_quantity');
-            }
-            if (! in_array($basis, self::BASES, true)) {
-                $errors["items.$i.basis"] = __('distributions.errors.item_basis');
-            }
-            $id = isset($row['id']) && is_numeric($row['id']) ? (int) $row['id'] : null;
-            $key = $id !== null && ! isset($out[$id]) ? $id : "new-$i";
-            $out[$key] = ['item_name' => $item, 'unit' => $unit, 'quantity' => $qtyOk ? number_format((float) $qty, 2, '.', '') : null, 'basis' => $basis];
-        }
-        if ($out === [] && ! $errors) {
-            $errors['items'] = __('distributions.errors.items_required');
-        }
-
-        return $out;
-    }
-
-    /** @return list<array<string, mixed>> */
-    private function itemChanges(Collection $existing, array $items): array
-    {
-        $text = fn ($i) => $i->quantity.' '.$i->unit.' / '.$i->basis;
-        $out = [];
-        foreach ($items as $key => $item) {
-            $old = is_int($key) ? $existing->get($key) : null;
-            if ($old === null || $old->deleted_at !== null) {
-                $out[] = ['field' => 'item.'.$item['item_name'], 'before' => null, 'after' => $item['quantity'].' '.$item['unit'].' / '.$item['basis']];
-            } elseif ($old->item_name !== $item['item_name'] || $old->unit !== $item['unit'] || (string) $old->quantity !== $item['quantity'] || $old->basis !== $item['basis']) {
-                $out[] = ['field' => 'item.'.$item['item_name'], 'before' => $text($old), 'after' => $item['quantity'].' '.$item['unit'].' / '.$item['basis']];
-            }
-        }
-        foreach ($existing as $old) {
-            if ($old->deleted_at === null && ! array_key_exists($old->id, $items)) {
-                $out[] = ['field' => 'item.'.$old->item_name, 'before' => $text($old), 'after' => null];
-            }
-        }
-
-        return $out;
-    }
-
-    private function writeItems(Account $actor, int $center, int $distribution, Collection $existing, array $items): void
-    {
-        foreach ($items as $key => $item) {
-            $old = is_int($key) ? $existing->get($key) : null;
-            if ($old === null || $old->deleted_at !== null) {
-                DB::table('distribution_items')->insert($item + ['center_id' => $center, 'distribution_id' => $distribution, 'created_at' => now(), 'created_by' => $actor->id, 'updated_at' => now(), 'updated_by' => $actor->id]);
-            } elseif ($old->item_name !== $item['item_name'] || $old->unit !== $item['unit'] || (string) $old->quantity !== $item['quantity'] || $old->basis !== $item['basis']) {
-                DB::table('distribution_items')->where('id', $key)->update($item + ['updated_at' => now(), 'updated_by' => $actor->id]);
-            }
-        }
-        foreach ($existing as $old) {
-            if ($old->deleted_at === null && ! array_key_exists($old->id, $items)) {
-                DB::table('distribution_items')->where('id', $old->id)->update(['deleted_at' => now(), 'updated_at' => now(), 'updated_by' => $actor->id]);
-            }
-        }
-    }
-
     /** Soft delete a distribution nothing was ever built on: no lists, approvals, money or attachments. */
     public function delete(Account $actor, int $center, int $id): void
     {
@@ -485,6 +393,7 @@ final class DistributionSetup
             DB::table('distribution_partners')->where('distribution_id', $id)->whereNull('deleted_at')->update($stamp);
             DB::table('distribution_targets')->where('distribution_id', $id)->whereNull('deleted_at')->update($stamp);
             DB::table('distribution_items')->where('distribution_id', $id)->whereNull('deleted_at')->update($stamp);
+            DB::table('distribution_kits')->where('distribution_id', $id)->whereNull('deleted_at')->update($stamp);
             DB::table('distributions')->where('id', $id)->update($stamp);
             $this->audit->record($actor->id, 'distributions.deleted', 'succeeded', $center, 'distributions', $id, [['field' => 'name', 'before' => $before->name, 'after' => null]]);
         });

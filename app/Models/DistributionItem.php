@@ -21,6 +21,10 @@ class DistributionItem extends CenterModel
             'legacy_id' => 'integer',
             'distribution_id' => 'integer',
             'quantity' => 'decimal:2',
+            'distribution_kit_id' => 'integer',
+            'catalog_item_id' => 'integer',
+            'category_id' => 'integer',
+            'rule' => 'array',
             'created_by' => 'integer',
             'updated_by' => 'integer',
         ];
@@ -29,6 +33,21 @@ class DistributionItem extends CenterModel
     public function distribution(): BelongsTo
     {
         return $this->belongsTo(Distribution::class, 'distribution_id');
+    }
+
+    public function distributionKit(): BelongsTo
+    {
+        return $this->belongsTo(DistributionKit::class, 'distribution_kit_id');
+    }
+
+    public function catalogItem(): BelongsTo
+    {
+        return $this->belongsTo(CatalogItem::class, 'catalog_item_id');
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(ItemCategory::class, 'category_id');
     }
 
     public function createdBy(): BelongsTo

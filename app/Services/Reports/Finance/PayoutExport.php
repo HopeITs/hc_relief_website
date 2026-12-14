@@ -5,6 +5,7 @@ namespace App\Services\Reports\Finance;
 use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
+use App\Services\Distributions\Contents\Entitlement;
 use App\Services\Exports\SpreadsheetWriter;
 use App\Services\Payouts\PayoutReceipts;
 use Illuminate\Support\Facades\DB;
@@ -81,7 +82,7 @@ final class PayoutExport
                             }
                             yield [
                                 $r->code, $r->receiver, $r->members_count,
-                                $cash ? $r->amount : collect($r->lines)->map(fn ($l) => $l['item_name'].': '.rtrim(rtrim($l['total'], '0'), '.').' '.$l['unit'])->implode('; '),
+                                $cash ? $r->amount : Entitlement::text($r->lines),
                                 $r->is_received ? __('finance.yes') : __('finance.no'), $r->received_at ? substr($r->received_at, 0, 10) : '',
                                 $r->receipt_method ? __('payouts.method_'.$r->receipt_method) : '', $r->received_by_name, $r->manual_reason,
                             ];

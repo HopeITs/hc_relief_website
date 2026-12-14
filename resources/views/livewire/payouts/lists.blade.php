@@ -85,7 +85,7 @@
                         <td data-label="{{ __('payouts.members') }}">{{ $row->members_count }}</td>
                         <td data-label="{{ __($isCash ? 'payouts.amount' : 'payouts.items') }}" @if($isCash) class="ltr" @endif>
                             @if($isCash){{ $row->amount === null ? '—' : number_format((float) $row->amount, 2) }}
-                            @else @forelse($row->lines as $line)<div dir="auto">{{ $line['item_name'] }}: <span class="ltr">{{ rtrim(rtrim($line['total'], '0'), '.') }}</span> {{ $line['unit'] }}</div>@empty — @endforelse @endif
+                            @else @include('payouts.lines', ['lines' => $row->lines]) @endif
                         </td>
                         <td data-label="{{ __('payouts.status') }}">
                             @if($row->is_received)

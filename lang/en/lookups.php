@@ -42,7 +42,7 @@ return [
         'living_room_statuses' => 'Living room statuses', 'aid_types' => 'Aid types', 'aid_sources' => 'Aid sources',
         'aid_periods' => 'Aid periods', 'expense_types' => 'Expense types', 'income_types' => 'Income types',
         'asset_types' => 'Asset types', 'loss_types' => 'Loss types', 'building_conditions' => 'Building conditions',
-        'building_condition_states' => 'Building condition states', 'need_types' => 'Needs',
+        'building_condition_states' => 'Building condition states', 'item_categories' => 'Item categories', 'need_types' => 'Needs',
         'disease_categories' => 'Disease categories', 'diseases' => 'Diseases and disabilities', 'person_statuses' => 'Person statuses',
         'residences' => 'Residences', 'visit_types' => 'Visit types', 'visitors' => 'Visitors',
         'work_kinds' => 'Work kinds', 'work_positions' => 'Work positions', 'work_places' => 'Work places',

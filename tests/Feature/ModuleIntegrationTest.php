@@ -42,7 +42,8 @@ class ModuleIntegrationTest extends TestCase
         $distribution = (int) DB::table('distributions')->insertGetId($base + ['program_id' => $program, 'name' => 'Integration distribution', 'kind' => 'cash', 'distributed_on' => '2026-12-01']);
         $distributionPartner = (int) DB::table('distribution_partners')->insertGetId($base + ['distribution_id' => $distribution, 'partner_program_id' => $link, 'list_approved' => false, 'receipt_approved' => false]);
         DB::table('payout_list_items')->insert($base + ['distribution_partner_id' => $distributionPartner, 'family_id' => $family, 'members_count' => 1, 'amount' => '25.00', 'is_received' => false]);
-        $this->records = compact('family', 'person', 'visit', 'complaint', 'distributionPartner');
+        $inKind = (int) DB::table('distributions')->insertGetId($base + ['program_id' => $program, 'name' => 'Integration in kind', 'kind' => 'in_kind', 'distributed_on' => '2026-12-01']);
+        $this->records = compact('family', 'person', 'visit', 'complaint', 'distributionPartner', 'inKind');
     }
 
     public function test_every_named_module_page_opens_in_both_languages(): void
@@ -55,7 +56,7 @@ class ModuleIntegrationTest extends TestCase
         foreach (['ar', 'en'] as $locale) {
             $parameters = ['locale' => $locale, 'center' => $this->center, 'family' => $this->records['family'],
                 'person' => $this->records['person'], 'visit' => $this->records['visit'],
-                'complaint' => $this->records['complaint'], 'partner' => $this->records['distributionPartner']];
+                'complaint' => $this->records['complaint'], 'partner' => $this->records['distributionPartner'], 'distribution' => $this->records['inKind']];
             foreach ($pageNames as $name) {
                 // Supply only actual route parameters, keeping unrelated fixture IDs out of query strings.
                 $keys = Route::getRoutes()->getByName($name)->parameterNames();

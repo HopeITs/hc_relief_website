@@ -76,4 +76,9 @@ class Distribution extends CenterModel
     {
         return $this->hasMany(DistributionTarget::class, 'distribution_id');
     }
+
+    public function distributionKits(): HasMany
+    {
+        return $this->hasMany(DistributionKit::class, 'distribution_id');
+    }
 }
