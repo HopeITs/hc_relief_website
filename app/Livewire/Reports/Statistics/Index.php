@@ -2,10 +2,13 @@
 
 namespace App\Livewire\Reports\Statistics;
 
+use App\Livewire\Concerns\AsksFilters;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
 use App\Services\Exports\SpreadsheetWriter;
+use App\Services\Reports\ReportCache;
 use App\Services\Reports\Statistics\StatisticsReports;
+use App\Support\Filters\Multi;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -14,6 +17,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** T29: the statistics screen, one group of tables at a time. Definitions are in StatisticsReports. */
 class Index extends Component
 {
+    use AsksFilters;
+
     /** Groups where the filters on a person (status, sex, age, marital status, status year) are offered. */
     public const PERSON_GROUPS = ['people', 'work', 'health', 'migration'];
 
@@ -26,7 +31,7 @@ class Index extends Component
     #[Url]
     public string $group = 'family';
 
-    /** @var array<string, string> */
+    /** @var array<string, string|list<string>> */
     #[Url(as: 'f')]
     public array $filters = [];
 
@@ -53,19 +58,63 @@ class Index extends Component
         $clean = [];
         foreach (StatisticsReports::FILTERS as $key) {
             $value = $this->filters[$key] ?? '';
-            if (! is_string($value) || $value === '') {
+            if (in_array($key, ['year_from', 'year_to'], true)) {
+                is_scalar($value) && preg_match('/\A\d{4}\z/', (string) $value) && $clean[$key] = (string) $value;
+
                 continue;
             }
-            $ok = match (true) {
-                isset($allowed[$key]) => in_array($value, $allowed[$key], true),
-                $key === 'round' => mb_strlen($value) <= 100,
-                $key === 'aid' => $value === StatisticsReports::RELATIVES || ctype_digit($value),
-                in_array($key, ['year_from', 'year_to'], true) => (bool) preg_match('/\A\d{4}\z/', $value),
-                default => ctype_digit($value),
+            $value = match (true) {
+                isset($allowed[$key]) => array_values(array_intersect(Multi::clean($value), $allowed[$key])),
+                $key === 'round' => Multi::clean($value),
+                $key === 'aid' => Multi::clean($value, pattern: '/\A(\d+|'.StatisticsReports::RELATIVES.')\z/'),
+                default => Multi::clean($value, pattern: '/\A\d+\z/'),
             };
-            $ok && $clean[$key] = $value;
+            $value !== [] && $clean[$key] = $value;
         }
         $this->filters = $clean;
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    protected function askFields(): array
+    {
+        $user = auth()->user();
+        $ar = app()->getLocale() === 'ar';
+        $name = fn ($row) => $ar ? $row->name_ar : ($row->name_en ?: $row->name_ar);
+        $choices = app(StatisticsReports::class)->choices($user, $this->centerId);
+        $list = fn (string $table) => DB::table($table)->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get(['id', 'name_ar', 'name_en'])->mapWithKeys(fn ($r) => [$r->id => $name($r)])->all();
+        $person = in_array($this->group, self::PERSON_GROUPS, true);
+        $field = fn (string $key, array $options, bool $hidden = false, array $more = []) => ['model' => 'filters.'.$key, 'label' => __('statistics.filters.'.$key), 'options' => $options, 'chosen' => $this->filters[$key] ?? [], 'hidden' => $hidden] + $more;
+        $groups = collect(array_keys(StatisticsReports::GROUPS))->mapWithKeys(fn ($g) => [$g => __('statistics.groups.'.$g)])->all();
+
+        return [
+            'group' => ['model' => 'group', 'label' => __('statistics.groups_label'), 'options' => $groups, 'single' => true, 'words' => [
+                'family' => ['العائلة', 'family'], 'energy' => ['الطاقة', 'الكهرباء', 'energy'], 'aid' => ['المساعدات', 'aid'], 'people' => ['الأفراد', 'people'],
+                'work' => ['العمل', 'work'], 'health' => ['الصحة', 'الأمراض', 'health'], 'migration' => ['السفر', 'الهجرة', 'migration'],
+            ]],
+            'religion' => $field('religion', ['christian' => __('statistics.christian'), 'muslim' => __('statistics.muslim')], more: ['words' => ['christian' => ['مسيحيين', 'مسيحية'], 'muslim' => ['مسلمين', 'مسلمة', 'اسلام']]]),
+            'round' => $field('round', array_combine($choices['rounds'], $choices['rounds'])),
+            'program' => $field('program', DB::table('programs')->orderBy('sort_order')->get(['id', 'code', 'name_ar', 'name_en'])->mapWithKeys(fn ($p) => [$p->id => $p->code.' — '.$name($p)])->all()),
+            'state' => $field('state', ['active' => __('statistics.active'), 'inactive' => __('statistics.inactive')], more: ['words' => ['active' => ['فعالة', 'الفعالة'], 'inactive' => ['غير فعالة', 'الموقوفة']]]),
+            'status' => $field('status', $list('person_statuses'), ! $person),
+            'sex' => $field('sex', ['male' => __('statistics.male'), 'female' => __('statistics.female')], ! $person, ['words' => ['male' => ['ذكور', 'رجال', 'male'], 'female' => ['إناث', 'نساء', 'female']]]),
+            'age' => $field('age', $list('age_ranges'), ! $person, ['ages' => DB::table('age_ranges')->where('is_active', true)->whereNotNull('min_age')->get(['id', 'min_age', 'max_age'])
+                ->mapWithKeys(fn ($a) => [$a->id => [(int) $a->min_age, (int) ($a->max_age ?? 130)]])->all()]),
+            'marital' => $field('marital', $list('marital_statuses'), ! $person),
+            'aid' => $field('aid', $choices['aids'], $this->group !== 'aid'),
+            'year_from' => ['model' => 'filters.year_from', 'label' => __('statistics.filters.year_from'), 'options' => [], 'bound' => 'from'],
+            'year_to' => ['model' => 'filters.year_to', 'label' => __('statistics.filters.year_to'), 'options' => [], 'bound' => 'to'],
+        ];
+    }
+
+    public function recalculate(): void
+    {
+        ReportCache::forget($this->cacheKey());
+    }
+
+    /** @return array<mixed> */
+    private function cacheKey(): array
+    {
+        return ['statistics', $this->centerId, $this->group, $this->active()];
     }
 
     /** The filters that are on screen for the group; a hidden choice never narrows the numbers. */
@@ -102,16 +151,18 @@ class Index extends Component
 
     public function render(): mixed
     {
+        $this->normalize();
         $user = auth()->user();
         $service = app(StatisticsReports::class);
-        $list = fn (string $table) => DB::table($table)->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get(['id', 'name_ar', 'name_en']);
+        // choices() checks access, before a kept result is handed out
+        $fields = $this->askFields();
+        ['data' => $tables, 'at' => $at] = ReportCache::remember($this->cacheKey(), fn () => $service->group($user, $this->centerId, $this->group, $this->active()));
 
         return view('livewire.reports.statistics.index', [
-            'tables' => $service->group($user, $this->centerId, $this->group, $this->active()),
-            'choices' => $service->choices($user, $this->centerId),
+            'tables' => $tables,
+            'at' => $at,
+            'fields' => $fields,
             'centers' => app(AccountAccess::class)->centers($user, 'reports.view'),
-            'programs' => DB::table('programs')->orderBy('sort_order')->get(['id', 'code', 'name_ar', 'name_en']),
-            'statuses' => $list('person_statuses'), 'ages' => $list('age_ranges'), 'maritals' => $list('marital_statuses'),
             'canExport' => $service->canExport($user, $this->centerId),
         ])->layout('components.layouts.hc', ['title' => __('statistics.title')]);
     }

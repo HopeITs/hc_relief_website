@@ -2,9 +2,11 @@
 
 namespace App\Livewire\Distributions;
 
+use App\Livewire\Concerns\AsksFilters;
 use App\Services\AccountAccess;
 use App\Services\Distributions\Contents\Catalogue as Service;
 use App\Services\Distributions\Contents\Entitlement;
+use App\Support\Filters\Multi;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
@@ -14,6 +16,7 @@ use Livewire\WithPagination;
 /** Schema v9: the item catalogue and ready-made baskets of a center. All checks live in the service. */
 class Catalogue extends Component
 {
+    use AsksFilters;
     use WithPagination;
 
     #[Url(as: 'center', except: 0)]
@@ -25,8 +28,9 @@ class Catalogue extends Component
     #[Url(as: 'q', except: '')]
     public string $search = '';
 
-    #[Url(except: '')]
-    public string $category = '';
+    /** @var list<string>|string one value or several; always read through Multi */
+    #[Url]
+    public $category = [];
 
     /** "item" or "kit" while the drawer is open. */
     #[Locked]
@@ -46,6 +50,20 @@ class Catalogue extends Component
     private function service(): Service
     {
         return app(Service::class);
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    protected function askFields(): array
+    {
+        $name = fn ($row) => app()->getLocale() === 'ar' ? $row->name_ar : ($row->name_en ?: $row->name_ar);
+
+        return ['category' => ['model' => 'category', 'label' => __('catalogue.category'), 'chosen' => $this->category,
+            'options' => $this->service()->categories()->mapWithKeys(fn ($c) => [$c->id => $name($c)])->all()]];
+    }
+
+    protected function searchProperty(): ?string
+    {
+        return 'search';
     }
 
     public function updated(string $property): void
@@ -76,7 +94,7 @@ class Catalogue extends Component
     public function createItem(): void
     {
         $this->service()->authorize(auth()->user(), $this->centerId, 'distributions.manage');
-        $this->open('item', null, ['name' => '', 'unit' => '', 'category_id' => $this->category, 'is_active' => true]);
+        $this->open('item', null, ['name' => '', 'unit' => '', 'category_id' => Multi::clean($this->category)[0] ?? '', 'is_active' => true]);
     }
 
     public function editItem(int $id): void
@@ -140,6 +158,7 @@ class Catalogue extends Component
             'centers' => app(AccountAccess::class)->centers($user, 'distributions.view'),
             'canManage' => $service->canManage($user, $this->centerId),
             'categories' => $service->categories(),
+            'fields' => $this->askFields(),
             'rows' => $this->tab === 'kits' ? null : $service->items($user, $this->centerId, ['search' => $this->search, 'category' => $this->category]),
             'kits' => $this->tab === 'kits' ? $service->kits($user, $this->centerId) : null,
             // A basket being edited keeps showing an item that has since been switched off.

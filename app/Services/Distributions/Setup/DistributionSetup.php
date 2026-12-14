@@ -7,6 +7,7 @@ use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
 use App\Services\Distributions\Contents\Contents;
 use App\Services\Transfer\Transforms;
+use App\Support\Filters\Multi;
 use App\Support\TableTools\ArabicSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
@@ -61,12 +62,14 @@ final class DistributionSetup
             ->exists();
     }
 
-    /** @param array{search?: string, kind?: string, program?: int|string|null, year?: int|string|null} $filters */
+    /** @param array{search?: string, kind?: mixed, program?: mixed, year?: mixed} $filters kind, program and year: one value or several */
     public function list(Account $actor, int $center, array $filters = []): LengthAwarePaginator
     {
         $this->authorize($actor, $center);
         $search = trim((string) ($filters['search'] ?? ''));
-        $kind = in_array($filters['kind'] ?? '', self::KINDS, true) ? $filters['kind'] : null;
+        $kinds = array_values(array_intersect(Multi::clean($filters['kind'] ?? null), self::KINDS));
+        $programs = Multi::ids($filters['program'] ?? null);
+        $years = Multi::ids($filters['year'] ?? null);
 
         return $this->distributions($center)->leftJoin('programs as p', 'p.id', '=', 'distributions.program_id')->leftJoin('payout_scales as s', 's.id', '=', 'distributions.payout_scale_id')
             ->select(['distributions.id', 'distributions.name', 'distributions.kind', 'distributions.audience', 'distributions.distributed_on', 'distributions.exchange_rate', 'distributions.legacy_id',
@@ -74,9 +77,9 @@ final class DistributionSetup
             ->selectSub(DB::table('distribution_partners as dp')->whereColumn('dp.distribution_id', 'distributions.id')->whereNull('dp.deleted_at')->selectRaw('COUNT(*)'), 'partners_count')
             ->selectSub(DB::table('distribution_items as di')->whereColumn('di.distribution_id', 'distributions.id')->whereNull('di.deleted_at')->selectRaw('COUNT(*)'), 'items_count')
             ->when($search !== '', fn (Builder $q) => $q->where(ArabicSearch::column('distributions.name'), 'like', '%'.ArabicSearch::fold($search).'%'))
-            ->when($kind, fn (Builder $q) => $q->where('distributions.kind', $kind))
-            ->when(filled($filters['program'] ?? null), fn (Builder $q) => $q->where('distributions.program_id', (int) $filters['program']))
-            ->when(filled($filters['year'] ?? null), fn (Builder $q) => $q->whereYear('distributions.distributed_on', (int) $filters['year']))
+            ->when($kinds !== [], fn (Builder $q) => $q->whereIn('distributions.kind', $kinds))
+            ->when($programs !== [], fn (Builder $q) => $q->whereIn('distributions.program_id', $programs))
+            ->when($years !== [], fn (Builder $q) => $q->whereIn(DB::raw('YEAR(distributions.distributed_on)'), $years))
             ->orderByRaw('distributions.distributed_on IS NULL')->orderByDesc('distributions.distributed_on')->orderByDesc('distributions.id')->paginate(25);
     }
 

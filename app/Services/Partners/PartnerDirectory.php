@@ -5,6 +5,7 @@ namespace App\Services\Partners;
 use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
+use App\Support\Filters\Multi;
 use App\Support\TableTools\ArabicSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
@@ -56,7 +57,10 @@ final class PartnerDirectory
     {
         $this->authorize($actor, $center);
         $search = trim((string) ($filters['search'] ?? ''));
-        $status = in_array($filters['status'] ?? 'active', self::STATUSES, true) ? ($filters['status'] ?? 'active') : 'active';
+        // one of the two narrows the list; both, none or "all" show every partner
+        $statuses = array_values(array_intersect(Multi::clean($filters['status'] ?? 'active'), ['active', 'inactive']));
+        $groups = Multi::ids($filters['group'] ?? null);
+        $programs = Multi::ids($filters['program'] ?? null);
         $page = $this->partners($center)->leftJoin('partner_groups as g', 'g.id', '=', 'partners.partner_group_id')
             ->select(['partners.id', 'partners.name_ar', 'partners.name_en', 'partners.logo_path', 'partners.is_active', 'partners.legacy_id', 'partners.partner_group_id', 'g.name_ar as group_ar', 'g.name_en as group_en'])
             ->selectSub($this->activeFamilies(), 'active_families')
@@ -64,10 +68,10 @@ final class PartnerDirectory
                 $term = '%'.ArabicSearch::fold($search).'%';
                 $query->where(fn (Builder $q) => $q->where(ArabicSearch::column('partners.name_ar'), 'like', $term)->orWhere('partners.name_en', 'like', '%'.$search.'%'));
             })
-            ->when(filled($filters['group'] ?? null), fn (Builder $q) => $q->where('partners.partner_group_id', (int) $filters['group']))
-            ->when(filled($filters['program'] ?? null), fn (Builder $q) => $q->whereExists(fn (Builder $e) => $e->from('partner_programs')
-                ->whereColumn('partner_programs.partner_id', 'partners.id')->where('partner_programs.program_id', (int) $filters['program'])->whereNull('partner_programs.deleted_at')))
-            ->when($status !== 'all', fn (Builder $q) => $q->where('partners.is_active', $status === 'active'))
+            ->when($groups !== [], fn (Builder $q) => $q->whereIn('partners.partner_group_id', $groups))
+            ->when($programs !== [], fn (Builder $q) => $q->whereExists(fn (Builder $e) => $e->from('partner_programs')
+                ->whereColumn('partner_programs.partner_id', 'partners.id')->whereIn('partner_programs.program_id', $programs)->whereNull('partner_programs.deleted_at')))
+            ->when(count($statuses) === 1, fn (Builder $q) => $q->where('partners.is_active', $statuses[0] === 'active'))
             ->orderBy('partners.name_ar')->orderBy('partners.id')->paginate(25);
         $links = $this->links(collect($page->items())->pluck('id')->all());
         foreach ($page->items() as $row) {

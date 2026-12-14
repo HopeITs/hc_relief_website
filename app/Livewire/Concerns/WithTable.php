@@ -93,7 +93,7 @@ trait WithTable
 
     public function clearTable(): void
     {
-        $this->reset(['search', 'filters', 'sort', 'dir', 'exportError']);
+        $this->reset(['search', 'filters', 'sort', 'dir', 'exportError', 'ask', 'askUnknown', 'askDone']);
         $this->resetPage();
     }
 

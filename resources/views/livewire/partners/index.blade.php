@@ -9,6 +9,7 @@
     @if(session('partners_status') && !$open)<div style="margin-block-end:16px"><x-hc.alert type="success">{{ session('partners_status') }}</x-hc.alert></div>@endif
     @error('record')<div style="margin-block-end:16px"><x-hc.alert type="danger">{{ $message }}</x-hc.alert></div>@enderror
 
+    <x-filters.deck :fields="$fields" :done="$askDone" :unknown="$askUnknown"/>
     <x-hc.card flush>
         <div class="hc-toolbar">
             @if($centers->count() > 1)
@@ -19,20 +20,6 @@
             @endif
             <div class="hc-field grow"><label class="hc-label" for="partners-search">{{ __('partners.search') }}</label>
                 <input id="partners-search" type="search" class="hc-input" wire:model.live.debounce.300ms="search" maxlength="100" placeholder="{{ __('partners.search_hint') }}"></div>
-            <div class="hc-field"><label class="hc-label" for="partners-group">{{ __('partners.fields.partner_group_id') }}</label>
-                <select id="partners-group" class="hc-select" wire:model.live="group">
-                    <option value="">{{ __('partners.all') }}</option>
-                    @foreach($groups as $g)<option value="{{ $g->id }}">{{ $name($g) }}</option>@endforeach
-                </select></div>
-            <div class="hc-field"><label class="hc-label" for="partners-program">{{ __('partners.program') }}</label>
-                <select id="partners-program" class="hc-select" wire:model.live="program">
-                    <option value="">{{ __('partners.all') }}</option>
-                    @foreach($programs as $p)<option value="{{ $p->id }}">{{ $name($p) }}</option>@endforeach
-                </select></div>
-            <div class="hc-field"><label class="hc-label" for="partners-status">{{ __('partners.status') }}</label>
-                <select id="partners-status" class="hc-select" wire:model.live="status">
-                    @foreach(['active', 'inactive', 'all'] as $s)<option value="{{ $s }}">{{ __('partners.statuses.'.$s) }}</option>@endforeach
-                </select></div>
         </div>
         <div class="hc-table-wrap">
             <table class="hc-table stack">

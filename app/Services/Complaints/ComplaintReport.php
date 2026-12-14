@@ -4,6 +4,7 @@ namespace App\Services\Complaints;
 
 use App\Models\Account;
 use App\Services\AccountAccess;
+use App\Support\Filters\Multi;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -31,10 +32,11 @@ final class ComplaintReport
     }
 
     /** @return array{total:int, priority_open:int, benefited:int, avg_days: ?float, by_status: array<string,int>, by_within: array<string,int>, by_month: array<int,int>, by_assignee: Collection} */
-    public function report(Account $actor, int $center, ?int $year): array
+    public function report(Account $actor, int $center, int|array|null $year): array
     {
         $this->authorize($actor, $center);
-        $base = fn () => DB::table('complaints as c')->where('c.center_id', $center)->whereNull('c.deleted_at')->when($year !== null, fn ($q) => $q->whereRaw('YEAR(c.received_on) = ?', [$year]));
+        $years = Multi::ids($year);
+        $base = fn () => DB::table('complaints as c')->where('c.center_id', $center)->whereNull('c.deleted_at')->when($years !== [], fn ($q) => $q->whereIn(DB::raw('YEAR(c.received_on)'), $years));
         $byStatus = array_fill_keys(ComplaintService::STATUSES, 0);
         foreach ($base()->selectRaw('c.status, COUNT(*) n')->groupBy('c.status')->get() as $r) {
             $byStatus[$r->status] = (int) $r->n;

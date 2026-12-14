@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
 use App\Services\Exports\SpreadsheetWriter;
+use App\Support\Filters\Multi;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
@@ -132,7 +133,9 @@ final class AuditLog
         $like = fn (string $v) => '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_substr(trim($v), 0, 100)).'%';
         $from = $this->date($f['from'] ?? null);
         $to = $this->date($f['to'] ?? null);
-        $account = filled($f['account'] ?? null) ? (int) $f['account'] : null;
+        $accounts = Multi::ids($f['account'] ?? null);
+        $modules = Multi::clean($f['module'] ?? null);
+        $outcomes = array_values(array_intersect(Multi::clean($f['outcome'] ?? null), self::OUTCOMES));
         $q = trim((string) ($f['q'] ?? ''));
 
         if (($f['source'] ?? 'events') === 'legacy') {
@@ -140,8 +143,8 @@ final class AuditLog
                 ->select('l.id', 'l.occurred_on', 'l.legacy_username', 'l.screen', 'l.action', 'l.affected_id', 'l.details', 'l.additional_details', 'l.sql_text', 'a.name as account_name');
             $from && $query->where('l.occurred_on', '>=', $from);
             $to && $query->where('l.occurred_on', '<=', $to);
-            $account && $query->where('l.account_id', $account);
-            filled($f['module'] ?? null) && $query->where('l.screen', $f['module']);
+            $accounts !== [] && $query->whereIn('l.account_id', $accounts);
+            $modules !== [] && $query->whereIn('l.screen', $modules);
             $q !== '' && $query->where(fn ($w) => $w->where('l.screen', 'like', $like($q))->orWhere('l.action', 'like', $like($q))->orWhere('l.legacy_username', 'like', $like($q))
                 ->orWhere('l.affected_id', 'like', $like($q))->orWhere('l.details', 'like', $like($q))->orWhere('l.additional_details', 'like', $like($q)));
 
@@ -151,9 +154,13 @@ final class AuditLog
         $query = $this->events($center)->select('e.id', 'e.occurred_at', 'e.event_type', 'e.outcome', 'e.subject_type', 'e.subject_id', 'e.details', 'e.ip', 'a.name as account_name');
         $from && $query->where('e.occurred_at', '>=', $from.' 00:00:00');
         $to && $query->where('e.occurred_at', '<=', $to.' 23:59:59');
-        $account && $query->where('e.account_id', $account);
-        filled($f['module'] ?? null) && $query->where('e.event_type', 'like', str_replace(['%', '_'], ['\\%', '\\_'], (string) $f['module']).'.%');
-        in_array($f['outcome'] ?? null, self::OUTCOMES, true) && $query->where('e.outcome', $f['outcome']);
+        $accounts !== [] && $query->whereIn('e.account_id', $accounts);
+        $modules !== [] && $query->where(function ($w) use ($modules) {
+            foreach ($modules as $module) {
+                $w->orWhere('e.event_type', 'like', str_replace(['%', '_'], ['\\%', '\\_'], $module).'.%');
+            }
+        });
+        $outcomes !== [] && $query->whereIn('e.outcome', $outcomes);
         if ($q !== '') {
             $query->where(fn ($w) => $w->where('e.event_type', 'like', $like($q))->orWhere('a.name', 'like', $like($q))->orWhere('e.subject_type', 'like', $like($q))
                 ->when(ctype_digit($q), fn ($x) => $x->orWhere('e.subject_id', (int) $q)));

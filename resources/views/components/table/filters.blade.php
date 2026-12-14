@@ -1,4 +1,4 @@
-{{-- The filter panel and the applied-filter chips of a WithTable list. Only keys and values are named here; TableQuery checks each. --}}
+{{-- The sentence box, the filter panel and the applied-filter chips of a list. Only keys and values are named here; TableQuery checks each. --}}
 @props(['table', 'id'])
 @php
     $chosen = $table->state->filters;
@@ -11,31 +11,24 @@
         return collect((array) $value)->map(fn ($v) => $item['options'][$v] ?? $v)->implode('، ');
     };
 @endphp
-<div x-data="{ open: false }" x-on:{{ $id }}-filters.window="open = ! open" wire:key="{{ $id }}-filter-area">
-    <div id="{{ $id }}-filters" class="hc-filter-panel" x-show="open" x-cloak>
-        @foreach($table->filters as $key => $item)
-            @php($options = $item['options'])
-            @continue(! $item['filter']->range && $options === [])
-            <fieldset class="hc-filter-group" wire:key="{{ $id }}-f-{{ $key }}" x-data="{ q: '' }">
-                <legend>{{ __($item['filter']->label) }}</legend>
+<div class="hc-list-filters" x-data="{ open: false }" x-on:{{ $id }}-filters.window="open = ! open" wire:key="{{ $id }}-filter-area">
+    <x-filters.ask :done="$this->askDone" :unknown="$this->askUnknown"/>
+    <div id="{{ $id }}-filters" class="hc-deck" x-show="open" x-cloak>
+        <div class="hc-deck-fields">
+            @foreach($table->filters as $key => $item)
+                @continue(! $item['filter']->range && $item['options'] === [])
                 @if($item['filter']->range)
-                    <div class="hc-filter-range">
+                    <fieldset class="hc-range" wire:key="{{ $id }}-f-{{ $key }}">
+                        <legend class="hc-label">{{ __($item['filter']->label) }}</legend>
                         @foreach(['from', 'to'] as $end)
-                            <label>{{ __('tables.'.$end) }}<input type="date" class="hc-input" wire:model.live="filters.{{ $key }}.{{ $end }}"></label>
+                            <label><span>{{ __('tables.'.$end) }}</span><input type="date" class="hc-input" wire:model.live="filters.{{ $key }}.{{ $end }}"></label>
                         @endforeach
-                    </div>
+                    </fieldset>
                 @else
-                    @if(count($options) > 8)<input type="search" class="hc-input" x-model="q" placeholder="{{ __('tables.find_option') }}" aria-label="{{ __($item['filter']->label) }}">@endif
-                    <div class="hc-filter-options">
-                        @foreach($options as $value => $text)
-                            <button type="button" class="hc-chip" wire:key="{{ $id }}-f-{{ $key }}-{{ $value }}" wire:click="toggleFilter('{{ $key }}', @js((string) $value))"
-                                    aria-pressed="{{ in_array((string) $value, array_map('strval', (array) ($chosen[$key] ?? [])), true) ? 'true' : 'false' }}"
-                                    x-show="q === '' || $el.textContent.toLowerCase().includes(q.toLowerCase())">{{ $text }}</button>
-                        @endforeach
-                    </div>
+                    <x-filters.multi :label="__($item['filter']->label)" :model="'filters.'.$key" :options="$item['options']" :chosen="$chosen[$key] ?? []"/>
                 @endif
-            </fieldset>
-        @endforeach
+            @endforeach
+        </div>
     </div>
     @if($chosen !== [])
         <div class="hc-applied-filters">

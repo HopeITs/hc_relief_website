@@ -18,6 +18,7 @@
         @endforeach
     </div>
 
+    @if($rows !== null)<x-filters.deck :fields="$fields" :done="$askDone" :unknown="$askUnknown"/>@endif
     <x-hc.card flush>
         <div class="hc-toolbar" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
             @if($centers->count() > 1)
@@ -28,11 +29,6 @@
             @endif
             @if($rows !== null)
             <div class="hc-field"><label class="hc-label" for="cat-search">{{ __('catalogue.search') }}</label><input id="cat-search" class="hc-input" dir="auto" wire:model.live.debounce.300ms="search"></div>
-            <div class="hc-field"><label class="hc-label" for="cat-filter">{{ __('catalogue.category') }}</label>
-                <select id="cat-filter" class="hc-select" wire:model.live="category">
-                    <option value="">{{ __('catalogue.all') }}</option>
-                    @foreach($categories as $c)<option value="{{ $c->id }}">{{ $categoryName($c) }}</option>@endforeach
-                </select></div>
             @endif
         </div>
         <div class="hc-table-wrap">

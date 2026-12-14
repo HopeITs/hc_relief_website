@@ -2,33 +2,43 @@
 
 namespace App\Livewire\Distributions;
 
+use App\Livewire\Concerns\AsksFilters;
 use App\Services\AccountAccess;
 use App\Services\Distributions\ListDirectory;
+use App\Support\Filters\Multi;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
 class Directory extends Component
 {
+    use AsksFilters;
     use WithPagination;
 
     #[Url(as: 'center', except: 0)]
     public int $centerId = 0;
 
-    #[Url(as: 'partner', except: '')]
-    public string $partner = '';
+    /** @var list<string>|string one value or several; always read through Multi */
+    #[Url(as: 'partner')]
+    public $partner = [];
 
-    #[Url(as: 'distribution', except: '')]
-    public string $distribution = '';
+    /** @var list<string>|string */
+    #[Url(as: 'distribution')]
+    public $distribution = [];
 
-    #[Url(except: '')]
-    public string $year = '';
+    /** @var list<string>|string */
+    #[Url]
+    public $year = [];
 
-    #[Url(except: '')]
-    public string $state = '';
+    /** @var list<string>|string */
+    #[Url]
+    public $state = [];
 
-    #[Url(except: '')]
-    public string $month = '';
+    /** @var list<string>|string */
+    #[Url]
+    public $month = [];
 
     /** Which families go into the exported file: '', 'received' or 'pending'. */
     public string $rowsOnly = '';
@@ -65,9 +75,12 @@ class Directory extends Component
     public function export(string $format, bool $picked = false): void
     {
         abort_unless(in_array($format, ['xlsx', 'pdf'], true) && (! $picked || $this->selected !== []), 422);
+        $month = Multi::ids($this->month);
         $scope = $picked ? ['lists' => $this->selected] : array_filter([
-            'distribution' => $this->distribution, 'partner' => $this->partner, 'year' => $this->year !== '' ? $this->year : ($this->month !== '' ? (string) now()->year : ''),
-            'month' => $this->month,
+            'distribution' => Multi::ids($this->distribution), 'partner' => Multi::ids($this->partner),
+            // a month without a year means this year's
+            'year' => Multi::ids($this->year) ?: ($month !== [] ? [(int) now()->year] : []),
+            'month' => $month,
         ]);
         if (! $picked && ! isset($scope['distribution']) && ! isset($scope['year'])) {
             $scope['all'] = 1;
@@ -78,8 +91,29 @@ class Directory extends Component
     public function clearFilters(): void
     {
         app(ListDirectory::class)->authorize(auth()->user(), $this->centerId);
-        $this->reset('partner', 'distribution', 'year', 'state', 'month', 'selected');
+        $this->reset('partner', 'distribution', 'year', 'state', 'month', 'selected', 'ask', 'askUnknown', 'askDone');
         $this->resetPage();
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    protected function askFields(): array
+    {
+        app(ListDirectory::class)->authorize(auth()->user(), $this->centerId);
+        $name = fn ($row) => app()->getLocale() === 'ar' ? $row->name_ar : ($row->name_en ?: $row->name_ar);
+        $rows = fn (string $table) => DB::table($table)->where('center_id', $this->centerId)->whereNull('deleted_at');
+        $years = $rows('distributions')->selectRaw('DISTINCT YEAR(COALESCE(distributed_on, created_at)) as y')->orderByDesc('y')->pluck('y');
+        $month = fn (int $m) => Carbon::create(2000, $m, 1)->locale(app()->getLocale())->translatedFormat('F');
+        $field = fn (string $key, string $label, array $options, array $more = []) => ['model' => $key, 'label' => $label, 'options' => $options, 'chosen' => $this->{$key}] + $more;
+
+        return [
+            'partner' => $field('partner', __('hc.nav_partners'), $rows('partners')->orderBy('name_ar')->get(['id', 'name_ar', 'name_en', 'is_active'])
+                ->mapWithKeys(fn ($p) => [$p->id => $name($p).($p->is_active ? '' : ' — '.__('partners.statuses.inactive'))])->all()),
+            'distribution' => $field('distribution', __('distributions.distribution_filter'), $rows('distributions')->orderByDesc('distributed_on')->orderByDesc('id')->pluck('name', 'id')->all()),
+            'year' => $field('year', __('distributions.year'), $years->mapWithKeys(fn ($y) => [$y => (string) $y])->all()),
+            'month' => $field('month', __('distributions.month'), collect(range(1, 12))->mapWithKeys(fn ($m) => [$m => $month($m).' ('.$m.')'])->all(),
+                ['words' => collect(range(1, 12))->mapWithKeys(fn ($m) => [$m => [$month($m)]])->all()]),
+            'state' => $field('state', __('distributions.list_state'), collect(ListDirectory::STATES)->mapWithKeys(fn ($s) => [$s => __('payouts.state_'.$s)])->all()),
+        ];
     }
 
     public function render(): mixed
@@ -90,6 +124,8 @@ class Directory extends Component
         return view('livewire.distributions.directory', app(ListDirectory::class)->view($user, $this->centerId, [
             'partner' => $this->partner, 'distribution' => $this->distribution, 'year' => $this->year, 'state' => $this->state, 'month' => $this->month,
         ]) + [
+            'fields' => $this->askFields(),
+            'filtered' => array_filter(array_map(Multi::clean(...), [$this->partner, $this->distribution, $this->year, $this->state, $this->month])) !== [],
             'canExport' => $access->check($user, $this->centerId, 'reports.export'),
             'centers' => $access->centers($user, 'distributions.view'),
             'canCreate' => $access->check($user, $this->centerId, 'distributions.manage'),

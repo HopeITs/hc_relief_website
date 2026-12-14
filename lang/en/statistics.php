@@ -35,5 +35,5 @@ return [
     'yes' => 'Yes', 'no' => 'No', 'male' => 'Male', 'female' => 'Female', 'unspecified' => 'Not specified', 'relatives' => 'Support from relatives and friends',
     'beneficiary_yes' => 'Beneficiary', 'beneficiary_no' => 'Not a beneficiary', 'working_yes' => 'Working', 'working_no' => 'Not working', 'owner' => 'Owner or partner', 'worker' => 'Worker',
     'fatal' => 'Life-threatening', 'disability' => 'Disability', 'medicine_boxes' => 'Medicine boxes', 'medicine_money' => 'Money for medicine',
-    'statistic' => 'Statistic', 'item' => 'Item', 'measure' => 'Measure', 'empty' => 'No data for these filters.',
+    'statistic' => 'Statistic', 'top' => 'Highest: :item — :value', 'item' => 'Item', 'measure' => 'Measure', 'empty' => 'No data for these filters.',
 ];

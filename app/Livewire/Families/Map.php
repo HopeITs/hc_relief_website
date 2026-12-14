@@ -4,6 +4,7 @@ namespace App\Livewire\Families;
 
 use App\Livewire\Concerns\TogglesFilters;
 use App\Services\AccountAccess;
+use App\Support\TableTools\PreparedTable;
 use App\Support\TableTools\TableQuery;
 use App\Tables\FamiliesTable;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -22,7 +23,7 @@ class Map extends Component
 
     public function clearFilters(): void
     {
-        $this->reset('search', 'filters');
+        $this->reset('search', 'filters', 'ask', 'askUnknown', 'askDone');
         $this->resetPage();
     }
 
@@ -36,12 +37,17 @@ class Map extends Component
         $this->resetPage();
     }
 
+    protected function preparedTable(): PreparedTable
+    {
+        return app(TableQuery::class)->prepare(auth()->user(), app(FamiliesTable::class), [
+            'search' => $this->search, 'filters' => $this->filters, 'columns' => ['code'],
+        ]);
+    }
+
     public function render(): mixed
     {
         AccountAccess::forget();
-        $table = app(TableQuery::class)->prepare(auth()->user(), app(FamiliesTable::class), [
-            'search' => $this->search, 'filters' => $this->filters, 'columns' => ['code'],
-        ]);
+        $table = $this->preparedTable();
         $total = $table->query()->count();
         $points = $table->query()->select('f.id', 'f.center_id', 'f.code', 'f.latitude', 'f.longitude')
             ->whereNotNull('f.latitude')->whereNotNull('f.longitude')

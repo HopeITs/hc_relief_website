@@ -2,9 +2,11 @@
 
 namespace App\Livewire\Distributions;
 
+use App\Livewire\Concerns\AsksFilters;
 use App\Services\AccountAccess;
 use App\Services\Distributions\Calendar as CalendarService;
 use App\Services\Distributions\Setup\DistributionSetup;
+use App\Support\Filters\Multi;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
@@ -14,6 +16,8 @@ use Livewire\Component;
 /** The distribution calendar: month and agenda, adding, moving and cancelling appointments. All checks live in the service. */
 class Calendar extends Component
 {
+    use AsksFilters;
+
     #[Url(as: 'center', except: 0)]
     public int $centerId = 0;
 
@@ -26,14 +30,17 @@ class Calendar extends Component
     #[Url(except: '30')]
     public string $days = '30';
 
-    #[Url(except: '')]
-    public string $program = '';
+    /** @var list<string>|string one value or several; always read through Multi */
+    #[Url]
+    public $program = [];
 
-    #[Url(except: '')]
-    public string $partner = '';
+    /** @var list<string>|string */
+    #[Url]
+    public $partner = [];
 
-    #[Url(except: '')]
-    public string $distribution = '';
+    /** @var list<string>|string */
+    #[Url]
+    public $distribution = [];
 
     #[Locked]
     public ?string $day = null;
@@ -66,6 +73,22 @@ class Calendar extends Component
         if (preg_match('/\A20\d{2}-(0[1-9]|1[0-2])\z/', $this->month) !== 1) {
             $this->month = '';
         }
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    protected function askFields(): array
+    {
+        $this->service()->authorize(auth()->user(), $this->centerId);
+        $name = fn ($row) => app()->getLocale() === 'ar' ? $row->name_ar : ($row->name_en ?: $row->name_ar);
+
+        return [
+            'program' => ['model' => 'program', 'label' => __('distributions.fields.program_id'), 'chosen' => $this->program,
+                'options' => DB::table('programs')->orderBy('sort_order')->orderBy('id')->get(['id', 'code', 'name_ar', 'name_en'])->mapWithKeys(fn ($p) => [$p->id => $p->code.' — '.$name($p)])->all()],
+            'partner' => ['model' => 'partner', 'label' => __('calendar.partner'), 'chosen' => $this->partner,
+                'options' => DB::table('partners')->where('center_id', $this->centerId)->whereNull('deleted_at')->orderBy('name_ar')->get(['id', 'name_ar', 'name_en'])->mapWithKeys(fn ($p) => [$p->id => $name($p)])->all()],
+            'distribution' => ['model' => 'distribution', 'label' => __('calendar.distribution'), 'chosen' => $this->distribution,
+                'options' => $this->service()->distributions(auth()->user(), $this->centerId)->pluck('name', 'id')->all()],
+        ];
     }
 
     public function updated(string $property): void
@@ -108,8 +131,9 @@ class Calendar extends Component
             return [];
         }
         $lists = $this->service()->lists(auth()->user(), $this->centerId, $distribution);
-        if ($this->partner !== '') {
-            $lists = $lists->where('partner_id', (int) $this->partner);
+        $partners = Multi::ids($this->partner);
+        if ($partners !== []) {
+            $lists = $lists->whereIn('partner_id', $partners);
         }
 
         return $lists->count() === 1 ? [(string) $lists->first()->id] : [];
@@ -125,7 +149,9 @@ class Calendar extends Component
         abort_unless(preg_match('/\A20\d{2}-\d{2}-\d{2}\z/', $day) === 1, 422);
         $this->close();
         $this->day = $day;
-        $this->form = ['distribution' => $this->distribution, 'lists' => [], 'many' => false, 'times' => [$this->row($day)], 'location' => '', 'note' => '', 'gap' => '0'];
+        // the filtered distribution is preselected only when it is the only one
+        $chosen = Multi::clean($this->distribution);
+        $this->form = ['distribution' => count($chosen) === 1 ? $chosen[0] : '', 'lists' => [], 'many' => false, 'times' => [$this->row($day)], 'location' => '', 'note' => '', 'gap' => '0'];
         $this->form['lists'] = $this->defaultList();
     }
 
@@ -288,8 +314,7 @@ class Calendar extends Component
             'formLists' => $this->day && ($this->form['distribution'] ?? '') ? $service->lists($user, $this->centerId, (int) $this->form['distribution']) : collect(),
             'canManage' => app(AccountAccess::class)->check($user, $this->centerId, 'distributions.manage'),
             'centers' => app(AccountAccess::class)->centers($user, 'distributions.view'),
-            'programs' => DB::table('programs')->orderBy('sort_order')->orderBy('id')->get(['id', 'name_ar', 'name_en']),
-            'partners' => DB::table('partners')->where('center_id', $this->centerId)->whereNull('deleted_at')->orderBy('name_ar')->get(['id', 'name_ar', 'name_en']),
+            'fields' => $this->askFields(),
             'distributions' => $service->distributions($user, $this->centerId),
         ])->layout('components.layouts.hc', ['title' => __('calendar.title')]);
     }

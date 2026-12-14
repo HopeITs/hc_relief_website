@@ -7,6 +7,7 @@ use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
 use App\Services\Budgets\PartnerBalances;
 use App\Services\Funding\FamilyFunding;
+use App\Support\Filters\Multi;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
@@ -88,7 +89,8 @@ final class PayoutReceipts
     {
         $this->authorize($actor, $center, 'distributions.view');
         $search = trim((string) ($filters['search'] ?? ''));
-        $status = $filters['status'] ?? '';
+        $statuses = Multi::clean($filters['status'] ?? null);
+        $status = count($statuses) === 1 ? $statuses[0] : '';
 
         return $this->detailed($center, $partnerId)
             ->when($search !== '', fn (Builder $q) => $q->where('f.code', 'like', '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_substr($search, 0, 20)).'%'))

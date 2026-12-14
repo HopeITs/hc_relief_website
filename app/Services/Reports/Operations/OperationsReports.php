@@ -5,6 +5,7 @@ namespace App\Services\Reports\Operations;
 use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\Eligibility\EligibilityEvaluator;
+use App\Support\Filters\Multi;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -72,14 +73,17 @@ final class OperationsReports
     private function families(int $center, array $f): Builder
     {
         $q = DB::table('families as fa')->where('fa.center_id', $center)->whereNull('fa.deleted_at')->select('fa.id');
-        if (filled($f['distribution'] ?? null)) {
+        $distributions = Multi::ids($f['distribution'] ?? null);
+        $partners = Multi::ids($f['partner'] ?? null);
+        $programs = Multi::ids($f['program'] ?? null);
+        if ($distributions !== []) {
             $q->whereIn('fa.id', fn ($s) => $s->select('pli.family_id')->from('payout_list_items as pli')->join('distribution_partners as dp', 'dp.id', '=', 'pli.distribution_partner_id')
-                ->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->where('dp.center_id', $center)->where('dp.distribution_id', (int) $f['distribution'])
-                ->whereNull('dp.deleted_at')->whereNull('pli.deleted_at')->when(filled($f['partner'] ?? null), fn ($w) => $w->where('pp.partner_id', (int) $f['partner'])));
+                ->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->where('dp.center_id', $center)->whereIn('dp.distribution_id', $distributions)
+                ->whereNull('dp.deleted_at')->whereNull('pli.deleted_at')->when($partners !== [], fn ($w) => $w->whereIn('pp.partner_id', $partners)));
         }
-        if (($f['scope'] ?? 'all') === 'active' || filled($f['program'] ?? null)) {
+        if (($f['scope'] ?? 'all') === 'active' || $programs !== []) {
             $q->whereIn('fa.id', fn ($s) => $s->select('e.family_id')->from('family_enrollments as e')->join('partner_programs as pp', 'pp.id', '=', 'e.partner_program_id')
-                ->where('e.center_id', $center)->where('e.is_active', true)->whereNull('e.deleted_at')->when(filled($f['program'] ?? null), fn ($w) => $w->where('pp.program_id', (int) $f['program'])));
+                ->where('e.center_id', $center)->where('e.is_active', true)->whereNull('e.deleted_at')->when($programs !== [], fn ($w) => $w->whereIn('pp.program_id', $programs)));
         }
 
         return $q;
@@ -91,6 +95,18 @@ final class OperationsReports
         return DB::table('age_ranges')->where('is_active', true)->whereNotNull('min_age')->whereNotNull('max_age')->orderBy('sort_order')->orderBy('id')->get(['id', 'name_ar', 'name_en', 'min_age', 'max_age'])->all();
     }
 
+    /** @return Collection<int, object> the active members of the covered families, counted by age (null = unknown) and sex */
+    private function activeMembers(int $center, array $filters = []): Collection
+    {
+        $people = DB::table('family_members as fm')->joinSub($this->families($center, $filters), 'sc', 'sc.id', '=', 'fm.family_id')->join('people as p', 'p.id', '=', 'fm.person_id')
+            ->leftJoin('person_status_history as sh', fn ($j) => $j->on('sh.person_id', '=', 'fm.person_id')->on('sh.family_id', '=', 'fm.family_id')->where('sh.is_current', true)->whereNull('sh.deleted_at'))
+            ->leftJoin('person_statuses as ps', 'ps.id', '=', 'sh.person_status_id')
+            ->where('fm.center_id', $center)->whereNull('fm.left_on')->whereNull('fm.deleted_at')->whereNull('p.deleted_at')->where(fn ($w) => $w->whereNull('ps.is_active_member')->orWhere('ps.is_active_member', true))
+            ->selectRaw('p.id as pid, p.sex, CASE WHEN p.birth_date IS NULL THEN NULL ELSE GREATEST(YEAR(CURDATE()) - YEAR(p.birth_date), 1) END as age')->distinct();
+
+        return DB::query()->fromSub($people, 'm')->selectRaw('m.age, m.sex, COUNT(*) n')->groupBy('m.age', 'm.sex')->get();
+    }
+
     /**
      * @param  array{scope?: string, program?: mixed, distribution?: mixed, partner?: mixed}  $filters
      * @return array{rows: list<array{label: string, male: int, female: int, unspecified: int, total: int}>, totals: array<string,int>, families: int}
@@ -100,13 +116,7 @@ final class OperationsReports
         $this->authorize($actor, $center);
         $ranges = $this->ranges();
         $ar = app()->getLocale() === 'ar';
-        $families = $this->families($center, $filters);
-        $people = DB::table('family_members as fm')->joinSub($families, 'sc', 'sc.id', '=', 'fm.family_id')->join('people as p', 'p.id', '=', 'fm.person_id')
-            ->leftJoin('person_status_history as sh', fn ($j) => $j->on('sh.person_id', '=', 'fm.person_id')->on('sh.family_id', '=', 'fm.family_id')->where('sh.is_current', true)->whereNull('sh.deleted_at'))
-            ->leftJoin('person_statuses as ps', 'ps.id', '=', 'sh.person_status_id')
-            ->where('fm.center_id', $center)->whereNull('fm.left_on')->whereNull('fm.deleted_at')->whereNull('p.deleted_at')->where(fn ($w) => $w->whereNull('ps.is_active_member')->orWhere('ps.is_active_member', true))
-            ->selectRaw('p.id as pid, p.sex, CASE WHEN p.birth_date IS NULL THEN NULL ELSE GREATEST(YEAR(CURDATE()) - YEAR(p.birth_date), 1) END as age')->distinct();
-        $counts = DB::query()->fromSub($people, 'm')->selectRaw('m.age, m.sex, COUNT(*) n')->groupBy('m.age', 'm.sex')->get();
+        $counts = $this->activeMembers($center, $filters);
 
         $rows = [];
         foreach ($ranges as $r) {
@@ -134,33 +144,34 @@ final class OperationsReports
             }
         }
 
-        return ['rows' => array_values($rows), 'totals' => $totals, 'families' => (int) DB::query()->fromSub($families, 'c')->count()];
+        return ['rows' => array_values($rows), 'totals' => $totals, 'families' => (int) DB::query()->fromSub($this->families($center, $filters), 'c')->count()];
     }
 
     // ---- distribution comparison ----------------------------------------------------------------------------------------
 
     /** The family codes and receiver names of a distribution's lists. @return Collection<int, object> keyed by family id */
-    private function distributionFamilies(int $center, int $distribution, ?int $partner): Collection
+    private function distributionFamilies(int $center, int $distribution, array $partners): Collection
     {
         return DB::table('payout_list_items as pli')->join('distribution_partners as dp', 'dp.id', '=', 'pli.distribution_partner_id')->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
             ->join('families as fa', 'fa.id', '=', 'pli.family_id')
             ->leftJoin('family_members as fm', fn ($j) => $j->on('fm.family_id', '=', 'fa.id')->where('fm.is_receiver', true)->whereNull('fm.deleted_at')->whereNull('fm.left_on'))
             ->leftJoin('people as p', 'p.id', '=', 'fm.person_id')
             ->where('dp.center_id', $center)->where('dp.distribution_id', $distribution)->whereNull('dp.deleted_at')->whereNull('pli.deleted_at')->whereNull('fa.deleted_at')
-            ->when($partner !== null, fn ($q) => $q->where('pp.partner_id', $partner))
+            ->when($partners !== [], fn ($q) => $q->whereIn('pp.partner_id', $partners))
             ->orderBy('fa.code')->get(['fa.id', 'fa.code', 'p.first_name', 'p.father_name', 'p.last_name'])->unique('id')->keyBy('id');
     }
 
     /** @return array{current: object, previous: ?object, new: Collection, dropped: Collection, kept: int} */
-    public function compare(Account $actor, int $center, int $distribution, ?int $partner = null): array
+    public function compare(Account $actor, int $center, int $distribution, int|array|string|null $partner = null): array
     {
         $this->authorize($actor, $center);
+        $partners = Multi::ids($partner);
         $current = DB::table('distributions')->where('center_id', $center)->where('id', $distribution)->whereNull('deleted_at')->first(['id', 'name', 'distributed_on']);
         abort_if($current === null, 404);
         $previous = $current->distributed_on === null ? null : DB::table('distributions')->where('center_id', $center)->whereNull('deleted_at')->where('distributed_on', '<', $current->distributed_on)
             ->orderByDesc('distributed_on')->orderByDesc('id')->first(['id', 'name', 'distributed_on']);
-        $now = $this->distributionFamilies($center, $distribution, $partner);
-        $before = $previous === null ? collect() : $this->distributionFamilies($center, (int) $previous->id, $partner);
+        $now = $this->distributionFamilies($center, $distribution, $partners);
+        $before = $previous === null ? collect() : $this->distributionFamilies($center, (int) $previous->id, $partners);
         $label = fn ($f) => ['code' => $f->code, 'receiver' => trim(implode(' ', array_filter([$f->first_name, $f->father_name, $f->last_name])))];
 
         return [
@@ -172,12 +183,14 @@ final class OperationsReports
     // ---- work schedule --------------------------------------------------------------------------------------------------
 
     /** @return array{distributions: array<int,string>, rows: list<array{partner: string, program: string, cells: array<int, ?string>}>} */
-    public function schedule(Account $actor, int $center, int $year, ?int $program = null): array
+    public function schedule(Account $actor, int $center, int|array|string $year, int|array|string|null $program = null): array
     {
         $this->authorize($actor, $center);
+        $years = Multi::ids($year) ?: [(int) now()->year];
+        $programs = Multi::ids($program);
         $ar = app()->getLocale() === 'ar';
-        $distributions = DB::table('distributions')->where('center_id', $center)->whereNull('deleted_at')->whereRaw('YEAR(COALESCE(distributed_on, created_at)) = ?', [$year])
-            ->when($program !== null, fn ($q) => $q->where('program_id', $program))->orderByRaw('COALESCE(distributed_on, created_at)')->orderBy('id')->pluck('name', 'id')->all();
+        $distributions = DB::table('distributions')->where('center_id', $center)->whereNull('deleted_at')->whereIn(DB::raw('YEAR(COALESCE(distributed_on, created_at))'), $years)
+            ->when($programs !== [], fn ($q) => $q->whereIn('program_id', $programs))->orderByRaw('COALESCE(distributed_on, created_at)')->orderBy('id')->pluck('name', 'id')->all();
         $rows = [];
         $lists = DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
             ->leftJoin('partners as pa', 'pa.id', '=', 'pp.partner_id')->leftJoin('programs as pr', 'pr.id', '=', DB::raw('COALESCE(pp.program_id, d.program_id)'))
@@ -198,22 +211,25 @@ final class OperationsReports
     // ---- indicators -----------------------------------------------------------------------------------------------------
 
     /** @return array<string, array<string, int|string>> group => indicator => value (money as a 2-decimal string) */
-    public function indicators(Account $actor, int $center, ?int $year = null): array
+    public function indicators(Account $actor, int $center, int|array|string|null $year = null): array
     {
         $this->authorize($actor, $center);
+        $years = Multi::ids($year);
         $fam = fn () => DB::table('families as fa')->where('fa.center_id', $center)->whereNull('fa.deleted_at');
-        $inYear = fn (Builder $q, string $col) => $year === null ? $q : $q->whereRaw("YEAR($col) = ?", [$year]);
+        $inYear = fn (Builder $q, string $col) => $years === [] ? $q : $q->whereIn(DB::raw("YEAR($col)"), $years);
         $active = fn () => DB::table('family_enrollments as e')->where('e.center_id', $center)->where('e.is_active', true)->whereNull('e.deleted_at')->distinct()->pluck('e.family_id');
         $activeCount = $active()->count();
         $familiesTotal = (int) $fam()->count();
         $visited = DB::table('visits as v')->where('v.center_id', $center)->where('v.state', 'done')->whereNull('v.deleted_at')->distinct()->count('v.family_id');
-        $people = $this->ageGender($actor, $center, []);
+        $people = $this->activeMembers($center);
         $beneficiaries = DB::table('family_members as fm')->join('people as p', 'p.id', '=', 'fm.person_id')->where('fm.center_id', $center)->whereNull('fm.left_on')->whereNull('fm.deleted_at')->whereNull('p.deleted_at')->where('p.is_beneficiary', true)->distinct()->count('p.id');
         $children = 0;
         $elderly = 0;
-        foreach ($this->ageBuckets($actor, $center) as $age => $n) {
-            $age < 18 && $children += $n;
-            $age >= 65 && $elderly += $n;
+        foreach ($people as $count) {
+            if ($count->age !== null) {
+                $count->age < 18 && $children += (int) $count->n;
+                $count->age >= 65 && $elderly += (int) $count->n;
+            }
         }
         $visits = fn (?string $state = null) => (int) $inYear(DB::table('visits as v')->where('v.center_id', $center)->whereNull('v.deleted_at')->when($state, fn ($q) => $q->where('v.state', $state)), 'COALESCE(v.visited_on, v.scheduled_on)')->count();
         $lists = $inYear(DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->where('dp.center_id', $center)->where('dp.list_approved', true)->whereNull('dp.deleted_at')->whereNull('d.deleted_at'), 'COALESCE(d.distributed_on, d.created_at)');
@@ -227,25 +243,13 @@ final class OperationsReports
             'families' => ['families_total' => $familiesTotal, 'families_active' => $activeCount, 'families_inactive' => $familiesTotal - $activeCount,
                 'families_shared_housing' => (int) DB::table('families')->where('center_id', $center)->whereNull('deleted_at')->where('lives_with_other_family', true)->count(),
                 'families_visited' => (int) $visited, 'families_never_visited' => $familiesTotal - (int) $visited, 'families_inside_criteria' => $criteria],
-            'people' => ['members_active' => $people['totals']['total'], 'members_beneficiaries' => (int) $beneficiaries, 'members_male' => $people['totals']['male'], 'members_female' => $people['totals']['female'],
+            'people' => ['members_active' => (int) $people->sum('n'), 'members_beneficiaries' => (int) $beneficiaries, 'members_male' => (int) $people->where('sex', 'male')->sum('n'), 'members_female' => (int) $people->where('sex', 'female')->sum('n'),
                 'members_children' => $children, 'members_elderly' => $elderly],
             'visits' => ['visits_total' => $visits(), 'visits_done' => $visits('done'), 'visits_scheduled' => $visits('scheduled'), 'visits_cancelled' => $visits('cancelled') + $visits('cancelled_final')],
             'distributions' => ['distributions_total' => $distributionsCount, 'lists_approved' => (int) $lists->count(), 'families_received' => (int) (clone $items)->distinct()->count('pli.family_id'),
                 'cash_delivered' => number_format(((int) round(((float) (clone $items)->where('d.kind', 'cash')->sum('pli.amount')) * 100)) / 100, 2, '.', '')],
             'complaints' => ['complaints_total' => $complaints(), 'complaints_open' => $complaints('open'), 'complaints_closed' => $complaints('closed')],
         ];
-    }
-
-    /** @return array<int, int> member count by age (same member and age rules as ageGender) */
-    private function ageBuckets(Account $actor, int $center): array
-    {
-        $people = DB::table('family_members as fm')->join('people as p', 'p.id', '=', 'fm.person_id')
-            ->leftJoin('person_status_history as sh', fn ($j) => $j->on('sh.person_id', '=', 'fm.person_id')->on('sh.family_id', '=', 'fm.family_id')->where('sh.is_current', true)->whereNull('sh.deleted_at'))
-            ->leftJoin('person_statuses as ps', 'ps.id', '=', 'sh.person_status_id')
-            ->where('fm.center_id', $center)->whereNull('fm.left_on')->whereNull('fm.deleted_at')->whereNull('p.deleted_at')->whereNotNull('p.birth_date')->where(fn ($w) => $w->whereNull('ps.is_active_member')->orWhere('ps.is_active_member', true))
-            ->selectRaw('p.id as pid, GREATEST(YEAR(CURDATE()) - YEAR(p.birth_date), 1) as age')->distinct();
-
-        return DB::query()->fromSub($people, 'm')->selectRaw('m.age, COUNT(*) n')->groupBy('m.age')->pluck('n', 'age')->map(fn ($n) => (int) $n)->all();
     }
 
     // ---- productivity ---------------------------------------------------------------------------------------------------

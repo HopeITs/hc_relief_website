@@ -73,6 +73,7 @@
     </div>
     @endif
 
+    <x-filters.deck :fields="$fields" :done="$askDone" :unknown="$askUnknown"/>
     <x-hc.card flush>
         <div class="hc-toolbar">
             @if($view === 'month')
@@ -90,12 +91,6 @@
             <div class="hc-field"><label class="hc-label" for="cal-center">{{ __('distributions.center') }}</label>
                 <select id="cal-center" class="hc-select" wire:model.live="centerId">@foreach($centers as $c)<option value="{{ $c->id }}">{{ $name($c) }}</option>@endforeach</select></div>
             @endif
-            <div class="hc-field"><label class="hc-label" for="cal-program">{{ __('distributions.fields.program_id') }}</label>
-                <select id="cal-program" class="hc-select" wire:model.live="program"><option value="">{{ __('distributions.all') }}</option>@foreach($programs as $p)<option value="{{ $p->id }}">{{ $name($p) }}</option>@endforeach</select></div>
-            <div class="hc-field"><label class="hc-label" for="cal-partner">{{ __('calendar.partner') }}</label>
-                <select id="cal-partner" class="hc-select" wire:model.live="partner"><option value="">{{ __('distributions.all') }}</option>@foreach($partners as $p)<option value="{{ $p->id }}">{{ $name($p) }}</option>@endforeach</select></div>
-            <div class="hc-field"><label class="hc-label" for="cal-distribution">{{ __('calendar.distribution') }}</label>
-                <select id="cal-distribution" class="hc-select" wire:model.live="distribution"><option value="">{{ __('distributions.all') }}</option>@foreach($distributions as $d)<option value="{{ $d->id }}">{{ $d->name }}</option>@endforeach</select></div>
         </div>
 
         @if($view === 'month')

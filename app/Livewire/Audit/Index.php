@@ -2,8 +2,10 @@
 
 namespace App\Livewire\Audit;
 
+use App\Livewire\Concerns\AsksFilters;
 use App\Services\AccountAccess;
 use App\Services\Audit\AuditLog;
+use App\Support\Filters\Multi;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -11,6 +13,7 @@ use Livewire\WithPagination;
 /** T25: the event log (new audit trail) and the read-only archive of the desktop log. Rules are in AuditLog. */
 class Index extends Component
 {
+    use AsksFilters;
     use WithPagination;
 
     public int $centerId = 0;
@@ -24,14 +27,17 @@ class Index extends Component
     #[Url]
     public string $to = '';
 
+    /** @var list<string>|string one value or several; always read through Multi */
     #[Url]
-    public string $module = '';
+    public $module = [];
 
+    /** @var list<string>|string */
     #[Url]
-    public string $outcome = '';
+    public $outcome = [];
 
+    /** @var list<string>|string */
     #[Url]
-    public string $account = '';
+    public $account = [];
 
     #[Url]
     public string $q = '';
@@ -43,6 +49,28 @@ class Index extends Component
         $this->centerId = (int) app(AccountAccess::class)->centers(auth()->user(), 'audit.view')->first()?->id;
         abort_if($this->centerId === 0, 403);
         $this->source = in_array($this->source, AuditLog::SOURCES, true) ? $this->source : 'events';
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    protected function askFields(): array
+    {
+        $user = auth()->user();
+        $log = app(AuditLog::class);
+        abort_unless($log->canView($user, $this->centerId), 403);
+        $module = fn (string $m) => __('audit.modules.'.$m) === 'audit.modules.'.$m ? $m : __('audit.modules.'.$m);
+        $field = fn (string $key, string $label, array $options) => ['model' => $key, 'label' => __('audit.'.$label), 'options' => $options, 'chosen' => $this->{$key}];
+        $fields = ['account' => $field('account', 'account', $log->actors($user, $this->centerId)->pluck('name', 'id')->all())];
+        if ($this->source === 'events') {
+            $fields['module'] = $field('module', 'module', collect($log->modules($user, $this->centerId))->mapWithKeys(fn ($m) => [$m => $module($m)])->all());
+            $fields['outcome'] = $field('outcome', 'outcome', collect(AuditLog::OUTCOMES)->mapWithKeys(fn ($o) => [$o => __('audit.outcomes.'.$o)])->all());
+        }
+
+        return $fields + ['period' => ['model' => 'period', 'label' => __('audit.when'), 'options' => [], 'range' => true, 'into' => ['from', 'to']]];
+    }
+
+    protected function searchProperty(): ?string
+    {
+        return 'q';
     }
 
     public function updated(string $property): void
@@ -63,7 +91,7 @@ class Index extends Component
 
     public function clear(): void
     {
-        $this->reset('from', 'to', 'module', 'outcome', 'account', 'q', 'open');
+        $this->reset('from', 'to', 'module', 'outcome', 'account', 'q', 'open', 'ask', 'askUnknown', 'askDone');
         $this->resetPage();
     }
 
@@ -77,8 +105,7 @@ class Index extends Component
         return view('livewire.audit.index', [
             'centers' => app(AccountAccess::class)->centers($user, 'audit.view'),
             'rows' => $log->page($user, $this->centerId, $f),
-            'modules' => $this->source === 'events' ? $log->modules($user, $this->centerId) : [],
-            'actors' => $log->actors($user, $this->centerId),
+            'fields' => $this->askFields(),
             'canExport' => $log->canExport($user, $this->centerId),
             'log' => $log,
             'params' => $f + ['center' => $this->centerId, 'locale' => app()->getLocale()],

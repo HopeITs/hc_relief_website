@@ -2,9 +2,11 @@
 
 namespace App\Livewire\Partners;
 
+use App\Livewire\Concerns\AsksFilters;
 use App\Services\AccountAccess;
 use App\Services\Attachments\AttachmentStore;
 use App\Services\Partners\PartnerDirectory;
+use App\Support\Filters\Multi;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -15,6 +17,7 @@ use Livewire\WithPagination;
 /** T09: partners of a center, their group, logo and program links. All checks live in PartnerDirectory. */
 class Index extends Component
 {
+    use AsksFilters;
     use WithPagination;
 
     #[Url(as: 'center', except: 0)]
@@ -23,14 +26,17 @@ class Index extends Component
     #[Url(as: 'q', except: '')]
     public string $search = '';
 
-    #[Url(except: '')]
-    public string $group = '';
+    /** @var list<string>|string one value or several; always read through Multi */
+    #[Url]
+    public $group = [];
 
-    #[Url(except: '')]
-    public string $program = '';
+    /** @var list<string>|string */
+    #[Url]
+    public $program = [];
 
-    #[Url(except: 'active')]
-    public string $status = 'active';
+    /** @var list<string>|string "active" (the default), "inactive", both, or "all" */
+    #[Url]
+    public $status = ['active'];
 
     #[Locked]
     #[Url(as: 'partner')]
@@ -55,6 +61,26 @@ class Index extends Component
     private function service(): PartnerDirectory
     {
         return app(PartnerDirectory::class);
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    protected function askFields(): array
+    {
+        $name = fn ($row) => app()->getLocale() === 'ar' ? $row->name_ar : ($row->name_en ?: $row->name_ar);
+
+        return [
+            'group' => ['model' => 'group', 'label' => __('partners.fields.partner_group_id'), 'chosen' => $this->group,
+                'options' => DB::table('partner_groups')->orderBy('sort_order')->orderBy('id')->get(['id', 'name_ar', 'name_en'])->mapWithKeys(fn ($g) => [$g->id => $name($g)])->all()],
+            'program' => ['model' => 'program', 'label' => __('partners.program'), 'chosen' => $this->program,
+                'options' => DB::table('programs')->orderBy('sort_order')->orderBy('id')->get(['id', 'code', 'name_ar', 'name_en'])->mapWithKeys(fn ($p) => [$p->id => $p->code.' — '.$name($p)])->all()],
+            'status' => ['model' => 'status', 'label' => __('partners.status'), 'chosen' => $this->status,
+                'options' => ['active' => __('partners.statuses.active'), 'inactive' => __('partners.statuses.inactive')]],
+        ];
+    }
+
+    protected function searchProperty(): ?string
+    {
+        return 'search';
     }
 
     public function updated(string $property): void
@@ -144,6 +170,7 @@ class Index extends Component
         $rows = $service->list($user, $this->centerId, ['search' => $this->search, 'group' => $this->group, 'program' => $this->program, 'status' => $this->status]);
 
         return view('livewire.partners.index', [
+            'fields' => $this->askFields(),
             'rows' => $rows,
             'attachmentCounts' => app(AttachmentStore::class)->counts($user, $this->centerId, 'partner', collect($rows->items())->pluck('id')->all()),
             'canManage' => $service->canManage($user, $this->centerId),

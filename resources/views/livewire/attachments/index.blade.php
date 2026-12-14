@@ -4,10 +4,11 @@
     <header class="hc-page-head">
         <div><p class="hc-eyebrow">{{ __('hc.group_follow') }}</p><h1>{{ __('attachments.page_title') }}</h1><p>{{ __('attachments.page_intro') }}</p></div>
         @if($canAdd)
-            <button type="button" class="hc-btn hc-btn-primary" x-data x-on:click="Livewire.dispatch('attachments-pick', @js(['center' => $centerId, 'owner' => $owner]))" aria-haspopup="dialog"><x-hc.icon name="plus" :size="18"/>{{ __('attachments.add') }}</button>
+            <button type="button" class="hc-btn hc-btn-primary" x-data x-on:click="Livewire.dispatch('attachments-pick', @js(['center' => $centerId, 'owner' => $oneOwner]))" aria-haspopup="dialog"><x-hc.icon name="plus" :size="18"/>{{ __('attachments.add') }}</button>
         @endif
     </header>
 
+    <x-filters.deck :fields="$fields" :done="$askDone" :unknown="$askUnknown"/>
     <x-hc.card flush>
         <div class="hc-toolbar">
             @if($centers->count() > 1)
@@ -18,16 +19,6 @@
             @endif
             <div class="hc-field grow"><label class="hc-label" for="att-search">{{ __('attachments.search') }}</label>
                 <input id="att-search" type="search" class="hc-input" wire:model.live.debounce.300ms="search" maxlength="100"></div>
-            <div class="hc-field"><label class="hc-label" for="att-owner">{{ __('attachments.owner_kind') }}</label>
-                <select id="att-owner" class="hc-select" wire:model.live="owner">
-                    <option value="">{{ __('attachments.all_kinds') }}</option>
-                    @foreach($owners as $kind)<option value="{{ $kind }}">{{ __('attachments.owners.'.$kind) }}</option>@endforeach
-                </select></div>
-            <div class="hc-field"><label class="hc-label" for="att-category">{{ __('attachments.category') }}</label>
-                <select id="att-category" class="hc-select" wire:model.live="category">
-                    <option value="">{{ __('attachments.all_categories') }}</option>
-                    @foreach($categories as $c)<option value="{{ $c->id }}">{{ $ar ? $c->name_ar : ($c->name_en ?: $c->name_ar) }}</option>@endforeach
-                </select></div>
             <div class="hc-field"><label class="hc-label" for="att-from">{{ __('attachments.from') }}</label>
                 <input id="att-from" type="date" class="hc-input" wire:model.live="from"></div>
             <div class="hc-field"><label class="hc-label" for="att-to">{{ __('attachments.to') }}</label>
@@ -66,8 +57,8 @@
                         </tr>
                     @empty
                         <tr><td colspan="6">
-                            <x-hc.empty :title="__($search !== '' || $owner !== '' || $category !== '' || $from !== '' || $to !== '' ? 'attachments.empty_filtered' : 'attachments.empty')" icon="file">
-                                @if($search !== '' || $owner !== '' || $category !== '' || $from !== '' || $to !== '')
+                            <x-hc.empty :title="__($filtered ? 'attachments.empty_filtered' : 'attachments.empty')" icon="file">
+                                @if($filtered)
                                     <x-hc.button icon="x" variant="secondary" size="sm" wire:click="clearFilters">{{ __('attachments.clear_filters') }}</x-hc.button>
                                 @else{{ __('attachments.empty_hint') }}@endif
                             </x-hc.empty>

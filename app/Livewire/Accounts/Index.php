@@ -2,8 +2,10 @@
 
 namespace App\Livewire\Accounts;
 
+use App\Livewire\Concerns\AsksFilters;
 use App\Services\AccessRoles;
 use App\Services\Accounts\AccountManager;
+use App\Support\Filters\Multi;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -11,13 +13,15 @@ use Livewire\WithPagination;
 
 class Index extends Component
 {
+    use AsksFilters;
     use WithPagination;
 
     public string $search = '';
 
     public string $status = 'all';
 
-    public int $centerFilter = 0;
+    /** @var list<string>|string|int one center or several; always read through Multi */
+    public $centerFilter = [];
 
     #[Locked]
     public ?int $editingId = null;
@@ -43,6 +47,20 @@ class Index extends Component
     public function mount(): void
     {
         app(AccountManager::class)->query(auth()->user());
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    protected function askFields(): array
+    {
+        $ar = app()->getLocale() === 'ar';
+
+        return ['centerFilter' => ['model' => 'centerFilter', 'label' => __('accounts.centers'), 'chosen' => $this->centerFilter,
+            'options' => app(AccountManager::class)->centers(auth()->user())->mapWithKeys(fn ($c) => [$c->id => $ar ? $c->name_ar : $c->name_en])->all()]];
+    }
+
+    protected function searchProperty(): ?string
+    {
+        return 'search';
     }
 
     public function updated($property): void
@@ -111,13 +129,14 @@ class Index extends Component
         if (in_array($this->status, ['active', 'inactive'], true)) {
             $query->where('is_active', $this->status === 'active');
         }
-        if ($this->centerFilter !== 0) {
-            abort_unless(in_array($this->centerFilter, array_map('intval', $ids), true), 403);
-            $query->whereHas('accountCenterRoles', fn ($q) => $q->where('center_id', $this->centerFilter)->whereNull('revoked_at'));
+        $chosen = Multi::ids($this->centerFilter);
+        if ($chosen !== []) {
+            abort_unless(array_diff($chosen, array_map('intval', $ids)) === [], 403);
+            $query->whereHas('accountCenterRoles', fn ($q) => $q->whereIn('center_id', $chosen)->whereNull('revoked_at'));
         }
         $accounts = $query->with(['accountCenterRoles' => fn ($q) => $q->whereIn('center_id', $ids)->whereNull('revoked_at')->with('center')])->orderBy('username')->paginate(15);
 
-        return view('livewire.accounts.index', ['accounts' => $accounts, 'centers' => $centers, 'roles' => array_keys(AccessRoles::ROLES)])
+        return view('livewire.accounts.index', ['fields' => $this->askFields(), 'accounts' => $accounts, 'centers' => $centers, 'roles' => array_keys(AccessRoles::ROLES)])
             ->layout('components.layouts.hc', ['title' => __('accounts.title')]);
     }
 }

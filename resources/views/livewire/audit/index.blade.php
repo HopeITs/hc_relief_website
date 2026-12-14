@@ -13,20 +13,13 @@
     </nav>
     @if($legacy)<div style="margin-block-end:12px"><x-hc.alert type="info">{{ __('audit.legacy_note') }}</x-hc.alert></div>@endif
 
-    <x-hc.card style="margin-block-end:16px">
-        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
-            @if($centers->count() > 1)<div class="hc-field"><label class="hc-label" for="au-center">{{ __('audit.center') }}</label><select id="au-center" class="hc-select" wire:model.live="centerId">@foreach($centers as $c)<option value="{{ $c->id }}">{{ $name($c) }}</option>@endforeach</select></div>@endif
-            <div class="hc-field"><label class="hc-label" for="au-q">{{ __('audit.search') }}</label><input id="au-q" class="hc-input" maxlength="100" wire:model.live.debounce.400ms="q"></div>
-            <div class="hc-field"><label class="hc-label" for="au-from">{{ __('audit.from') }}</label><input id="au-from" class="hc-input" type="date" wire:model.live="from"></div>
-            <div class="hc-field"><label class="hc-label" for="au-to">{{ __('audit.to') }}</label><input id="au-to" class="hc-input" type="date" wire:model.live="to"></div>
-            <div class="hc-field"><label class="hc-label" for="au-account">{{ __('audit.account') }}</label><select id="au-account" class="hc-select" wire:model.live="account"><option value="">{{ __('audit.all') }}</option>@foreach($actors as $a)<option value="{{ $a->id }}">{{ $a->name }}</option>@endforeach</select></div>
-            @unless($legacy)
-                <div class="hc-field"><label class="hc-label" for="au-module">{{ __('audit.module') }}</label><select id="au-module" class="hc-select" wire:model.live="module"><option value="">{{ __('audit.all') }}</option>@foreach($modules as $m)<option value="{{ $m }}">{{ __('audit.modules.'.$m) === 'audit.modules.'.$m ? $m : __('audit.modules.'.$m) }}</option>@endforeach</select></div>
-                <div class="hc-field"><label class="hc-label" for="au-outcome">{{ __('audit.outcome') }}</label><select id="au-outcome" class="hc-select" wire:model.live="outcome"><option value="">{{ __('audit.all') }}</option>@foreach(\App\Services\Audit\AuditLog::OUTCOMES as $o)<option value="{{ $o }}">{{ __('audit.outcomes.'.$o) }}</option>@endforeach</select></div>
-            @endunless
-            <x-hc.button icon="x" variant="secondary" wire:click="clear">{{ __('audit.clear') }}</x-hc.button>
-        </div>
-    </x-hc.card>
+    <x-filters.deck :fields="$fields" :done="$askDone" :unknown="$askUnknown">
+        @if($centers->count() > 1)<div class="hc-field"><label class="hc-label" for="au-center">{{ __('audit.center') }}</label><select id="au-center" class="hc-select" wire:model.live="centerId">@foreach($centers as $c)<option value="{{ $c->id }}">{{ $name($c) }}</option>@endforeach</select></div>@endif
+        <div class="hc-field"><label class="hc-label" for="au-q">{{ __('audit.search') }}</label><input id="au-q" class="hc-input" maxlength="100" wire:model.live.debounce.400ms="q"></div>
+        <div class="hc-field"><label class="hc-label" for="au-from">{{ __('audit.from') }}</label><input id="au-from" class="hc-input" type="date" wire:model.live="from"></div>
+        <div class="hc-field"><label class="hc-label" for="au-to">{{ __('audit.to') }}</label><input id="au-to" class="hc-input" type="date" wire:model.live="to"></div>
+        <x-hc.button icon="x" variant="secondary" wire:click="clear">{{ __('audit.clear') }}</x-hc.button>
+    </x-filters.deck>
 
     <x-hc.card flush>
         @if($rows->isEmpty())

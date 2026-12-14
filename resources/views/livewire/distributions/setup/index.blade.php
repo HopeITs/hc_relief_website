@@ -23,6 +23,7 @@
     @error('record')<div style="margin-block-end:16px"><x-hc.alert type="danger">{{ $message }}</x-hc.alert></div>@enderror
 
     @if(!$open)
+    <x-filters.deck :fields="$fields" :done="$askDone" :unknown="$askUnknown"/>
     <x-hc.card flush>
         <div class="hc-toolbar">
             @if($centers->count() > 1)
@@ -33,21 +34,6 @@
             @endif
             <div class="hc-field grow"><label class="hc-label" for="dist-search">{{ __('distributions.search') }}</label>
                 <input id="dist-search" type="search" class="hc-input" wire:model.live.debounce.300ms="search" maxlength="60" placeholder="{{ __('distributions.search_hint') }}"></div>
-            <div class="hc-field"><label class="hc-label" for="dist-kind">{{ __('distributions.fields.kind') }}</label>
-                <select id="dist-kind" class="hc-select" wire:model.live="kind">
-                    <option value="">{{ __('distributions.all') }}</option>
-                    @foreach(['cash', 'in_kind'] as $k)<option value="{{ $k }}">{{ __('distributions.kinds.'.$k) }}</option>@endforeach
-                </select></div>
-            <div class="hc-field"><label class="hc-label" for="dist-program">{{ __('distributions.fields.program_id') }}</label>
-                <select id="dist-program" class="hc-select" wire:model.live="program">
-                    <option value="">{{ __('distributions.all') }}</option>
-                    @foreach($programs as $p)<option value="{{ $p->id }}">{{ $name($p) }}</option>@endforeach
-                </select></div>
-            <div class="hc-field"><label class="hc-label" for="dist-year">{{ __('distributions.year') }}</label>
-                <select id="dist-year" class="hc-select" wire:model.live="year">
-                    <option value="">{{ __('distributions.all') }}</option>
-                    @foreach($years as $y)<option value="{{ $y }}">{{ $y }}</option>@endforeach
-                </select></div>
         </div>
         <div class="hc-table-wrap">
             <table class="hc-table stack">

@@ -20,16 +20,11 @@
             @if($selectedDistribution)<x-hc.button variant="secondary" size="sm" :href="route('distributions.index', ['locale' => app()->getLocale(), 'center' => $centerId, 'distribution' => $selectedDistribution->id])">{{ __('distributions.partners_lists') }}</x-hc.button>@endif
         </nav>
     @endif
+    <x-filters.deck :fields="$fields" :done="$askDone" :unknown="$askUnknown">
+        @if($centers->count() > 1)<div class="hc-field"><label class="hc-label" for="lists-center">{{ __('distributions.center') }}</label><select id="lists-center" class="hc-select" wire:model.live="centerId">@foreach($centers as $c)<option value="{{ $c->id }}">{{ $name($c) }}</option>@endforeach</select></div>@endif
+        @if($filtered)<x-hc.button variant="secondary" wire:click="clearFilters">{{ __('distributions.clear_filters') }}</x-hc.button>@endif
+    </x-filters.deck>
     <x-hc.card flush>
-        <div class="distribution-filters">
-            @if($centers->count() > 1)<div class="hc-field"><label class="hc-label" for="lists-center">{{ __('distributions.center') }}</label><select id="lists-center" class="hc-select" wire:model.live="centerId">@foreach($centers as $c)<option value="{{ $c->id }}">{{ $name($c) }}</option>@endforeach</select></div>@endif
-            <div class="hc-field"><label class="hc-label" for="lists-partner">{{ __('hc.nav_partners') }}</label><select id="lists-partner" class="hc-select" wire:model.live="partner"><option value="">{{ __('distributions.all') }}</option>@foreach($partners as $p)<option value="{{ $p->id }}">{{ $name($p) }}{{ $p->is_active ? '' : ' — '.__('partners.statuses.inactive') }}</option>@endforeach</select></div>
-            <div class="hc-field"><label class="hc-label" for="lists-distribution">{{ __('distributions.distribution_filter') }}</label><select id="lists-distribution" class="hc-select" wire:model.live="distribution"><option value="">{{ __('distributions.all') }}</option>@foreach($distributions as $d)<option value="{{ $d->id }}">{{ $d->name }}</option>@endforeach</select></div>
-            <div class="hc-field"><label class="hc-label" for="lists-year">{{ __('distributions.year') }}</label><select id="lists-year" class="hc-select" wire:model.live="year"><option value="">{{ __('distributions.all') }}</option>@foreach($years as $y)<option value="{{ $y }}">{{ $y }}</option>@endforeach</select></div>
-            <div class="hc-field"><label class="hc-label" for="lists-month">{{ __('distributions.month') }}</label><select id="lists-month" class="hc-select" wire:model.live="month"><option value="">{{ __('distributions.all') }}</option>@foreach(range(1, 12) as $m)<option value="{{ $m }}">{{ \Illuminate\Support\Carbon::create(2000, $m, 1)->locale(app()->getLocale())->translatedFormat('F') }} ({{ $m }})</option>@endforeach</select></div>
-            <div class="hc-field"><label class="hc-label" for="lists-state">{{ __('distributions.list_state') }}</label><select id="lists-state" class="hc-select" wire:model.live="state"><option value="">{{ __('distributions.all') }}</option>@foreach(\App\Services\Distributions\ListDirectory::STATES as $s)<option value="{{ $s }}">{{ __('payouts.state_'.$s) }}</option>@endforeach</select></div>
-            @if($partner !== '' || $distribution !== '' || $year !== '' || $state !== '' || $month !== '')<x-hc.button variant="secondary" wire:click="clearFilters">{{ __('distributions.clear_filters') }}</x-hc.button>@endif
-        </div>
         @if($canExport && $rows->total() > 0)
         @php($pageIds = collect($rows->items())->where('list_approved', true)->pluck('id')->values())
         <div class="distribution-export">

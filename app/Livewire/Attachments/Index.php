@@ -2,8 +2,10 @@
 
 namespace App\Livewire\Attachments;
 
+use App\Livewire\Concerns\AsksFilters;
 use App\Services\AccountAccess;
 use App\Services\Attachments\AttachmentStore;
+use App\Support\Filters\Multi;
 use Illuminate\Support\Facades\Route;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
@@ -16,16 +18,19 @@ use Livewire\WithPagination;
  */
 class Index extends Component
 {
+    use AsksFilters;
     use WithPagination;
 
     #[Url(as: 'center')]
     public int $centerId = 0;
 
+    /** @var list<string>|string one value or several; always read through Multi */
     #[Url]
-    public string $owner = '';
+    public $owner = [];
 
+    /** @var list<string>|string */
     #[Url]
-    public string $category = '';
+    public $category = [];
 
     #[Url(as: 'q')]
     public string $search = '';
@@ -52,6 +57,27 @@ class Index extends Component
         return app(AccountAccess::class)->anyCenters(auth()->user());
     }
 
+    /** @return array<string, array<string, mixed>> */
+    protected function askFields(): array
+    {
+        $store = app(AttachmentStore::class);
+        $name = fn ($row) => app()->getLocale() === 'ar' ? $row->name_ar : ($row->name_en ?: $row->name_ar);
+        $owners = Multi::clean($this->owner);
+
+        return [
+            'owner' => ['model' => 'owner', 'label' => __('attachments.owner_kind'), 'chosen' => $this->owner,
+                'options' => collect($store->visibleOwners(auth()->user(), $this->centerId))->mapWithKeys(fn ($kind) => [$kind => __('attachments.owners.'.$kind)])->all()],
+            'category' => ['model' => 'category', 'label' => __('attachments.category'), 'chosen' => $this->category,
+                'options' => $store->categories(count($owners) === 1 ? $owners[0] : null)->mapWithKeys(fn ($c) => [$c->id => $name($c)])->all()],
+            'period' => ['model' => 'period', 'label' => __('attachments.document_date'), 'options' => [], 'range' => true, 'into' => ['from', 'to']],
+        ];
+    }
+
+    protected function searchProperty(): ?string
+    {
+        return 'search';
+    }
+
     public function updated(string $name): void
     {
         if ($name === 'centerId') {
@@ -67,7 +93,7 @@ class Index extends Component
 
     public function clearFilters(): void
     {
-        $this->reset('owner', 'category', 'search', 'from', 'to');
+        $this->reset('owner', 'category', 'search', 'from', 'to', 'ask', 'askUnknown', 'askDone');
         $this->resetPage();
     }
 
@@ -95,6 +121,7 @@ class Index extends Component
         $user = auth()->user();
         $store = app(AttachmentStore::class);
         abort_unless($this->centers()->contains('id', $this->centerId), 403);
+        $owners = Multi::clean($this->owner);
         $rows = $store->browse($user, $this->centerId, ['owner' => $this->owner, 'category' => $this->category, 'search' => $this->search, 'from' => $this->from, 'to' => $this->to])
             ->paginate(25);
         $labels = [];
@@ -113,7 +140,10 @@ class Index extends Component
             'centers' => $this->centers(),
             'owners' => $store->visibleOwners($user, $this->centerId),
             'canAdd' => $store->manageableOwners($user, $this->centerId) !== [],
-            'categories' => $store->categories($this->owner !== '' ? $this->owner : null),
+            'fields' => $this->askFields(),
+            // the "add" button opens on a kind of record only when exactly one is chosen
+            'oneOwner' => count($owners) === 1 ? $owners[0] : '',
+            'filtered' => $owners !== [] || Multi::clean($this->category) !== [] || $this->search.$this->from.$this->to !== '',
         ])->layout('components.layouts.hc', ['title' => __('attachments.page_title')]);
     }
 }

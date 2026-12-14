@@ -4,6 +4,7 @@ namespace App\Services\Distributions;
 
 use App\Models\Account;
 use App\Services\AccountAccess;
+use App\Support\Filters\Multi;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -32,32 +33,29 @@ final class ListDirectory
     public function view(Account $actor, int $center, array $filters): array
     {
         $this->authorize($actor, $center);
-        $partner = (string) ($filters['partner'] ?? '');
-        $distribution = (string) ($filters['distribution'] ?? '');
-        $year = (string) ($filters['year'] ?? '');
-        $state = (string) ($filters['state'] ?? '');
-        $month = (string) ($filters['month'] ?? '');
-        abort_unless($month === '' || preg_match('/\A(?:[1-9]|1[0-2])\z/', $month) === 1, 422);
-        foreach ([$partner, $distribution] as $id) {
-            abort_unless($id === '' || (ctype_digit($id) && (int) $id > 0), 422);
-        }
-        abort_unless($year === '' || preg_match('/\A(?:20|21)\d{2}\z/', $year) === 1, 422);
-        abort_unless($state === '' || in_array($state, self::STATES, true), 422);
+        [$partner, $distribution, $year, $state, $month] = array_map(fn (string $key) => Multi::clean($filters[$key] ?? null), ['partner', 'distribution', 'year', 'state', 'month']);
+        $all = fn (array $values, string $pattern) => preg_grep($pattern, $values) === $values;
+        abort_unless($all($month, '/\A(?:[1-9]|1[0-2])\z/') && $all($year, '/\A(?:20|21)\d{2}\z/') && array_diff($state, self::STATES) === []
+            && $all($partner, '/\A[1-9]\d*\z/') && $all($distribution, '/\A[1-9]\d*\z/'), 422);
         $partners = DB::table('partners')->where('center_id', $center)->whereNull('deleted_at')->orderBy('name_ar')->get(['id', 'name_ar', 'name_en', 'is_active']);
         $distributions = DB::table('distributions')->where('center_id', $center)->whereNull('deleted_at')->orderByDesc('distributed_on')->orderByDesc('id')->get(['id', 'name']);
-        abort_if($partner !== '' && ! $partners->contains('id', (int) $partner), 404);
-        abort_if($distribution !== '' && ! $distributions->contains('id', (int) $distribution), 404);
+        abort_if(array_diff($partner, $partners->pluck('id')->map(fn ($id) => (string) $id)->all()) !== [], 404);
+        abort_if(array_diff($distribution, $distributions->pluck('id')->map(fn ($id) => (string) $id)->all()) !== [], 404);
         $query = $this->base($center)
-            ->when($partner !== '', fn ($q) => $q->where('pa.id', (int) $partner))
-            ->when($distribution !== '', fn ($q) => $q->where('d.id', (int) $distribution))
-            ->when($year !== '', fn ($q) => $q->whereRaw('YEAR(COALESCE(d.distributed_on, d.created_at)) = ?', [(int) $year]))
-            ->when($month !== '', fn ($q) => $q->whereRaw('MONTH(COALESCE(d.distributed_on, d.created_at)) = ?', [(int) $month]));
-        if ($state === 'draft') {
-            $query->where('dp.list_approved', false)->where('dp.receipt_approved', false);
-        } elseif ($state === 'approved') {
-            $query->where('dp.list_approved', true)->where('dp.receipt_approved', false);
-        } elseif ($state === 'receipt_approved') {
-            $query->where('dp.receipt_approved', true);
+            ->when($partner !== [], fn ($q) => $q->whereIn('pa.id', array_map('intval', $partner)))
+            ->when($distribution !== [], fn ($q) => $q->whereIn('d.id', array_map('intval', $distribution)))
+            ->when($year !== [], fn ($q) => $q->whereIn(DB::raw('YEAR(COALESCE(d.distributed_on, d.created_at))'), array_map('intval', $year)))
+            ->when($month !== [], fn ($q) => $q->whereIn(DB::raw('MONTH(COALESCE(d.distributed_on, d.created_at))'), array_map('intval', $month)));
+        if ($state !== []) {
+            $query->where(function ($w) use ($state) {
+                foreach ($state as $one) {
+                    $w->orWhere(fn ($or) => match ($one) {
+                        'draft' => $or->where('dp.list_approved', false)->where('dp.receipt_approved', false),
+                        'approved' => $or->where('dp.list_approved', true)->where('dp.receipt_approved', false),
+                        default => $or->where('dp.receipt_approved', true),
+                    });
+                }
+            });
         }
         $rows = $query->select('dp.id', 'dp.center_id', 'd.id as distribution_id', 'd.name as distribution_name', 'd.distributed_on', 'd.kind',
             'pa.id as partner_id', DB::raw('COALESCE(pa.name_ar, dp.title) as name_ar'), DB::raw('COALESCE(pa.name_en, dp.title) as name_en'), 'pr.code as program_code', 'dp.list_approved', 'dp.receipt_approved')
@@ -67,8 +65,8 @@ final class ListDirectory
         return [
             'rows' => $rows, 'partners' => $partners, 'distributions' => $distributions,
             'years' => $this->base($center)->selectRaw('DISTINCT YEAR(COALESCE(d.distributed_on, d.created_at)) as year')->orderByDesc('year')->pluck('year'),
-            'selectedPartner' => $partner === '' ? null : $partners->firstWhere('id', (int) $partner),
-            'selectedDistribution' => $distribution === '' ? null : $distributions->firstWhere('id', (int) $distribution),
+            'selectedPartner' => count($partner) === 1 ? $partners->firstWhere('id', (int) $partner[0]) : null,
+            'selectedDistribution' => count($distribution) === 1 ? $distributions->firstWhere('id', (int) $distribution[0]) : null,
         ];
     }
 }

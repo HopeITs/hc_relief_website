@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
 use App\Support\ArabicSearch;
+use App\Support\Filters\Multi;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -49,7 +50,7 @@ final class Catalogue
         return DB::table('catalog_items as ci')->join('item_categories as c', 'c.id', '=', 'ci.category_id')
             ->where('ci.center_id', $center)->whereNull('ci.deleted_at')
             ->when($search !== '', fn ($q) => $q->where(ArabicSearch::column('ci.name'), 'like', '%'.ArabicSearch::fold($search).'%'))
-            ->when(filled($filters['category'] ?? null), fn ($q) => $q->where('ci.category_id', (int) $filters['category']))
+            ->when(Multi::ids($filters['category'] ?? null) !== [], fn ($q) => $q->whereIn('ci.category_id', Multi::ids($filters['category'])))
             ->orderBy('c.sort_order')->orderBy('ci.name')->orderBy('ci.id')
             ->select(['ci.id', 'ci.name', 'ci.unit', 'ci.category_id', 'ci.is_active', 'c.name_ar as category_ar', 'c.name_en as category_en'])
             ->paginate(30);

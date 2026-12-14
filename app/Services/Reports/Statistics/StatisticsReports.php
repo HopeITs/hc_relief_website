@@ -4,6 +4,7 @@ namespace App\Services\Reports\Statistics;
 
 use App\Models\Account;
 use App\Services\AccountAccess;
+use App\Support\Filters\Multi;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\DB;
  * The covered families and people are materialised in indexed temporary tables (joining them as derived tables took minutes on
  * the real data). MySQL cannot open a temporary table twice in one query, so each query reads each of them once.
  * Needs reports.view in the center. Nothing stored is written.
+ * Every choice filter takes one value or several (any of them matches); the two status years are a range.
  *
  * Every statistic is ['columns' => list<string>, 'rows' => list<[label, ...numbers]>].
  */
@@ -71,7 +73,11 @@ final class StatisticsReports
     {
         $this->authorize($actor, $center);
         abort_unless(isset(self::GROUPS[$group]), 404);
-        $this->f = array_filter(array_intersect_key($filters, array_flip(self::FILTERS)), 'filled');
+        $this->f = [];
+        foreach (array_intersect_key($filters, array_flip(self::FILTERS)) as $name => $value) {
+            $value = in_array($name, ['year_from', 'year_to'], true) ? (is_scalar($value) ? (string) $value : '') : Multi::clean($value);
+            filled($value) && $this->f[$name] = $value;
+        }
         $this->built = [];
         $out = [];
         foreach (self::GROUPS[$group] as $key) {
@@ -131,22 +137,25 @@ final class StatisticsReports
     private function familyQuery(): Builder
     {
         $q = DB::table('families as fa')->where('fa.center_id', $this->center)->whereNull('fa.deleted_at')->select('fa.id');
+        // both choices together still leave out the families with no denomination
         if (isset($this->f['religion'])) {
             $muslim = $this->legacy('parish', 12);
-            $this->f['religion'] === 'muslim' ? $q->where('fa.denomination_id', $muslim)
-                : $q->whereNotNull('fa.denomination_id')->where('fa.denomination_id', '<>', $muslim);
+            $q->whereNotNull('fa.denomination_id');
+            count($this->f['religion']) === 1 && $q->where('fa.denomination_id', $this->f['religion'][0] === 'muslim' ? '=' : '<>', $muslim);
         }
         if (isset($this->f['round'])) {
-            $q->whereExists(fn ($s) => $s->selectRaw('1')->from('visits as rv')->whereColumn('rv.family_id', 'fa.id')->where('rv.name', $this->f['round'])->whereNull('rv.deleted_at'));
+            $q->whereExists(fn ($s) => $s->selectRaw('1')->from('visits as rv')->whereColumn('rv.family_id', 'fa.id')->whereIn('rv.name', $this->f['round'])->whereNull('rv.deleted_at'));
         }
+        $programs = array_map('intval', $this->f['program'] ?? []);
         $enrolled = fn (?bool $active) => fn ($s) => $s->selectRaw('1')->from('family_enrollments as e')->join('partner_programs as pp', 'pp.id', '=', 'e.partner_program_id')
             ->whereColumn('e.family_id', 'fa.id')->whereNull('e.deleted_at')->when($active !== null, fn ($w) => $w->where('e.is_active', $active))
-            ->when(isset($this->f['program']), fn ($w) => $w->where('pp.program_id', (int) $this->f['program']));
-        match ($this->f['state'] ?? null) {
+            ->when($programs !== [], fn ($w) => $w->whereIn('pp.program_id', $programs));
+        $state = $this->f['state'] ?? [];
+        match (count($state) === 1 ? $state[0] : null) {
             'active' => $q->whereExists($enrolled(true)),
             // inactive: enrolled at some time, with no active enrollment now
             'inactive' => $q->whereExists($enrolled(null))->whereNotExists($enrolled(true)),
-            default => isset($this->f['program']) ? $q->whereExists($enrolled(null)) : null,
+            default => $programs !== [] || $state !== [] ? $q->whereExists($enrolled(null)) : null,
         };
 
         return $q;
@@ -168,19 +177,23 @@ final class StatisticsReports
             ->leftJoin('person_statuses as ps', 'ps.id', '=', 'sh.person_status_id')
             ->where('fm.center_id', $this->center)->whereNull('fm.left_on')->whereNull('fm.deleted_at')->whereNull('p.deleted_at');
         if (isset($this->f['status'])) {
-            $q->where('sh.person_status_id', (int) $this->f['status']);
+            $q->whereIn('sh.person_status_id', array_map('intval', $this->f['status']));
         }
         if (isset($this->f['sex'])) {
-            $q->where('p.sex', $this->f['sex']);
+            $q->whereIn('p.sex', $this->f['sex']);
         }
         if (isset($this->f['age'])) {
-            $range = DB::table('age_ranges')->where('id', (int) $this->f['age'])->first(['min_age', 'max_age']);
-            abort_if($range === null, 404);
-            $q->whereRaw('YEAR(CURDATE()) - YEAR(p.birth_date) BETWEEN ? AND ?', [(int) $range->min_age, (int) ($range->max_age ?? 200)]);
+            $ranges = DB::table('age_ranges')->whereIn('id', array_map('intval', $this->f['age']))->get(['min_age', 'max_age']);
+            abort_if($ranges->isEmpty(), 404);
+            $q->where(function ($w) use ($ranges) {
+                foreach ($ranges as $range) {
+                    $w->orWhereRaw('YEAR(CURDATE()) - YEAR(p.birth_date) BETWEEN ? AND ?', [(int) $range->min_age, (int) ($range->max_age ?? 200)]);
+                }
+            });
         }
         if (isset($this->f['marital'])) {
             $q->whereExists(fn ($s) => $s->selectRaw('1')->from('person_marital_history as mh')->whereColumn('mh.person_id', 'p.id')->where('mh.is_current', true)
-                ->whereNull('mh.deleted_at')->where('mh.marital_status_id', (int) $this->f['marital']));
+                ->whereNull('mh.deleted_at')->whereIn('mh.marital_status_id', array_map('intval', $this->f['marital'])));
         }
         if (isset($this->f['year_from'])) {
             $q->where('sh.status_year', '>=', (int) $this->f['year_from']);
@@ -204,7 +217,7 @@ final class StatisticsReports
 
     private function visitScope(Builder $q): Builder
     {
-        return $q->whereNull('v.deleted_at')->when(isset($this->f['round']), fn ($w) => $w->where('v.name', $this->f['round']));
+        return $q->whereNull('v.deleted_at')->when(isset($this->f['round']), fn ($w) => $w->whereIn('v.name', $this->f['round']));
     }
 
     /** Latest answer of one household question per family: family_id, val. */
@@ -217,8 +230,12 @@ final class StatisticsReports
         return $this->latest($q, 'v.family_id');
     }
 
-    /** Latest answer of each family aid per family: family_id, aid_type_id, aid_source_id, received. Worked out once per call. */
-    private function familyAids(?int $type = null): Builder
+    /**
+     * Latest answer of each family aid per family: family_id, aid_type_id, aid_source_id, received. Worked out once per call.
+     *
+     * @param  int|list<int>|null  $types
+     */
+    private function familyAids(int|array|null $types = null): Builder
     {
         $table = $this->temporary('stat_family_aids', function () {
             $q = $this->visitScope(DB::table('visit_aids as a')->join('visits as v', 'v.id', '=', 'a.visit_id')
@@ -229,21 +246,30 @@ final class StatisticsReports
             return $this->latest($q, 'v.family_id, a.aid_type_id')->select(['x.family_id', 'x.aid_type_id', 'x.aid_source_id', 'x.received']);
         }, 'family_id, aid_type_id');
 
-        return DB::table($table.' as x')->when($type !== null, fn ($w) => $w->where('x.aid_type_id', $type));
+        return DB::table($table.' as x')->when($types !== null, fn ($w) => $w->whereIn('x.aid_type_id', (array) $types));
     }
 
-    /** Families receiving the chosen aid (any family aid when none is chosen): family_id. */
+    /** @return array{types: ?list<int>, relatives: bool} the chosen aids; types null = every type, both when nothing is chosen */
+    private function chosenAids(): array
+    {
+        $choice = $this->f['aid'] ?? [];
+        $types = array_map('intval', array_values(array_diff($choice, [self::RELATIVES])));
+
+        return ['types' => $choice === [] ? null : $types, 'relatives' => $choice === [] || in_array(self::RELATIVES, $choice, true)];
+    }
+
+    /** Families receiving a chosen aid (any family aid when none is chosen): family_id. */
     private function aidedFamilies(): Builder
     {
         if (! isset($this->built['stat_aided'])) {
-            $choice = $this->f['aid'] ?? null;
+            ['types' => $types, 'relatives' => $relatives] = $this->chosenAids();
             DB::statement('DROP TEMPORARY TABLE IF EXISTS stat_aided');
             DB::statement('CREATE TEMPORARY TABLE stat_aided (family_id BIGINT UNSIGNED NOT NULL PRIMARY KEY)');
-            if ($choice === null || $choice === self::RELATIVES) {
+            if ($relatives) {
                 DB::table('stat_aided')->insertOrIgnoreUsing(['family_id'], $this->household('has_relatives_support')->where('x.val', 1)->select('x.family_id'));
             }
-            if ($choice !== self::RELATIVES) {
-                DB::table('stat_aided')->insertOrIgnoreUsing(['family_id'], $this->familyAids($choice === null ? null : (int) $choice)->where('x.received', 1)->select('x.family_id'));
+            if ($types !== []) {
+                DB::table('stat_aided')->insertOrIgnoreUsing(['family_id'], $this->familyAids($types)->where('x.received', 1)->select('x.family_id'));
             }
             $this->built['stat_aided'] = true;
         }
@@ -399,25 +425,29 @@ final class StatisticsReports
 
     private function aidTypes(): array
     {
-        $choice = $this->f['aid'] ?? null;
+        ['types' => $types, 'relatives' => $relatives] = $this->chosenAids();
         $rows = [];
-        if ($choice !== self::RELATIVES) {
-            $counts = $this->familyAids($choice === null ? null : (int) $choice)->where('x.received', 1)->selectRaw('x.aid_type_id as k, COUNT(*) n')->groupBy('x.aid_type_id');
+        if ($types !== []) {
+            $counts = $this->familyAids($types)->where('x.received', 1)->selectRaw('x.aid_type_id as k, COUNT(*) n')->groupBy('x.aid_type_id');
             $rows = $this->named($counts, 'aid_types')['rows'];
         }
-        if ($choice === null || $choice === self::RELATIVES) {
+        if ($relatives) {
             $rows[] = [__('statistics.relatives'), (int) $this->household('has_relatives_support')->where('x.val', 1)->count()];
         }
 
         return $this->table($rows);
     }
 
-    /** Sources of the chosen aid; the food basket when none is chosen, as the desktop did. */
+    /** Sources of the chosen aids, a family once per source; the food basket when none is chosen, as the desktop did. */
     private function aidSources(): array
     {
-        $choice = $this->f['aid'] ?? null;
+        ['types' => $types] = $this->chosenAids();
+        if ($types === []) {
+            return $this->table([]);
+        }
+        $counts = $this->familyAids($types ?? [$this->legacy('aid', 11)])->where('x.received', 1)->selectRaw('x.aid_source_id as k, COUNT(DISTINCT x.family_id) n')->groupBy('x.aid_source_id');
 
-        return $choice === self::RELATIVES ? $this->table([]) : $this->aidSourcesOf($choice === null ? $this->legacy('aid', 11) : (int) $choice);
+        return $this->named($counts, 'aid_sources');
     }
 
     private function aidMembers(): array

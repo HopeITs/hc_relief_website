@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
 use App\Services\Transfer\Transforms;
+use App\Support\Filters\Multi;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -53,10 +54,12 @@ final class Calendar
     {
         $this->authorize($actor, $center);
 
+        [$programs, $partners, $distributions] = array_map(fn (string $key) => Multi::ids($filters[$key] ?? null), ['program', 'partner', 'distribution']);
+
         return $this->rows($this->base($center)->whereBetween('s.slot_date', [$from, $to])
-            ->when(filled($filters['program'] ?? null), fn (Builder $q) => $q->where('pr.id', (int) $filters['program']))
-            ->when(filled($filters['partner'] ?? null), fn (Builder $q) => $q->where('pa.id', (int) $filters['partner']))
-            ->when(filled($filters['distribution'] ?? null), fn (Builder $q) => $q->where('d.id', (int) $filters['distribution'])));
+            ->when($programs !== [], fn (Builder $q) => $q->whereIn('pr.id', $programs))
+            ->when($partners !== [], fn (Builder $q) => $q->whereIn('pa.id', $partners))
+            ->when($distributions !== [], fn (Builder $q) => $q->whereIn('d.id', $distributions)));
     }
 
     public function slot(Account $actor, int $center, int $id): object

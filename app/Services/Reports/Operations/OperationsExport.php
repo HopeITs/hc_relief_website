@@ -31,7 +31,7 @@ final class OperationsExport
             'age_gender' => [$ageHeads, $ageRows($r->ageGender($actor, $center, ['scope' => $p['scope'] ?? 'all', 'program' => $p['program'] ?? null]))],
             'distribution_age_gender' => [$ageHeads, $ageRows($r->ageGender($actor, $center, ['distribution' => $p['distribution'] ?? null, 'partner' => $p['partner'] ?? null]))],
             'compare' => (function () use ($r, $actor, $center, $p) {
-                $d = $r->compare($actor, $center, (int) ($p['distribution'] ?? 0), filled($p['partner'] ?? null) ? (int) $p['partner'] : null);
+                $d = $r->compare($actor, $center, (int) ($p['distribution'] ?? 0), $p['partner'] ?? null);
                 $rows = [];
                 foreach ($d['new'] as $f) {
                     $rows[] = [__('operations.new_families'), $f['code'], $f['receiver']];
@@ -43,14 +43,14 @@ final class OperationsExport
                 return [[__('operations.kind'), __('operations.family'), __('operations.receiver')], $rows];
             })(),
             'schedule' => (function () use ($r, $actor, $center, $p) {
-                $d = $r->schedule($actor, $center, (int) ($p['year'] ?? now()->year), filled($p['program'] ?? null) ? (int) $p['program'] : null);
+                $d = $r->schedule($actor, $center, $p['year'] ?? (int) now()->year, $p['program'] ?? null);
 
                 return [[__('operations.partner'), __('operations.program'), ...array_values($d['distributions'])],
                     array_map(fn ($row) => [$row['partner'], $row['program'], ...array_map(fn ($c) => $c ?? __('operations.no_date'), array_values($row['cells']))], $d['rows'])];
             })(),
             'indicators' => (function () use ($r, $actor, $center, $p) {
                 $rows = [];
-                foreach ($r->indicators($actor, $center, filled($p['year'] ?? null) ? (int) $p['year'] : null) as $group => $items) {
+                foreach ($r->indicators($actor, $center, $p['year'] ?? null) as $group => $items) {
                     foreach ($items as $key => $value) {
                         $rows[] = [__('operations.groups.'.$group), __('operations.indicators.'.$key), $value];
                     }

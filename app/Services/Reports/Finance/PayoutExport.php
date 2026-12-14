@@ -8,6 +8,7 @@ use App\Services\AccountAuditTrail;
 use App\Services\Distributions\Contents\Entitlement;
 use App\Services\Exports\SpreadsheetWriter;
 use App\Services\Payouts\PayoutReceipts;
+use App\Support\Filters\Multi;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -38,23 +39,24 @@ final class PayoutExport
             $this->audit->record($actor->id, self::EVENT, 'denied', $center);
             abort(403);
         }
-        $distribution = filled($scope['distribution'] ?? null) ? (int) $scope['distribution'] : null;
-        $year = filled($scope['year'] ?? null) ? (int) $scope['year'] : null;
-        $month = filled($scope['month'] ?? null) ? (int) $scope['month'] : null;
-        $partner = filled($scope['partner'] ?? null) ? (int) $scope['partner'] : null;
+        [$distributions, $years, $months, $partners] = array_map(fn (string $key) => Multi::ids($scope[$key] ?? null), ['distribution', 'year', 'month', 'partner']);
+        // one value names the file and the audit row as before
+        $distribution = count($distributions) === 1 ? $distributions[0] : null;
+        $year = count($years) === 1 ? $years[0] : null;
+        $month = count($months) === 1 ? $months[0] : null;
         $picked = array_slice(array_values(array_unique(array_filter(array_map('intval', (array) ($scope['lists'] ?? []))))), 0, 200);
         $only = in_array($scope['rows'] ?? null, ['received', 'pending'], true) ? $scope['rows'] : null;
-        abort_if($year !== null && ($year < 2000 || $year > 2100), 404);
-        abort_if($month !== null && ($year === null || $month < 1 || $month > 12), 404);
-        abort_if($distribution === null && $year === null && $picked === [] && empty($scope['all']), 404);
+        abort_if($years !== [] && (min($years) < 2000 || max($years) > 2100), 404);
+        abort_if($months !== [] && ($years === [] || min($months) < 1 || max($months) > 12), 404);
+        abort_if($distributions === [] && $years === [] && $picked === [] && empty($scope['all']), 404);
 
         $lists = DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
             ->leftJoin('partners as pa', 'pa.id', '=', 'pp.partner_id')->leftJoin('programs as pr', 'pr.id', '=', DB::raw('COALESCE(pp.program_id, d.program_id)'))
             ->where('dp.center_id', $center)->where('d.center_id', $center)->where('dp.list_approved', true)->whereNull('dp.deleted_at')->whereNull('d.deleted_at')
-            ->when($distribution !== null, fn ($q) => $q->where('d.id', $distribution))
-            ->when($year !== null && $distribution === null, fn ($q) => $q->whereRaw('YEAR(COALESCE(d.distributed_on, d.created_at)) = ?', [$year]))
-            ->when($month !== null, fn ($q) => $q->whereRaw('MONTH(COALESCE(d.distributed_on, d.created_at)) = ?', [$month]))
-            ->when($partner !== null, fn ($q) => $q->where('pa.id', $partner))
+            ->when($distributions !== [], fn ($q) => $q->whereIn('d.id', $distributions))
+            ->when($years !== [] && $distributions === [], fn ($q) => $q->whereIn(DB::raw('YEAR(COALESCE(d.distributed_on, d.created_at))'), $years))
+            ->when($months !== [], fn ($q) => $q->whereIn(DB::raw('MONTH(COALESCE(d.distributed_on, d.created_at))'), $months))
+            ->when($partners !== [], fn ($q) => $q->whereIn('pa.id', $partners))
             ->when($picked !== [], fn ($q) => $q->whereIn('dp.id', $picked))
             ->orderBy('d.distributed_on')->orderBy('d.id')->orderByRaw('COALESCE(pa.name_ar, dp.title)')->orderBy('dp.id')
             ->get(['dp.id', 'd.name', 'd.kind', DB::raw('COALESCE(pa.name_ar, dp.title) as partner'), 'pr.code as program']);
@@ -64,7 +66,7 @@ final class PayoutExport
             $this->audit->record($actor->id, self::EVENT, 'failed', $center);
             abort(422, __('tables.export_too_large', ['max' => number_format(self::MAX_ROWS)]));
         }
-        $this->audit->record($actor->id, self::EVENT, 'succeeded', $center, null, null, AccountAuditTrail::changes([], ['scope' => $kind = $distribution !== null ? 'distribution' : ($picked !== [] ? 'picked' : ($month !== null ? 'month' : ($year !== null ? 'year' : 'all'))),
+        $this->audit->record($actor->id, self::EVENT, 'succeeded', $center, null, null, AccountAuditTrail::changes([], ['scope' => $kind = $distribution !== null ? 'distribution' : ($picked !== [] ? 'picked' : ($month !== null && $year !== null ? 'month' : ($year !== null ? 'year' : ($distributions === [] && $years === [] ? 'all' : 'filtered')))),
             'target' => $distribution ?? ($month !== null ? $year.'-'.str_pad((string) $month, 2, '0', STR_PAD_LEFT) : $year), 'sheets' => $lists->count(), 'rows' => $total]));
 
         $multiple = $lists->pluck('name')->unique()->count() > 1;

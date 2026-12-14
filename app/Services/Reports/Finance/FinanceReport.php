@@ -5,6 +5,7 @@ namespace App\Services\Reports\Finance;
 use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\Budgets\PartnerBalances;
+use App\Support\Filters\Multi;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -53,16 +54,19 @@ final class FinanceReport
         };
     }
 
+    /** Each of the filters takes one value or several; any of the values matches. */
     private function lists(int $center, array $filters): Builder
     {
+        [$years, $programs, $partners, $budgets] = array_map(fn (string $key) => Multi::ids($filters[$key] ?? null), ['year', 'program', 'partner', 'budget']);
+
         return DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
             ->leftJoin('partners as pa', 'pa.id', '=', 'pp.partner_id')->leftJoin('programs as pr', 'pr.id', '=', DB::raw('COALESCE(pp.program_id, d.program_id)'))
             ->leftJoin('budgets as b', fn ($j) => $j->on('b.id', '=', 'd.budget_id')->whereNull('b.deleted_at'))
-            ->when(filled($filters['budget'] ?? null), fn ($q) => $q->where('b.id', (int) $filters['budget']))
+            ->when($budgets !== [], fn ($q) => $q->whereIn('b.id', $budgets))
             ->where('dp.center_id', $center)->where('d.center_id', $center)->where('dp.list_approved', true)->whereNull('dp.deleted_at')->whereNull('d.deleted_at')
-            ->when(filled($filters['year'] ?? null), fn ($q) => $q->whereRaw(self::YEAR.' = ?', [(int) $filters['year']]))
-            ->when(filled($filters['program'] ?? null), fn ($q) => $q->where('pr.id', (int) $filters['program']))
-            ->when(filled($filters['partner'] ?? null), fn ($q) => $q->where('pa.id', (int) $filters['partner']));
+            ->when($years !== [], fn ($q) => $q->whereIn(DB::raw(self::YEAR), $years))
+            ->when($programs !== [], fn ($q) => $q->whereIn('pr.id', $programs))
+            ->when($partners !== [], fn ($q) => $q->whereIn('pa.id', $partners));
     }
 
     /**
@@ -163,7 +167,7 @@ final class FinanceReport
     }
 
     /** Distributions with approved lists in the year, for the export choice. */
-    public function distributions(Account $actor, int $center, ?int $year): Collection
+    public function distributions(Account $actor, int $center, int|array|null $year): Collection
     {
         $this->authorize($actor, $center);
 

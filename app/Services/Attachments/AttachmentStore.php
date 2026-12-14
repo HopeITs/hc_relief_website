@@ -5,6 +5,7 @@ namespace App\Services\Attachments;
 use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
+use App\Support\Filters\Multi;
 use finfo;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\UploadedFile;
@@ -187,11 +188,12 @@ final class AttachmentStore
     public function browse(Account $actor, int $center, array $filters = []): Builder
     {
         $owners = $this->visibleOwners($actor, $center);
-        $owner = $filters['owner'] ?? null;
+        $asked = Multi::clean($filters['owner'] ?? null);
         $query = $this->base()->where('a.center_id', $center);
-        if ($owner !== null && $owner !== '') {
-            $owners = in_array($owner, $owners, true) ? [$owner] : [];
+        if ($asked !== []) {
+            $owners = array_values(array_intersect($owners, $asked));
         }
+        $categories = Multi::ids($filters['category'] ?? null);
         $query->where(function ($q) use ($owners) {
             $q->whereRaw('1 = 0');
             foreach ($owners as $kind) {
@@ -201,7 +203,7 @@ final class AttachmentStore
         $search = trim((string) ($filters['search'] ?? ''));
 
         return $query
-            ->when(($filters['category'] ?? null) !== null && $filters['category'] !== '', fn ($q) => $q->where('a.category_id', (int) $filters['category']))
+            ->when($categories !== [], fn ($q) => $q->whereIn('a.category_id', $categories))
             ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('a.original_name', 'like', '%'.$search.'%')
                 ->orWhere('a.title', 'like', '%'.$search.'%')->orWhere('a.note', 'like', '%'.$search.'%')))
             ->when(! empty($filters['from']), fn ($q) => $q->where('a.created_at', '>=', $filters['from'].' 00:00:00'))

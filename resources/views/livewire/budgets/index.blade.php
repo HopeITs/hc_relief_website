@@ -127,19 +127,13 @@
     <div class="distribution-editor-footer"><x-hc.button variant="danger" icon="trash" wire:click="delete" wire:confirm="{{ __('budgets.confirm_delete') }}">{{ __('budgets.delete') }}</x-hc.button></div>
     @endif
     @else
+    <x-filters.deck :fields="$fields" :done="$askDone" :unknown="$askUnknown"/>
     <x-hc.card flush>
         <div class="hc-toolbar">
             @if($centers->count() > 1)
             <div class="hc-field"><label class="hc-label" for="budget-center">{{ __('distributions.center') }}</label>
                 <select id="budget-center" class="hc-select" wire:model.live="centerId">@foreach($centers as $center)<option value="{{ $center->id }}">{{ $ar ? $center->name_ar : $center->name_en }}</option>@endforeach</select></div>
             @endif
-            <div class="hc-field"><label class="hc-label" for="budget-year">{{ __('distributions.year') }}</label>
-                <input id="budget-year" type="number" class="hc-input ltr" wire:model.live.debounce.400ms="year" min="2000" max="2100"></div>
-            <div class="hc-field"><label class="hc-label" for="budget-currency-filter">{{ __('budgets.fields.currency') }}</label>
-                <select id="budget-currency-filter" class="hc-select" wire:model.live="currency">
-                    <option value="">{{ __('distributions.all') }}</option>
-                    @foreach(\App\Services\Budgets\Budgets::CURRENCIES as $c)<option value="{{ $c }}">{{ $currencyName($c) }}</option>@endforeach
-                </select></div>
         </div>
         <div class="hc-table-wrap">
             <table class="hc-table stack">

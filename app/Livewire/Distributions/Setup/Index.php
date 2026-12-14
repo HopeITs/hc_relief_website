@@ -2,12 +2,14 @@
 
 namespace App\Livewire\Distributions\Setup;
 
+use App\Livewire\Concerns\AsksFilters;
 use App\Services\AccountAccess;
 use App\Services\Attachments\AttachmentStore;
 use App\Services\Distributions\Contents\Catalogue;
 use App\Services\Distributions\Contents\Entitlement;
 use App\Services\Distributions\Setup\DistributionSetup;
 use App\Services\Distributions\Targets;
+use App\Support\Filters\Multi;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -18,6 +20,7 @@ use Livewire\WithPagination;
 /** T15: distributions of a center, their kind, scale or items, partners and slots. All checks live in DistributionSetup. */
 class Index extends Component
 {
+    use AsksFilters;
     use WithPagination;
 
     #[Url(as: 'center', except: 0)]
@@ -26,14 +29,17 @@ class Index extends Component
     #[Url(as: 'q', except: '')]
     public string $search = '';
 
-    #[Url(except: '')]
-    public string $kind = '';
+    /** @var list<string>|string one value or several; always read through Multi */
+    #[Url]
+    public $kind = [];
 
-    #[Url(except: '')]
-    public string $program = '';
+    /** @var list<string>|string */
+    #[Url]
+    public $program = [];
 
-    #[Url(except: '')]
-    public string $year = '';
+    /** @var list<string>|string */
+    #[Url]
+    public $year = [];
 
     #[Locked]
     #[Url(as: 'distribution')]
@@ -84,6 +90,26 @@ class Index extends Component
     private function service(): DistributionSetup
     {
         return app(DistributionSetup::class);
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    protected function askFields(): array
+    {
+        $name = fn ($row) => app()->getLocale() === 'ar' ? $row->name_ar : ($row->name_en ?: $row->name_ar);
+
+        return [
+            'kind' => ['model' => 'kind', 'label' => __('distributions.fields.kind'), 'chosen' => $this->kind, 'options' => ['cash' => __('distributions.kinds.cash'), 'in_kind' => __('distributions.kinds.in_kind')],
+                'words' => ['cash' => ['نقدي', 'نقدية', 'مالي', 'مالية', 'cash'], 'in_kind' => ['عيني', 'عينية', 'in kind']]],
+            'program' => ['model' => 'program', 'label' => __('distributions.fields.program_id'), 'chosen' => $this->program,
+                'options' => DB::table('programs')->orderBy('sort_order')->get(['id', 'code', 'name_ar', 'name_en'])->mapWithKeys(fn ($p) => [$p->id => $p->code.' — '.$name($p)])->all()],
+            'year' => ['model' => 'year', 'label' => __('distributions.year'), 'chosen' => $this->year,
+                'options' => $this->service()->years(auth()->user(), $this->centerId)->mapWithKeys(fn ($y) => [$y => (string) $y])->all()],
+        ];
+    }
+
+    protected function searchProperty(): ?string
+    {
+        return 'search';
     }
 
     public function updated(string $property): void
@@ -415,6 +441,7 @@ class Index extends Component
         $newByPartner = $this->open && ! $editing && in_array($this->form['audience'] ?? '', DistributionSetup::PARTNER_AUDIENCES, true);
 
         return view('livewire.distributions.setup.index', [
+            'fields' => $this->askFields(),
             'rows' => $rows,
             'attachmentCounts' => app(AttachmentStore::class)->counts($user, $this->centerId, 'distribution', collect($rows->items())->pluck('id')->all()),
             'canManage' => $service->canManage($user, $this->centerId),

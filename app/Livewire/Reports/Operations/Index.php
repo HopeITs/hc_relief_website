@@ -2,8 +2,11 @@
 
 namespace App\Livewire\Reports\Operations;
 
+use App\Livewire\Concerns\AsksFilters;
 use App\Services\AccountAccess;
 use App\Services\Reports\Operations\OperationsReports;
+use App\Services\Reports\ReportCache;
+use App\Support\Filters\Multi;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -11,6 +14,8 @@ use Livewire\Component;
 /** T24: the operations reports (age and gender, distribution age and gender, comparison, work schedule, indicators, staff productivity). Rules are in OperationsReports. */
 class Index extends Component
 {
+    use AsksFilters;
+
     public int $centerId = 0;
 
     #[Url]
@@ -19,17 +24,21 @@ class Index extends Component
     #[Url]
     public string $scope = 'all';
 
+    /** @var list<string>|string one value or several; always read through Multi */
     #[Url]
-    public string $program = '';
+    public $program = [];
 
+    /** @var list<string>|string */
     #[Url]
-    public string $distribution = '';
+    public $distribution = [];
 
+    /** @var list<string>|string */
     #[Url]
-    public string $partner = '';
+    public $partner = [];
 
+    /** @var list<string>|string */
     #[Url]
-    public string $year = '';
+    public $year = [];
 
     #[Url]
     public string $from = '';
@@ -41,7 +50,6 @@ class Index extends Component
     {
         $this->centerId = (int) app(AccountAccess::class)->centers(auth()->user(), 'reports.view')->first()?->id;
         abort_if($this->centerId === 0, 403);
-        $this->year = $this->year !== '' ? $this->year : (string) now()->year;
         $this->from = $this->from !== '' ? $this->from : now()->startOfMonth()->toDateString();
         $this->to = $this->to !== '' ? $this->to : now()->toDateString();
         $this->normalize();
@@ -64,7 +72,37 @@ class Index extends Component
                 $this->{$date} = $date === 'from' ? now()->startOfMonth()->toDateString() : now()->toDateString();
             }
         }
-        $this->year = preg_match('/\A\d{4}\z/', $this->year) ? $this->year : (string) now()->year;
+        $this->year = Multi::clean($this->year, pattern: '/\A20\d{2}\z/') ?: [(string) now()->year];
+        $this->program = Multi::clean($this->program, pattern: '/\A\d+\z/');
+        $this->partner = Multi::clean($this->partner, pattern: '/\A\d+\z/');
+        $this->distribution = Multi::clean($this->distribution, pattern: '/\A\d+\z/');
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    protected function askFields(): array
+    {
+        $user = auth()->user();
+        $ar = app()->getLocale() === 'ar';
+        $name = fn ($row) => $ar ? $row->name_ar : ($row->name_en ?: $row->name_ar);
+        $reports = collect(OperationsReports::REPORTS)->filter(fn ($r) => $r !== 'productivity' || $this->service()->canProductivity($user, $this->centerId))
+            ->mapWithKeys(fn ($r) => [$r => __('operations.reports.'.$r)])->all();
+        $uses = fn (string ...$of) => ! in_array($this->report, $of, true);
+
+        return [
+            'report' => ['model' => 'report', 'label' => __('operations.reports_label'), 'options' => $reports, 'single' => true, 'words' => [
+                'compare' => ['مقارنة', 'قارن', 'compare'], 'schedule' => ['جدول العمل', 'المواعيد', 'schedule'], 'indicators' => ['المؤشرات', 'indicators'],
+                'productivity' => ['الإنتاجية', 'productivity'], 'age_gender' => ['العمر والجنس', 'age'],
+            ]],
+            'scope' => ['model' => 'scope', 'label' => __('operations.scope'), 'options' => ['active' => __('operations.scope_active')], 'single' => true, 'words' => ['active' => ['الفعالة', 'فعالة', 'النشطة', 'active']]],
+            'program' => ['model' => 'program', 'label' => __('operations.program'), 'chosen' => $this->program, 'hidden' => $uses('age_gender', 'schedule'),
+                'options' => DB::table('programs')->orderBy('sort_order')->get(['id', 'code', 'name_ar', 'name_en'])->mapWithKeys(fn ($p) => [$p->id => $p->code.' — '.$name($p)])->all()],
+            'distribution' => ['model' => 'distribution', 'label' => __('operations.distribution'), 'chosen' => $this->distribution, 'hidden' => $uses('distribution_age_gender'),
+                'options' => $this->service()->distributions($user, $this->centerId)->mapWithKeys(fn ($d) => [$d->id => $d->name])->all()],
+            'partner' => ['model' => 'partner', 'label' => __('operations.partner'), 'chosen' => $this->partner, 'hidden' => $uses('distribution_age_gender', 'compare'),
+                'options' => DB::table('partners')->where('center_id', $this->centerId)->whereNull('deleted_at')->orderBy('name_ar')->get(['id', 'name_ar', 'name_en'])->mapWithKeys(fn ($p) => [$p->id => $name($p)])->all()],
+            'year' => ['model' => 'year', 'label' => __('operations.year'), 'chosen' => $this->year, 'hidden' => $uses('schedule', 'indicators'),
+                'options' => array_combine($years = array_map('strval', range((int) now()->year + 1, 2012)), $years)],
+        ];
     }
 
     public function updated(string $property): void
@@ -75,25 +113,48 @@ class Index extends Component
         $this->normalize();
     }
 
-    public function render(): mixed
+    public function recalculate(): void
+    {
+        ReportCache::forget($this->cacheKey());
+    }
+
+    /** @return array<mixed> */
+    private function cacheKey(): array
+    {
+        return ['operations', $this->centerId, auth()->id(), $this->report, $this->scope, $this->program, $this->distribution, $this->partner, $this->year, $this->from, $this->to];
+    }
+
+    private function calculate(): mixed
     {
         $user = auth()->user();
         $s = $this->service();
         $c = $this->centerId;
-        $data = match ($this->report) {
+
+        return match ($this->report) {
             'age_gender' => $s->ageGender($user, $c, ['scope' => $this->scope, 'program' => $this->program]),
-            'distribution_age_gender' => $this->distribution === '' ? null : $s->ageGender($user, $c, ['distribution' => $this->distribution, 'partner' => $this->partner]),
-            'compare' => $this->distribution === '' ? null : $s->compare($user, $c, (int) $this->distribution, $this->partner === '' ? null : (int) $this->partner),
-            'schedule' => $s->schedule($user, $c, (int) $this->year, $this->program === '' ? null : (int) $this->program),
-            'indicators' => $s->indicators($user, $c, (int) $this->year),
+            'distribution_age_gender' => $this->distribution === [] ? null : $s->ageGender($user, $c, ['distribution' => $this->distribution, 'partner' => $this->partner]),
+            'compare' => $this->distribution === [] ? null : $s->compare($user, $c, (int) $this->distribution[0], $this->partner),
+            'schedule' => $s->schedule($user, $c, $this->year, $this->program),
+            'indicators' => $s->indicators($user, $c, $this->year),
             'productivity' => $s->productivity($user, $c, $this->from, $this->to),
         };
+    }
+
+    public function render(): mixed
+    {
+        $this->normalize();
+        $user = auth()->user();
+        $s = $this->service();
+        $c = $this->centerId;
+        // access is checked before a kept result is handed out
+        $s->distributions($user, $c);
+        abort_if($this->report === 'productivity' && ! $s->canProductivity($user, $c), 403);
+        ['data' => $data, 'at' => $at] = ReportCache::remember($this->cacheKey(), fn () => $this->calculate());
 
         return view('livewire.reports.operations.index', [
-            'data' => $data, 'centers' => app(AccountAccess::class)->centers($user, 'reports.view'),
-            'programs' => DB::table('programs')->orderBy('sort_order')->get(['id', 'code', 'name_ar', 'name_en']),
+            'data' => $data, 'at' => $at, 'fields' => $this->askFields(), 'centers' => app(AccountAccess::class)->centers($user, 'reports.view'),
             'distributions' => $s->distributions($user, $c),
-            'partners' => DB::table('partners')->where('center_id', $c)->whereNull('deleted_at')->orderBy('name_ar')->get(['id', 'name_ar', 'name_en']),
+
             'canExport' => $s->canExport($user, $c), 'canProductivity' => $s->canProductivity($user, $c),
         ])->layout('components.layouts.hc', ['title' => __('operations.title')]);
     }

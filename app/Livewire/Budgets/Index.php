@@ -2,8 +2,11 @@
 
 namespace App\Livewire\Budgets;
 
+use App\Livewire\Concerns\AsksFilters;
 use App\Services\AccountAccess;
 use App\Services\Budgets\Budgets;
+use App\Support\Filters\Multi;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -11,14 +14,18 @@ use Livewire\Component;
 /** Schema v8: the budgets of a center, one budget with its distributions, and the form. Rules and figures live in Budgets. */
 class Index extends Component
 {
+    use AsksFilters;
+
     #[Url(as: 'center', except: 0)]
     public int $centerId = 0;
 
-    #[Url(except: '')]
-    public string $year = '';
+    /** @var list<string>|string one value or several; always read through Multi */
+    #[Url]
+    public $year = [];
 
-    #[Url(except: '')]
-    public string $currency = '';
+    /** @var list<string>|string */
+    #[Url]
+    public $currency = [];
 
     #[Locked]
     #[Url(as: 'budget')]
@@ -40,6 +47,22 @@ class Index extends Component
     private function service(): Budgets
     {
         return app(Budgets::class);
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    protected function askFields(): array
+    {
+        $this->service()->list(auth()->user(), $this->centerId);
+        // every year a budget's period touches; an open end runs to this year
+        $years = DB::table('budgets')->where('center_id', $this->centerId)->whereNull('deleted_at')->get(['starts_on', 'ends_on'])
+            ->flatMap(fn ($b) => range((int) substr($b->starts_on, 0, 4), max((int) substr($b->starts_on, 0, 4), (int) substr($b->ends_on ?? now()->toDateString(), 0, 4))))
+            ->unique()->sortDesc()->values();
+
+        return [
+            'year' => ['model' => 'year', 'label' => __('distributions.year'), 'chosen' => $this->year, 'options' => $years->mapWithKeys(fn ($y) => [$y => (string) $y])->all()],
+            'currency' => ['model' => 'currency', 'label' => __('budgets.fields.currency'), 'chosen' => $this->currency,
+                'options' => collect(Budgets::CURRENCIES)->mapWithKeys(fn ($c) => [$c => __('budgets.currencies.'.$c)])->all()],
+        ];
     }
 
     public function updated(string $property): void
@@ -124,6 +147,7 @@ class Index extends Component
 
         return view('livewire.budgets.index', [
             'budget' => $budget,
+            'fields' => $budget || $this->editing ? [] : $this->askFields(),
             'rows' => $budget || $this->editing ? collect() : $service->list($user, $this->centerId, ['year' => $this->year, 'currency' => $this->currency]),
             'canManage' => $canManage,
             'canExport' => app(AccountAccess::class)->check($user, $this->centerId, 'reports.export'),

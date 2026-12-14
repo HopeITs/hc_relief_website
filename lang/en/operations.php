@@ -8,6 +8,7 @@ return [
     'age_range' => 'Age range', 'age_unknown' => 'No birth date', 'male' => 'Male', 'female' => 'Female', 'unspecified' => 'Unspecified', 'total' => 'Total',
     'age_note' => 'Active members of :families families. Age is the difference in calendar years (minimum 1), as in the desktop app.',
     'pick_distribution' => 'Choose a distribution', 'pick_distribution_hint' => 'This report works on the lists of one distribution.',
+    'families_covered' => 'Families covered', 'kept_families' => 'Families kept', 'numbers' => 'The numbers', 'records' => 'Records entered per user',
     'previous' => 'Previous distribution', 'none' => 'None', 'compare_counts' => 'New: :new — dropped: :dropped — continuing: :kept', 'new_families' => 'New families', 'dropped_families' => 'Dropped families', 'kind' => 'Type', 'family' => 'Family', 'receiver' => 'Receiver',
     'no_date' => 'No date yet', 'empty' => 'No data.', 'group' => 'Group', 'indicator' => 'Indicator', 'value' => 'Value', 'account' => 'Account',
     'indicators_note' => 'Each number is one query with a fixed definition; visit, distribution and complaint indicators use the chosen year, the rest are current.',

@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
 use App\Services\Exports\SpreadsheetWriter;
+use App\Support\Filters\Multi;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -51,13 +52,17 @@ final class Budgets
     public function list(Account $actor, int $center, array $filters = []): Collection
     {
         $this->authorize($actor, $center);
-        $year = filled($filters['year'] ?? null) ? (int) $filters['year'] : null;
-        $currency = in_array($filters['currency'] ?? null, self::CURRENCIES, true) ? $filters['currency'] : null;
+        $years = Multi::ids($filters['year'] ?? null);
+        $currencies = array_values(array_intersect(Multi::clean($filters['currency'] ?? null), self::CURRENCIES));
 
         return $this->query($center)
             // A budget belongs to every year its period touches; an open end runs on.
-            ->when($year, fn ($q) => $q->whereRaw('YEAR(b.starts_on) <= ? AND (b.ends_on IS NULL OR YEAR(b.ends_on) >= ?)', [$year, $year]))
-            ->when($currency, fn ($q) => $q->where('b.currency', $currency))
+            ->when($years !== [], fn ($q) => $q->where(function ($w) use ($years) {
+                foreach ($years as $year) {
+                    $w->orWhereRaw('YEAR(b.starts_on) <= ? AND (b.ends_on IS NULL OR YEAR(b.ends_on) >= ?)', [$year, $year]);
+                }
+            }))
+            ->when($currencies !== [], fn ($q) => $q->whereIn('b.currency', $currencies))
             ->orderByDesc('b.starts_on')->orderByDesc('b.id')->get()
             ->map(fn ($b) => $this->withFigures($center, $b));
     }

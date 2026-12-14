@@ -7,23 +7,30 @@
         <div><p class="hc-eyebrow">{{ __('hc.group_distributions') }}</p><h1>{{ __('finance.title') }}</h1><p>{{ __('finance.intro') }}</p></div>
     </header>
 
-    <x-hc.card flush>
-        <div class="hc-toolbar" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
-            @if($centers->count() > 1)
-            <div class="hc-field"><label class="hc-label" for="fin-center">{{ __('finance.center') }}</label>
-                <select id="fin-center" class="hc-select" wire:model.live="centerId">@foreach($centers as $c)<option value="{{ $c->id }}">{{ $ar ? $c->name_ar : $c->name_en }}</option>@endforeach</select></div>
-            @endif
-            <div class="hc-field"><label class="hc-label" for="fin-by">{{ __('finance.by') }}</label>
-                <select id="fin-by" class="hc-select" wire:model.live="by"><option value="partner">{{ __('finance.by_partner') }}</option><option value="program">{{ __('finance.by_program') }}</option><option value="year">{{ __('finance.by_year') }}</option><option value="budget">{{ __('finance.by_budget') }}</option></select></div>
-            <div class="hc-field"><label class="hc-label" for="fin-year">{{ __('finance.year') }}</label>
-                <select id="fin-year" class="hc-select" wire:model.live="year"><option value="">{{ __('finance.all_years') }}</option>@foreach($years as $y)<option value="{{ $y }}">{{ $y }}</option>@endforeach</select></div>
-            <div class="hc-field"><label class="hc-label" for="fin-program">{{ __('finance.program') }}</label>
-                <select id="fin-program" class="hc-select" wire:model.live="program"><option value="">{{ __('finance.all_programs') }}</option>@foreach($programs as $p)<option value="{{ $p->id }}">{{ $p->code }} — {{ $ar ? $p->name_ar : ($p->name_en ?: $p->name_ar) }}</option>@endforeach</select></div>
-            @if($budgets->isNotEmpty())
-            <div class="hc-field"><label class="hc-label" for="fin-budget">{{ __('finance.budget') }}</label>
-                <select id="fin-budget" class="hc-select" wire:model.live="budget"><option value="">{{ __('finance.all_budgets') }}</option>@foreach($budgets as $b)<option value="{{ $b->id }}">{{ $b->name }}</option>@endforeach</select></div>
-            @endif
+    <x-filters.deck :fields="$fields" :done="$askDone" :unknown="$askUnknown">
+        @if($centers->count() > 1)
+        <div class="hc-field"><label class="hc-label" for="fin-center">{{ __('finance.center') }}</label>
+            <select id="fin-center" class="hc-select" wire:model.live="centerId">@foreach($centers as $c)<option value="{{ $c->id }}">{{ $ar ? $c->name_ar : $c->name_en }}</option>@endforeach</select></div>
+        @endif
+        <div class="hc-field"><label class="hc-label" for="fin-by">{{ __('finance.by') }}</label>
+            <select id="fin-by" class="hc-select" wire:model.live="by"><option value="partner">{{ __('finance.by_partner') }}</option><option value="program">{{ __('finance.by_program') }}</option><option value="year">{{ __('finance.by_year') }}</option><option value="budget">{{ __('finance.by_budget') }}</option></select></div>
+    </x-filters.deck>
+    <x-reports.stamp :at="$at"/>
+
+    <div class="hc-tiles">
+        @foreach(['cash_planned' => $fmt($t['cash_planned']), 'cash_delivered' => $fmt($t['cash_delivered']), 'cash_pending' => $fmt($t['cash_pending']), 'incoming' => $fmt($t['incoming']), 'admin' => $fmt($t['admin']), 'received_families' => number_format($t['received_families'])] as $key => $value)
+            <div class="hc-tile"><span>{{ __('finance.'.$key) }}</span><strong class="num ltr">{{ $value }}</strong>@if($key === 'received_families')<small>{{ __('finance.families') }}: {{ number_format($t['families']) }}</small>@endif</div>
+        @endforeach
+    </div>
+    @if($report['rows']->isNotEmpty() && (float) $t['cash_planned'] > 0)
+        <div class="hc-report-grid">
+            <x-reports.card :title="__('finance.chart')" span="12">
+                <x-reports.bars :rows="$report['rows']->map(fn ($r) => [filled($r->label) ? $r->label : $r->key, $r->cash_planned, $r->cash_delivered])->values()->all()" :series="[__('finance.cash_planned'), __('finance.cash_delivered')]" :caption="__('finance.chart')"/>
+            </x-reports.card>
         </div>
+    @endif
+
+    <x-hc.card flush>
         <div class="hc-table-wrap">
             <table class="hc-table stack">
                 <caption class="sr-only">{{ __('finance.title') }}</caption>
@@ -87,9 +94,9 @@
         <h2 style="margin-block-end:4px">{{ __('finance.export') }}</h2>
         <p class="hc-hint" style="margin-block-end:12px">{{ __('finance.export_hint') }}</p>
         <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
-            @if($year !== '' && $year !== null)
-            <x-hc.button variant="secondary" icon="download" :href="route('reports.finance.export', ['locale' => app()->getLocale(), 'center' => $centerId, 'year' => $year])">{{ __('finance.export_year') }} ({{ $year }})</x-hc.button>
-            <x-hc.button variant="ghost" icon="printer" :href="route('reports.finance.export', ['locale' => app()->getLocale(), 'center' => $centerId, 'year' => $year, 'format' => 'pdf'])">PDF</x-hc.button>
+            @if($oneYear !== null)
+            <x-hc.button variant="secondary" icon="download" :href="route('reports.finance.export', ['locale' => app()->getLocale(), 'center' => $centerId, 'year' => $oneYear])">{{ __('finance.export_year') }} ({{ $oneYear }})</x-hc.button>
+            <x-hc.button variant="ghost" icon="printer" :href="route('reports.finance.export', ['locale' => app()->getLocale(), 'center' => $centerId, 'year' => $oneYear, 'format' => 'pdf'])">PDF</x-hc.button>
             @endif
             @if($distributions->isNotEmpty())
             <div class="hc-field"><label class="hc-label" for="fin-dist">{{ __('finance.export_distribution') }}</label>

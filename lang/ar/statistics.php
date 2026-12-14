@@ -35,5 +35,5 @@ return [
     'yes' => 'نعم', 'no' => 'لا', 'male' => 'ذكر', 'female' => 'أنثى', 'unspecified' => 'غير محدد', 'relatives' => 'مساعدة أقارب وأصدقاء',
     'beneficiary_yes' => 'مستفيد', 'beneficiary_no' => 'غير مستفيد', 'working_yes' => 'عاملون', 'working_no' => 'غير عاملين', 'owner' => 'صاحب عمل أو شريك', 'worker' => 'عامل',
     'fatal' => 'مرض مميت', 'disability' => 'ذوو احتياج', 'medicine_boxes' => 'علب أدوية', 'medicine_money' => 'مبلغ للأدوية',
-    'statistic' => 'الإحصائية', 'item' => 'البند', 'measure' => 'المقياس', 'empty' => 'لا بيانات لهذه المرشحات.',
+    'statistic' => 'الإحصائية', 'top' => 'الأعلى: :item — :value', 'item' => 'البند', 'measure' => 'المقياس', 'empty' => 'لا بيانات لهذه المرشحات.',
 ];

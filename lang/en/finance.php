@@ -3,7 +3,7 @@
 return [
     'title' => 'Finance reports',
     'intro' => 'Approved lists only. Cash is money; in-kind is quantities and is never added to it.',
-    'by' => 'Group by',
+    'chart' => 'Planned against delivered', 'by' => 'Group by',
     'by_partner' => 'By partner',
     'by_program' => 'By program',
     'by_year' => 'By year',
