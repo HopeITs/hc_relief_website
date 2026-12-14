@@ -52,7 +52,7 @@ return [
     'x_received_on' => 'Received on',
     'x_method' => 'Method',
     'x_staff' => 'Staff',
-    'x_reason' => 'Reason',
+    'x_reason' => 'Reason', 'x_proxy' => 'Collected by proxy',
     'yes' => 'Yes',
     'no' => 'No',
 ];

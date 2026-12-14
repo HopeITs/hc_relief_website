@@ -56,7 +56,7 @@
                 @if($isCash){{ $row->amount === null ? '—' : number_format((float) $row->amount, 2) }}
                 @else @include('payouts.lines', ['lines' => $row->lines]) @endif
             </td>
-            <td class="sig">@if($row->is_received)@if($row->receipt_method === 'signature')<img src="{{ route('payouts.signature', ['locale' => app()->getLocale(), 'center' => $row->center_id ?? request()->route('center'), 'partner' => $h->id, 'family' => $row->family_id]) }}" alt="" style="max-height:30px;max-width:100%;display:block">@endif<span class="ltr">{{ substr($row->received_at, 0, 10) }}</span> {{ __('payouts.method_'.$row->receipt_method) }}@endif</td>
+            <td class="sig">@if($row->is_received)@if($row->receipt_method === 'signature')<img src="{{ route('payouts.signature', ['locale' => app()->getLocale(), 'center' => $row->center_id ?? request()->route('center'), 'partner' => $h->id, 'family' => $row->family_id]) }}" alt="" style="max-height:30px;max-width:100%;display:block">@endif<span class="ltr">{{ substr($row->received_at, 0, 10) }}</span> {{ __('payouts.method_'.$row->receipt_method) }}@if($row->proxy_name)<div dir="auto">{{ \App\Services\Payouts\PayoutReceipts::proxyText($row) }}</div>@endif@endif</td>
         </tr>
     @endforeach
     </tbody>

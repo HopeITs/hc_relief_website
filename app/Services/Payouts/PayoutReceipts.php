@@ -78,7 +78,7 @@ final class PayoutReceipts
 
         // Left join: an archived desktop row may have no family (schema v6); it still belongs to the list and its totals.
         return $this->rows($center, $partnerId)->leftJoin('families as f', 'f.id', '=', 'pl.family_id')->leftJoin('accounts as a', 'a.id', '=', 'pl.received_by')
-            ->select(['pl.id', 'pl.family_id', 'f.code', 'pl.members_count', 'pl.amount', 'pl.items', 'pl.is_received', 'pl.received_at', 'pl.receipt_method', 'pl.manual_reason', 'pl.legacy_id', 'a.name as received_by_name'])
+            ->select(['pl.id', 'pl.family_id', 'f.code', 'pl.members_count', 'pl.amount', 'pl.items', 'pl.is_received', 'pl.received_at', 'pl.receipt_method', 'pl.manual_reason', 'pl.proxy_name', 'pl.proxy_relation', 'pl.proxy_outside', 'pl.legacy_id', 'a.name as received_by_name'])
             ->selectSub((clone $receiver)->selectRaw("TRIM(CONCAT_WS(' ', p.first_name, p.father_name, p.last_name))"), 'receiver')
             ->orderBy('f.code')->orderBy('pl.id');
     }
@@ -115,11 +115,12 @@ final class PayoutReceipts
     }
 
     /**
-     * Records the receipt of one family row.
+     * Records the receipt of one family row. `proxy` is set only when someone other than the registered receiver came, this one
+     * time: ['member' => family_members id] or ['name' => …, 'relation' => …]. Returns the proxy's name, if any.
      *
-     * @param  array{method?: string, reason?: mixed, date?: mixed, signature_path?: mixed}  $how
+     * @param  array{method?: string, reason?: mixed, date?: mixed, signature_path?: mixed, proxy?: array<string, mixed>|null}  $how
      */
-    public function receive(Account $actor, int $center, int $partnerId, int $familyId, array $how): void
+    public function receive(Account $actor, int $center, int $partnerId, int $familyId, array $how): ?string
     {
         $this->authorize($actor, $center, 'payouts.receive');
         $method = $how['method'] ?? 'manual';
@@ -144,7 +145,7 @@ final class PayoutReceipts
             throw ValidationException::withMessages($errors);
         }
 
-        DB::transaction(function () use ($actor, $center, $partnerId, $familyId, $method, $reason, $path, $date) {
+        return DB::transaction(function () use ($actor, $center, $partnerId, $familyId, $method, $reason, $path, $date, $how) {
             $partner = DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->where('dp.id', $partnerId)->where('dp.center_id', $center)
                 ->where('d.center_id', $center)->whereNull('dp.deleted_at')->whereNull('d.deleted_at')->lockForUpdate()->first(['dp.id', 'dp.partner_program_id', 'dp.list_approved', 'dp.receipt_approved']);
             abort_if($partner === null, 404);
@@ -159,15 +160,78 @@ final class PayoutReceipts
             if ($row->is_received) {
                 throw ValidationException::withMessages(['family_id' => __('payouts.errors.already_received')]);
             }
-            DB::table('payout_list_items')->where('id', $row->id)->update([
+            $proxy = $this->proxy($center, $familyId, $how['proxy'] ?? null);
+            DB::table('payout_list_items')->where('id', $row->id)->update($proxy + [
                 'is_received' => true, 'received_at' => $date.' '.now()->format('H:i:s'), 'received_by' => $actor->id, 'receipt_method' => $method,
                 'manual_reason' => $method === 'manual' ? $reason : null, 'signature_path' => $method === 'signature' ? $path : null, 'updated_at' => now(), 'updated_by' => $actor->id,
             ]);
             if ($partner->partner_program_id !== null) {
                 $this->funding->noteReceipt($center, $familyId, (int) $partner->partner_program_id, $date);
             }
-            $this->audit->record($actor->id, 'payouts.received', 'succeeded', $center, 'distribution_partners', $partnerId, AccountAuditTrail::changes([], ['family_id' => $familyId, 'method' => $method, 'date' => $date]));
+            $this->audit->record($actor->id, 'payouts.received', 'succeeded', $center, 'distribution_partners', $partnerId, AccountAuditTrail::changes([], ['family_id' => $familyId, 'method' => $method, 'date' => $date] + array_filter($proxy, fn ($v) => $v !== null)));
+
+            return $proxy['proxy_name'] ?? null;
         });
+    }
+
+    /** Current members of a family other than its registered receiver: who can be picked as the one who came instead. */
+    public function proxyCandidates(Account $actor, int $center, int $familyId): Collection
+    {
+        $this->authorize($actor, $center, 'payouts.receive');
+
+        return $this->members($center, $familyId)->orderBy('fm.id')->get();
+    }
+
+    private function members(int $center, int $familyId): Builder
+    {
+        return DB::table('family_members as fm')->join('people as p', 'p.id', '=', 'fm.person_id')->leftJoin('relations as r', 'r.id', '=', 'fm.relation_id')
+            ->where('fm.center_id', $center)->where('fm.family_id', $familyId)->where('fm.is_receiver', false)->whereNull('fm.left_on')->whereNull('fm.deleted_at')->whereNull('p.deleted_at')
+            ->selectRaw("fm.id, TRIM(CONCAT_WS(' ', p.first_name, p.father_name, p.last_name)) as name, r.name_ar as relation");
+    }
+
+    /**
+     * The proxy columns for a receipt. A family member gives the name (and the relation on file); anyone else is typed in and
+     * marked as from outside the family.
+     *
+     * @return array{proxy_name?: string, proxy_relation?: string, proxy_outside?: bool}
+     */
+    private function proxy(int $center, int $familyId, ?array $in): array
+    {
+        if ($in === null) {
+            return [];
+        }
+        $text = fn ($v) => is_string($v) ? trim(preg_replace('/\s+/u', ' ', $v)) : '';
+        $member = null;
+        if (! empty($in['member'])) {
+            $member = $this->members($center, $familyId)->where('fm.id', (int) $in['member'])->first();
+            if ($member === null) {
+                throw ValidationException::withMessages(['proxy_member' => __('payouts.errors.proxy_member')]);
+            }
+        }
+        $name = $member ? $member->name : $text($in['name'] ?? null);
+        $relation = $text($member?->relation) !== '' ? $member->relation : $text($in['relation'] ?? null);
+        $errors = [];
+        if (mb_strlen($name) < 2 || mb_strlen($name) > 100) {
+            $errors['proxy_name'] = __('payouts.errors.proxy_name');
+        }
+        if (mb_strlen($relation) < 2 || mb_strlen($relation) > 60) {
+            $errors['proxy_relation'] = __('payouts.errors.proxy_relation');
+        }
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        return ['proxy_name' => mb_substr($name, 0, 100), 'proxy_relation' => $relation, 'proxy_outside' => $member === null];
+    }
+
+    /** "Collected by …" for the list, the sheet, the files and the family record; empty when the registered receiver came. */
+    public static function proxyText(object $row): string
+    {
+        if (($row->proxy_name ?? null) === null) {
+            return '';
+        }
+
+        return __('payouts.proxy_by', ['name' => $row->proxy_name, 'relation' => $row->proxy_relation]).($row->proxy_outside ? ' — '.__('payouts.proxy_outside') : '');
     }
 
     /** Closes the list: receipts and late additions stop. */

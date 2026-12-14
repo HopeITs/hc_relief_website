@@ -74,7 +74,7 @@ final class PayoutSignatures
     }
 
     /** Stores the signature and records the receipt atomically. */
-    public function sign(Account $actor, int $center, int $partnerId, int $familyId, mixed $dataUrl, string $signer = '', ?string $date = null): void
+    public function sign(Account $actor, int $center, int $partnerId, int $familyId, mixed $dataUrl, string $signer = '', ?string $date = null, ?array $proxy = null): void
     {
         AccountAccess::forget();
         abort_unless($this->access->check($actor, $center, 'payouts.receive'), 403);
@@ -87,8 +87,9 @@ final class PayoutSignatures
         Storage::disk('local')->put($path, $png['bytes']);
 
         try {
-            DB::transaction(function () use ($actor, $center, $partnerId, $familyId, $path, $signer, $date) {
-                $this->receipts->receive($actor, $center, $partnerId, $familyId, ['method' => 'signature', 'signature_path' => $path] + ($date === null ? [] : ['date' => $date]));
+            DB::transaction(function () use ($actor, $center, $partnerId, $familyId, $path, $signer, $date, $proxy) {
+                // Whoever came instead of the registered receiver is the one who signed.
+                $signer = $this->receipts->receive($actor, $center, $partnerId, $familyId, ['method' => 'signature', 'signature_path' => $path, 'proxy' => $proxy] + ($date === null ? [] : ['date' => $date])) ?? $signer;
                 $this->audit->record($actor->id, 'payouts.signed', 'succeeded', $center, 'distribution_partners', $partnerId, AccountAuditTrail::changes([], ['family_id' => $familyId, 'signer' => $signer]));
             });
         } catch (Throwable $e) {

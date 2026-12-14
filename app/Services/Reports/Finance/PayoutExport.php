@@ -73,7 +73,7 @@ final class PayoutExport
                 $cash = $list->kind === 'cash';
                 yield [
                     'sheet' => ($multiple ? $list->name.' - ' : '').trim($list->partner.' '.$list->program),
-                    'headings' => [__('finance.x_family'), __('finance.x_receiver'), __('finance.x_members'), __($cash ? 'finance.x_amount' : 'finance.x_items'), __('finance.x_received'), __('finance.x_received_on'), __('finance.x_method'), __('finance.x_staff'), __('finance.x_reason')],
+                    'headings' => [__('finance.x_family'), __('finance.x_receiver'), __('finance.x_members'), __($cash ? 'finance.x_amount' : 'finance.x_items'), __('finance.x_received'), __('finance.x_received_on'), __('finance.x_method'), __('finance.x_staff'), __('finance.x_reason'), __('finance.x_proxy')],
                     'numeric' => $cash ? [2, 3] : [2],
                     'rows' => (function () use ($list, $actor, $center, $cash, $only) {
                         foreach ($this->receipts->all($actor, $center, (int) $list->id) as $r) {
@@ -84,7 +84,7 @@ final class PayoutExport
                                 $r->code, $r->receiver, $r->members_count,
                                 $cash ? $r->amount : Entitlement::text($r->lines),
                                 $r->is_received ? __('finance.yes') : __('finance.no'), $r->received_at ? substr($r->received_at, 0, 10) : '',
-                                $r->receipt_method ? __('payouts.method_'.$r->receipt_method) : '', $r->received_by_name, $r->manual_reason,
+                                $r->receipt_method ? __('payouts.method_'.$r->receipt_method) : '', $r->received_by_name, $r->manual_reason, PayoutReceipts::proxyText($r),
                             ];
                         }
                     })(),

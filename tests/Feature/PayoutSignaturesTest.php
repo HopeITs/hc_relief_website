@@ -162,4 +162,70 @@ class PayoutSignaturesTest extends TestCase
         $this->assertSame('signature', DB::table('payout_list_items')->where('family_id', $this->family)->value('receipt_method'));
         $this->get("/ar/distributions/{$this->center}/{$this->partner}/print")->assertOk()->assertSee("signature/{$this->family}", false);
     }
+
+    /* Schema v10: someone other than the registered receiver collects, this one time. */
+
+    private function member(string $name, bool $current = true): int
+    {
+        $relation = (int) DB::table('relations')->insertGetId(['name_ar' => 'ابن', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $person = (int) DB::table('people')->insertGetId(['center_id' => $this->center, 'first_name' => $name, 'last_name' => 'A', 'is_beneficiary' => true, 'created_at' => now(), 'updated_at' => now()]);
+
+        return (int) DB::table('family_members')->insertGetId(['center_id' => $this->center, 'family_id' => $this->family, 'person_id' => $person, 'relation_id' => $relation,
+            'is_receiver' => false, 'left_on' => $current ? null : '2026-01-01', 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    private function payoutRow(): object
+    {
+        return DB::table('payout_list_items')->where('family_id', $this->family)->first();
+    }
+
+    private function receiveAs(?array $proxy): void
+    {
+        app(PayoutReceipts::class)->receive($this->admin, $this->center, $this->partner, $this->family, ['method' => 'manual', 'reason' => 'تعذّر التوقيع', 'proxy' => $proxy]);
+    }
+
+    public function test_the_registered_receiver_leaves_the_proxy_empty(): void
+    {
+        $this->receiveAs(null);
+        $this->assertSame([null, null, null], [$this->payoutRow()->proxy_name, $this->payoutRow()->proxy_relation, $this->payoutRow()->proxy_outside]);
+        $this->assertSame('', PayoutReceipts::proxyText($this->payoutRow()));
+    }
+
+    public function test_a_family_member_is_read_from_the_file_and_not_from_the_form(): void
+    {
+        $this->receiveAs(['member' => $this->member('سامي'), 'name' => 'اسم آخر', 'relation' => 'جار']);
+        $this->assertSame(['سامي A', 'ابن', 0], [$this->payoutRow()->proxy_name, $this->payoutRow()->proxy_relation, (int) $this->payoutRow()->proxy_outside]);
+        $this->assertStringNotContainsString(__('payouts.proxy_outside'), PayoutReceipts::proxyText($this->payoutRow()));
+    }
+
+    public function test_someone_outside_the_family_is_allowed_and_marked(): void
+    {
+        $this->receiveAs(['member' => 0, 'name' => '  أم   جورج ', 'relation' => 'جارة']);
+        $this->assertSame(['أم جورج', 'جارة', 1], [$this->payoutRow()->proxy_name, $this->payoutRow()->proxy_relation, (int) $this->payoutRow()->proxy_outside]);
+        $this->assertStringContainsString(__('payouts.proxy_outside'), PayoutReceipts::proxyText($this->payoutRow()));
+        $event = DB::table('account_audit_events')->where('event_type', 'payouts.received')->value('details');
+        $this->assertStringContainsString('proxy_name', (string) $event);
+        $this->actingAs($this->admin)->get("/ar/distributions/{$this->center}/{$this->partner}/print")->assertOk()->assertSee('أم جورج')->assertSee(__('payouts.proxy_outside', [], 'ar'));
+    }
+
+    public function test_a_proxy_needs_a_name_and_a_relation_and_must_be_a_current_member_when_picked(): void
+    {
+        $this->assertSame(['proxy_name', 'proxy_relation'], array_keys($this->errors(fn () => $this->receiveAs(['name' => ' ', 'relation' => '']))));
+        foreach ([$this->member('غادر', false), 999999] as $member) {
+            $this->assertArrayHasKey('proxy_member', $this->errors(fn () => $this->receiveAs(['member' => $member])));
+        }
+        $this->assertFalse((bool) $this->payoutRow()->is_received);
+    }
+
+    public function test_the_screen_signs_for_a_proxy_and_offers_only_other_current_members(): void
+    {
+        $member = $this->member('سامي');
+        $this->member('غادر', false);
+        $this->actingAs($this->admin);
+        $t = Livewire::test(Lists::class, ['center' => $this->center, 'partner' => $this->partner])->call('openReceive', $this->family)->assertSee('من استلم؟')
+            ->set('who', 'other')->assertSee('سامي A (ابن)')->assertDontSee('غادر A')->assertDontSee('فرد0 A (');
+        $this->assertCount(2, app(PayoutReceipts::class)->proxyCandidates($this->admin, $this->center, $this->family));
+        $t->set('proxyMember', (string) $member)->call('signWith', $this->png())->assertHasNoErrors()->assertSee('استلم بالنيابة: سامي A (ابن)');
+        $this->assertStringContainsString('سامي', (string) DB::table('account_audit_events')->where('event_type', 'payouts.signed')->value('details'));
+    }
 }

@@ -9,6 +9,7 @@ use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
 use App\Services\Families\FamilyService;
 use App\Services\FamilyScreens\Workspace;
+use App\Services\Payouts\PayoutReceipts;
 use App\Services\People\PersonProfile;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -72,9 +73,9 @@ final class RecordExport
                 $workspace->all($actor, $center, $id, 'visits')->map(fn ($r) => [$r->type, __('family-ui.status_'.$r->state), $r->scheduled_on, $r->visited_on]));
         }
         if (in_array('payouts', $tabs, true)) {
-            $sheets[] = $this->sheet(__('family-ui.payouts'), [__('family-ui.payouts'), __('family-ui.date'), __('family-ui.members'), __('family-ui.amount'), __('family-ui.received')],
+            $sheets[] = $this->sheet(__('family-ui.payouts'), [__('family-ui.payouts'), __('family-ui.date'), __('family-ui.members'), __('family-ui.amount'), __('family-ui.received'), __('finance.x_proxy')],
                 $workspace->all($actor, $center, $id, 'payouts')->map(fn ($r) => [$r->name, $r->distributed_on ? substr($r->distributed_on, 0, 10) : null, $r->members_count, $r->amount,
-                    __($r->is_received ? 'family-ui.received' : 'family-ui.not_received')]));
+                    __($r->is_received ? 'family-ui.received' : 'family-ui.not_received'), PayoutReceipts::proxyText($r)]));
         }
         if (in_array('complaints', $tabs, true)) {
             $sheets[] = $this->sheet(__('family-ui.complaints'), [__('family-ui.date'), __('family-ui.description'), __('family-ui.state')],

@@ -27,6 +27,7 @@ class PayoutListItem extends CenterModel
             'is_received' => 'boolean',
             'received_at' => 'datetime',
             'received_by' => 'integer',
+            'proxy_outside' => 'boolean',
             'created_by' => 'integer',
             'updated_by' => 'integer',
         ];

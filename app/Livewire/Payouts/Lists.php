@@ -38,6 +38,16 @@ class Lists extends Component
 
     public string $date = '';
 
+    /** 'registered': the family's receiver came; 'other': someone came instead, this time only. */
+    public string $who = 'registered';
+
+    /** A family_members id, or '' for someone outside the family. */
+    public string $proxyMember = '';
+
+    public string $proxyName = '';
+
+    public string $proxyRelation = '';
+
     public string $reason = '';
 
     public string $lateFamily = '';
@@ -134,27 +144,33 @@ class Lists extends Component
         $this->receivingFamily = $familyId;
         $this->date = now()->toDateString();
         $this->reason = '';
+        $this->reset('who', 'proxyMember', 'proxyName', 'proxyRelation');
     }
 
     public function close(): void
     {
-        $this->reset('receivingFamily', 'date', 'reason');
+        $this->reset('receivingFamily', 'date', 'reason', 'who', 'proxyMember', 'proxyName', 'proxyRelation');
         $this->resetValidation();
     }
 
     public function receive(): void
     {
         abort_unless($this->receivingFamily !== null, 422);
-        $this->receipts()->receive(auth()->user(), $this->centerId, $this->partnerId, $this->receivingFamily, ['method' => 'manual', 'reason' => $this->reason, 'date' => $this->date]);
+        $this->receipts()->receive(auth()->user(), $this->centerId, $this->partnerId, $this->receivingFamily, ['method' => 'manual', 'reason' => $this->reason, 'date' => $this->date, 'proxy' => $this->proxy()]);
         $this->close();
         session()->flash('payouts_status', __('payouts.received_done'));
+    }
+
+    private function proxy(): ?array
+    {
+        return $this->who === 'other' ? ['member' => (int) $this->proxyMember, 'name' => $this->proxyName, 'relation' => $this->proxyRelation] : null;
     }
 
     /** The pad's PNG goes straight to the service; it stores it and records the receipt in one step. */
     public function signWith(string $dataUrl, string $signer = ''): void
     {
         abort_unless($this->receivingFamily !== null, 422);
-        app(PayoutSignatures::class)->sign(auth()->user(), $this->centerId, $this->partnerId, $this->receivingFamily, $dataUrl, $signer, $this->date ?: null);
+        app(PayoutSignatures::class)->sign(auth()->user(), $this->centerId, $this->partnerId, $this->receivingFamily, $dataUrl, $signer, $this->date ?: null, $this->proxy());
         $this->close();
         session()->flash('payouts_status', __('payouts.signed_done'));
     }
@@ -190,6 +206,8 @@ class Lists extends Component
             'late' => $overview['can_late'] && ! $overview['titled'] ? $this->lists()->lateCandidates($user, $this->centerId, $this->partnerId) : [],
             'over' => $overview['can_approve'] ? $this->overBudget($this->partnerId) : null,
             'canAdminCost' => $overview['titled'] && app(AccountAccess::class)->check($user, $this->centerId, 'distributions.manage') && app(AccountAccess::class)->check($user, $this->centerId, 'balances.view'),
+            'proxies' => $this->receivingFamily !== null && $this->who === 'other' && $header->can_receive
+                ? $this->receipts()->proxyCandidates($user, $this->centerId, $this->receivingFamily) : collect(),
             'receiving' => $this->receivingFamily !== null && $header->can_receive
                 ? $this->receipts()->page($user, $this->centerId, $this->partnerId, ['family_id' => $this->receivingFamily])->getCollection()->first() : null,
         ])->layout('components.layouts.hc', ['title' => __('payouts.title')]);

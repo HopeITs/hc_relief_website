@@ -92,6 +92,7 @@
                                 <x-hc.badge tone="ok">{{ __('payouts.received') }}</x-hc.badge>
                                 <div class="hc-hint"><span class="ltr">{{ $row->received_at ? substr($row->received_at, 0, 10) : '' }}</span> {{ $row->receipt_method ? __('payouts.method_'.$row->receipt_method) : '' }}@if($row->received_by_name) · {{ $row->received_by_name }}@endif</div>
                                 @if($row->receipt_method === 'signature')<a class="hc-hint" href="{{ route('payouts.signature', ['locale' => app()->getLocale(), 'center' => $centerId, 'partner' => $partnerId, 'family' => $row->family_id]) }}" target="_blank" rel="noopener">{{ __('payouts.view_signature') }}</a>@endif
+                                @if($row->proxy_name)<div class="hc-hint" dir="auto">{{ \App\Services\Payouts\PayoutReceipts::proxyText($row) }}</div>@endif
                                 @if($row->manual_reason)<div class="hc-hint" dir="auto">{{ $row->manual_reason }}</div>@endif
                             @else
                                 <x-hc.badge tone="warn">{{ __('payouts.pending') }}</x-hc.badge>
@@ -158,6 +159,30 @@
             </x-hc.field>
             @error('state')<x-hc.alert type="danger">{{ $message }}</x-hc.alert>@enderror
             @error('family_id')<x-hc.alert type="danger">{{ $message }}</x-hc.alert>@enderror
+            <fieldset style="border:0;padding:0;margin:0;display:grid;gap:8px">
+                <legend class="hc-label">{{ __('payouts.who') }}</legend>
+                <label><input type="radio" wire:model.live="who" value="registered"> {{ __('payouts.who_registered') }}@if($receiving->receiver) <span dir="auto">({{ $receiving->receiver }})</span>@endif</label>
+                <label><input type="radio" wire:model.live="who" value="other"> {{ __('payouts.who_other') }}</label>
+            </fieldset>
+            @if($who === 'other')
+            @php($picked = $proxies->firstWhere('id', (int) $proxyMember))
+            <x-hc.field :label="__('payouts.proxy_from')" for="proxy-member" :error="$errors->first('proxy_member')">
+                <select id="proxy-member" class="hc-select" wire:model.live="proxyMember">
+                    <option value="">{{ __('payouts.proxy_outside') }}</option>
+                    @foreach($proxies as $member)<option value="{{ $member->id }}">{{ $member->relation ? $member->name.' ('.$member->relation.')' : $member->name }}</option>@endforeach
+                </select>
+            </x-hc.field>
+            @if(! $picked)
+            <x-hc.field :label="__('payouts.proxy_name')" for="proxy-name" :error="$errors->first('proxy_name')" required>
+                <input id="proxy-name" class="hc-input" dir="auto" maxlength="100" wire:model="proxyName">
+            </x-hc.field>
+            @endif
+            @if(! $picked || ! $picked->relation)
+            <x-hc.field :label="__('payouts.proxy_relation')" for="proxy-relation" :hint="__('payouts.proxy_relation_hint')" :error="$errors->first('proxy_relation')" required>
+                <input id="proxy-relation" class="hc-input" dir="auto" maxlength="60" wire:model="proxyRelation">
+            </x-hc.field>
+            @endif
+            @endif
             <div role="tablist" style="display:flex;gap:8px">
                 <button type="button" role="tab" class="hc-btn" :class="mode === 'signature' ? 'hc-btn-primary' : 'hc-btn-secondary'" :aria-selected="mode === 'signature'" @click="mode = 'signature'">{{ __('payouts.tab_signature') }}</button>
                 <button type="button" role="tab" class="hc-btn" :class="mode === 'manual' ? 'hc-btn-primary' : 'hc-btn-secondary'" :aria-selected="mode === 'manual'" @click="mode = 'manual'">{{ __('payouts.tab_manual') }}</button>
@@ -169,14 +194,11 @@
                     <canvas x-ref="pad" role="img" aria-label="{{ __('payouts.sign_pad') }}" style="width:100%;height:220px;border:2px dashed var(--line);border-radius:var(--radius-sm);background:#fff;cursor:crosshair"
                             @pointerdown.prevent="start($event)" @pointermove.prevent="move($event)" @pointerup="end()" @pointercancel="end()" @pointerleave="end()"></canvas>
                 </div>
-                <x-hc.field :label="__('payouts.signer_label')" for="signer-name" :hint="__('payouts.signer_hint')" :error="$errors->first('signer')">
-                    <input id="signer-name" class="hc-input" dir="auto" maxlength="100" x-ref="signer">
-                </x-hc.field>
                 @error('signature')<x-hc.alert type="danger">{{ $message }}</x-hc.alert>@enderror
                 <p class="hc-hint" x-show="notice" x-text="notice" role="status"></p>
                 <div style="display:flex;gap:8px">
                     <x-hc.button type="button" icon="check" wire:loading.attr="disabled"
-                        @click="const d = dataUrl(); if (!d) { notice = $root.dataset.empty; return } notice = ''; $wire.signWith(d, $refs.signer.value)">{{ __('payouts.sign_submit') }}</x-hc.button>
+                        @click="const d = dataUrl(); if (!d) { notice = $root.dataset.empty; return } notice = ''; $wire.signWith(d)">{{ __('payouts.sign_submit') }}</x-hc.button>
                     <x-hc.button icon="x" type="button" variant="secondary" @click="clear(); notice = ''">{{ __('payouts.sign_clear') }}</x-hc.button>
                 </div>
             </div></div>
