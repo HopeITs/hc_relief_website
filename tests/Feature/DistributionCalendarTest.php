@@ -79,6 +79,28 @@ class DistributionCalendarTest extends TestCase
         $this->assertSame(['11:45 AM', '12:15 PM'], $slots->pluck('slot_time')->all());
     }
 
+    public function test_one_partner_by_default_gets_several_times_and_the_drawer_stays_ready(): void
+    {
+        $admin = $this->account('boss', 'administrator', $this->center);
+        $d = $this->distribution();
+        $one = $this->partnerList($d, 'أ');
+        $this->partnerList($d, 'ب');
+
+        $page = Livewire::actingAs($admin)->test(Page::class)->call('openDay', '2026-12-21')->set('form.distribution', (string) $d)
+            ->assertSet('form.lists', [])->call('add')->assertHasErrors('lists')
+            ->call('pick', $one)->call('addTime')->call('addTime', true)
+            ->assertSet('form.times.1.start', '11:00')->assertSet('form.times.2.date', '2026-12-22')
+            ->call('add')->assertHasNoErrors()->assertSet('day', '2026-12-21')->assertSet('form.lists', []);
+        $this->assertSame([$one, $one, $one], DB::table('distribution_slots')->orderBy('id')->pluck('distribution_partner_id')->map(fn ($v) => (int) $v)->all());
+
+        // The same partner at the same moment is refused and nothing of the batch is kept.
+        $page->call('pick', $one)->set('form.times.0.date', '2026-12-23')->call('addTime', true)->set('form.times.1.date', '2026-12-21')
+            ->call('add')->assertHasErrors('times.1.start');
+        $this->assertSame(3, DB::table('distribution_slots')->count());
+
+        $page->call('addFor', (int) DB::table('distribution_slots')->value('id'))->assertSet('form.lists', [(string) $one])->assertSet('form.distribution', (string) $d);
+    }
+
     public function test_a_list_of_another_distribution_is_refused(): void
     {
         $admin = $this->account('boss', 'administrator', $this->center);

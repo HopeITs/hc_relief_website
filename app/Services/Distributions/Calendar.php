@@ -20,6 +20,8 @@ final class Calendar
 {
     public const UPCOMING_DAYS = 7;
 
+    public const MAX_TIMES = 20;
+
     public const UNAPPROVED_DAYS = 3;
 
     public const OVERDUE_AFTER_DAYS = 3;
@@ -135,44 +137,79 @@ final class Calendar
             ->selectRaw('dp.id, COALESCE(pa.name_ar, dp.title) as name_ar, COALESCE(pa.name_en, dp.title) as name_en, pr.code as program_code')->get();
     }
 
+    /** A distribution's appointments, grouped by partner list: what each partner already has. */
+    public function dates(Account $actor, int $center, int $distribution): Collection
+    {
+        $this->authorize($actor, $center);
+
+        return $this->rows($this->base($center)->where('d.id', $distribution)->whereNull('s.cancelled_at'))->groupBy('distribution_partner_id');
+    }
+
     /**
-     * One appointment for each chosen list, `gap` minutes apart.
+     * The given times for each chosen list (normally one list). With several lists, each is `gap` minutes after the one before.
      *
-     * @param  array<string, mixed>  $input  distribution, lists[], date, start, end, location, note, gap
+     * @param  array<string, mixed>  $input  distribution, lists[], times[] of {date, start, end} (or one date/start/end), location, note, gap
      */
     public function add(Account $actor, int $center, array $input): int
     {
         $this->authorize($actor, $center, 'distributions.manage');
-        $v = $this->clean($input);
+        $rows = isset($input['times']) ? array_values((array) $input['times']) : [array_intersect_key($input, ['date' => 1, 'start' => 1, 'end' => 1])];
+        if ($rows === [] || count($rows) > self::MAX_TIMES) {
+            throw ValidationException::withMessages(['times' => __('calendar.errors.times', ['max' => self::MAX_TIMES])]);
+        }
+        $times = $errors = [];
+        foreach ($rows as $n => $row) {
+            try {
+                $times[$n] = $this->clean((array) $row + ['location' => $input['location'] ?? '', 'note' => $input['note'] ?? '']);
+            } catch (ValidationException $e) {
+                foreach ($e->errors() as $key => $messages) {
+                    $errors[in_array($key, ['location', 'note'], true) || ! isset($input['times']) ? $key : "times.$n.$key"] = $messages[0];
+                }
+            }
+        }
         $ids = array_values(array_unique(array_map('intval', array_filter((array) ($input['lists'] ?? [])))));
         $gap = (int) ($input['gap'] ?? 0);
         $allowed = DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')
             ->where('d.id', (int) ($input['distribution'] ?? 0))->where('d.center_id', $center)->where('dp.center_id', $center)
             ->whereNull('d.deleted_at')->whereNull('dp.deleted_at')->whereIn('dp.id', $ids ?: [0])->pluck('dp.id');
         if ($ids === [] || $allowed->count() !== count($ids)) {
-            throw ValidationException::withMessages(['lists' => __('calendar.errors.lists')]);
+            $errors['lists'] = __('calendar.errors.lists');
         }
         if ($gap < 0 || $gap > 240) {
-            throw ValidationException::withMessages(['gap' => __('calendar.errors.gap')]);
+            $errors['gap'] = __('calendar.errors.gap');
         }
-        $last = max($this->minutes($v['start_time']), $this->minutes($v['end_time'] ?? $v['start_time']));
-        if ($last + $gap * (count($ids) - 1) >= 24 * 60) {
-            throw ValidationException::withMessages(['gap' => __('calendar.errors.past_midnight')]);
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
         }
-
-        DB::transaction(function () use ($actor, $center, $ids, $gap, $v): void {
-            foreach ($ids as $i => $list) {
-                $data = $v;
-                $data['start_time'] = $this->clock($this->minutes($v['start_time']) + $gap * $i);
-                $data['end_time'] = $v['end_time'] === null ? null : $this->clock($this->minutes($v['end_time']) + $gap * $i);
-                $data['slot_time'] = self::label($data['start_time']);
-                $id = (int) DB::table('distribution_slots')->insertGetId($data + ['center_id' => $center, 'distribution_partner_id' => $list,
-                    'created_at' => now(), 'created_by' => $actor->id, 'updated_at' => now(), 'updated_by' => $actor->id]);
-                $this->audit->record($actor->id, 'distributions.slot_added', 'succeeded', $center, 'distribution_slots', $id, AccountAuditTrail::changes([], $data));
+        foreach ($times as $v) {
+            $last = max($this->minutes($v['start_time']), $this->minutes($v['end_time'] ?? $v['start_time']));
+            if ($last + $gap * (count($ids) - 1) >= 24 * 60) {
+                throw ValidationException::withMessages(['gap' => __('calendar.errors.past_midnight')]);
             }
-        });
+        }
 
-        return count($ids);
+        return DB::transaction(function () use ($actor, $center, $ids, $gap, $times): int {
+            $added = 0;
+            foreach ($times as $n => $v) {
+                foreach ($ids as $i => $list) {
+                    $data = $v;
+                    $data['start_time'] = $this->clock($this->minutes($v['start_time']) + $gap * $i);
+                    $data['end_time'] = $v['end_time'] === null ? null : $this->clock($this->minutes($v['end_time']) + $gap * $i);
+                    $data['slot_time'] = self::label($data['start_time']);
+                    // The same partner twice at the same moment is a double entry, also between two rows of this form.
+                    if (DB::table('distribution_slots')->where('distribution_partner_id', $list)->where('slot_date', $data['slot_date'])
+                        ->where('start_time', $data['start_time'])->whereNull('deleted_at')->whereNull('cancelled_at')->exists()) {
+                        throw ValidationException::withMessages(["times.$n.start" => __('calendar.errors.duplicate')]);
+                    }
+                    $id = (int) DB::table('distribution_slots')->insertGetId($data + ['center_id' => $center, 'distribution_partner_id' => $list,
+                        'created_at' => now(), 'created_by' => $actor->id, 'updated_at' => now(), 'updated_by' => $actor->id]);
+                    $this->audit->record($actor->id, 'distributions.slot_added', 'succeeded', $center, 'distribution_slots', $id, AccountAuditTrail::changes([], $data));
+                    $added++;
+                }
+            }
+
+            return $added;
+        });
     }
 
     /** @param array<string, mixed> $input date, start, end, location, note */

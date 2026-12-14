@@ -77,7 +77,10 @@ class Calendar extends Component
             $this->close();
         }
         if ($property === 'form.distribution') {
-            $this->form['lists'] = $this->allLists();
+            $this->form['lists'] = $this->defaultList();
+        }
+        if ($property === 'form.many' && ! $this->form['many']) {
+            $this->form['lists'] = array_slice($this->form['lists'], 0, 1);
         }
     }
 
@@ -97,11 +100,24 @@ class Calendar extends Component
         $this->month = '';
     }
 
-    private function allLists(): array
+    /** One partner at a time: chosen for the user only when there is no other choice (one list, or the partner filter). */
+    private function defaultList(): array
     {
         $distribution = (int) ($this->form['distribution'] ?? 0);
+        if (! $distribution) {
+            return [];
+        }
+        $lists = $this->service()->lists(auth()->user(), $this->centerId, $distribution);
+        if ($this->partner !== '') {
+            $lists = $lists->where('partner_id', (int) $this->partner);
+        }
 
-        return $distribution ? $this->service()->lists(auth()->user(), $this->centerId, $distribution)->map(fn ($l) => (string) $l->id)->all() : [];
+        return $lists->count() === 1 ? [(string) $lists->first()->id] : [];
+    }
+
+    private function row(string $date, string $start = '10:00', string $end = ''): array
+    {
+        return ['key' => uniqid(), 'date' => $date, 'start' => $start, 'end' => $end];
     }
 
     public function openDay(string $day): void
@@ -109,8 +125,56 @@ class Calendar extends Component
         abort_unless(preg_match('/\A20\d{2}-\d{2}-\d{2}\z/', $day) === 1, 422);
         $this->close();
         $this->day = $day;
-        $this->form = ['distribution' => $this->distribution, 'lists' => [], 'start' => '10:00', 'end' => '', 'location' => '', 'note' => '', 'gap' => '0'];
-        $this->form['lists'] = $this->allLists();
+        $this->form = ['distribution' => $this->distribution, 'lists' => [], 'many' => false, 'times' => [$this->row($day)], 'location' => '', 'note' => '', 'gap' => '0'];
+        $this->form['lists'] = $this->defaultList();
+    }
+
+    public function pick(int $list): void
+    {
+        $id = (string) $list;
+        $this->resetValidation();
+        if (! $this->form['many']) {
+            $this->form['lists'] = [$id];
+
+            return;
+        }
+        $this->form['lists'] = in_array($id, $this->form['lists'], true) ? array_values(array_diff($this->form['lists'], [$id])) : [...$this->form['lists'], $id];
+    }
+
+    /** Another time for the same partner: later the same day, or the same hour on the following day. */
+    public function addTime(bool $nextDay = false): void
+    {
+        $last = end($this->form['times']) ?: $this->row((string) $this->day);
+        if (count($this->form['times']) >= CalendarService::MAX_TIMES) {
+            return;
+        }
+        $valid = preg_match('/\A20\d{2}-\d{2}-\d{2}\z/', (string) $last['date']) === 1;
+        if ($nextDay) {
+            $this->form['times'][] = $this->row($valid ? CarbonImmutable::parse($last['date'])->addDay()->toDateString() : (string) $this->day, (string) $last['start'], (string) $last['end']);
+
+            return;
+        }
+        $from = $last['end'] ?: $last['start'];
+        $later = preg_match('/\A(\d{2}):(\d{2})/', (string) $from, $m) === 1 ? min(23, (int) $m[1] + ($last['end'] ? 0 : 1)).':'.$m[2] : '10:00';
+        $this->form['times'][] = $this->row((string) $last['date'], str_pad($later, 5, '0', STR_PAD_LEFT));
+    }
+
+    public function removeTime(int $index): void
+    {
+        if (count($this->form['times']) > 1) {
+            array_splice($this->form['times'], $index, 1);
+            $this->resetValidation();
+        }
+    }
+
+    /** "Another date for this partner", from an appointment or from the day's list. */
+    public function addFor(int $slot): void
+    {
+        $s = $this->service()->slot(auth()->user(), $this->centerId, $slot);
+        $this->openDay($this->day ?? (string) ($s->slot_date ?? now()->toDateString()));
+        $this->form['distribution'] = (string) $s->distribution_id;
+        $this->form['lists'] = [(string) $s->distribution_partner_id];
+        $this->form['location'] = (string) $s->location;
     }
 
     public function openSlot(int $id): void
@@ -132,8 +196,9 @@ class Calendar extends Component
     {
         abort_unless($this->day !== null, 422);
         $this->resetValidation();
-        $count = $this->service()->add(auth()->user(), $this->centerId, $this->form + ['date' => $this->day]);
-        $this->close();
+        $count = $this->service()->add(auth()->user(), $this->centerId, ['gap' => $this->form['many'] ? $this->form['gap'] : 0] + $this->form);
+        // The drawer stays open on the same day, ready for the next partner.
+        $this->form = array_merge($this->form, ['lists' => [], 'times' => [$this->row($this->day)], 'note' => '']);
         session()->flash('calendar_status', trans_choice('calendar.added', $count, ['count' => $count]));
     }
 
@@ -198,7 +263,20 @@ class Calendar extends Component
         $clashes = $slots->whereNull('cancelled_at')->whereNotNull('start_time')->groupBy(fn ($s) => $s->slot_date.' '.$s->start_time)
             ->filter(fn ($group) => $group->count() > 1)->flatten(1)->pluck('id')->flip();
 
+        $adding = $this->day ? (int) ($this->form['distribution'] ?? 0) : 0;
+        // What is already booked at the hours being typed, so a clash is seen before saving.
+        $busy = [];
+        if ($this->day) {
+            $dates = array_values(array_filter(array_column($this->form['times'] ?? [], 'date'), fn ($d) => preg_match('/\A20\d{2}-\d{2}-\d{2}\z/', (string) $d) === 1));
+            $booked = $dates ? $service->slots($user, $this->centerId, min($dates), max($dates))->whereNull('cancelled_at') : collect();
+            foreach ($this->form['times'] ?? [] as $n => $row) {
+                $busy[$n] = $booked->where('slot_date', $row['date'])->where('start_time', $row['start'])->values();
+            }
+        }
+
         return view('livewire.distributions.calendar', [
+            'booked' => $adding ? $service->dates($user, $this->centerId, $adding) : collect(),
+            'busy' => $busy,
             'first' => $first,
             'from' => $from,
             'to' => $to,

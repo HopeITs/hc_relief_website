@@ -31,7 +31,18 @@
     .cal-badges{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
     .cal-form{display:grid;gap:12px;margin-block-start:20px;padding-block-start:16px;border-block-start:1px solid var(--line)}.cal-form h3{font-weight:700}
     .cal-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-    .cal-lists{display:grid;gap:6px;max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px 12px}
+    .cal-day[data-add]{cursor:pointer;position:relative}.cal-day[data-add]::after{content:attr(data-add);position:absolute;inset-block-end:4px;inset-inline-end:8px;font-size:1.3rem;line-height:1;color:var(--brand);opacity:0;transition:opacity .15s;pointer-events:none}.cal-day[data-add]:hover::after{opacity:1}
+    .cal-partners{border:0;margin:0;padding:0;min-width:0;display:grid;gap:8px}.cal-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+    .cal-partner{display:grid;gap:2px;justify-items:start;text-align:start;min-height:52px;padding:6px 10px;border:1px solid var(--line-strong);border-inline-start-width:3px;border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);font:inherit;font-weight:700;font-size:.88rem;cursor:pointer;transition:background .15s,border-color .15s}
+    .cal-partner:hover{background:var(--surface-2)}.cal-partner small{font-weight:400;font-size:.76rem;color:var(--ok)}.cal-partner small.is-none{color:var(--muted)}
+    .cal-partner.is-on{background:var(--brand-soft);border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+    .cal-many{display:flex;gap:8px;align-items:center;font-size:.85rem;color:var(--muted);cursor:pointer;min-height:32px}
+    .cal-has{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0;font-size:.82rem;color:var(--muted)}.cal-has button{border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:2px 10px;font:inherit;cursor:pointer}
+    .cal-times{display:grid;gap:10px}.cal-time{position:relative;min-width:0;margin:0;padding:12px;border:1px solid var(--line);border-radius:var(--radius-sm);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);gap:10px;animation:cal-in .18s ease-out}.cal-time:has(.cal-time-x){padding-inline-end:44px}.cal-time .hc-input{padding-inline:8px}#cal-day{width:min(600px,100%)}
+    .cal-time-x{position:absolute;inset-block-start:32px;inset-inline-end:2px}@media (max-width:520px){.cal-time{grid-template-columns:1fr 1fr}.cal-time>:nth-of-type(1){grid-column:1/-1}}
+    .cal-busy{grid-column:1/-1;display:flex;gap:6px;align-items:center;margin:0;font-size:.82rem;color:var(--warn,#b7791f);font-weight:700}
+    .cal-more-times,.cal-submit{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    @keyframes cal-in{from{opacity:0;transform:translateY(-4px)}}@media (prefers-reduced-motion:reduce){.cal-time{animation:none}}
     @media (max-width:760px){.cal-day{min-height:56px}.cal-chip,.cal-more{display:none}.cal-count{display:inline}.cal-weekday{font-size:.62rem;padding:4px 2px}}
     </style>
     @endonce
@@ -94,7 +105,7 @@
                 @php($iso = $date->toDateString())
                 @php($slots = $byDay->get($iso, collect()))
                 <div wire:key="day-{{ $iso }}" @class(['cal-day', 'is-outside' => ! $date->isSameMonth($first), 'is-today' => $date->isToday()])
-                    @if($canManage) x-on:dragover.prevent x-on:drop.prevent="const id = Number($event.dataTransfer.getData('text/plain')); if (id && confirm(@js(__('calendar.confirm_move', ['date' => $iso])))) $wire.move(id, '{{ $iso }}')" @endif>
+                    @if($canManage) data-add="+" x-on:click.self="$wire.openDay('{{ $iso }}')" x-on:dragover.prevent x-on:drop.prevent="const id = Number($event.dataTransfer.getData('text/plain')); if (id && confirm(@js(__('calendar.confirm_move', ['date' => $iso])))) $wire.move(id, '{{ $iso }}')" @endif>
                     <button type="button" class="cal-date" wire:click="openDay('{{ $iso }}')" aria-label="{{ __('calendar.open_day', ['date' => $iso]) }}">
                         <span>{{ $date->day }}</span>@if($slots->isNotEmpty())<span class="cal-count">{{ $slots->count() }}</span>@endif
                     </button>
@@ -146,7 +157,7 @@
         @if($daySlots->isNotEmpty())
         <ul class="cal-list">
             @foreach($daySlots as $s)
-            <li wire:key="ds-{{ $s->id }}" @class([$tone($s), 'is-cancelled' => $s->cancelled_at])><button type="button" class="cal-row" wire:click="openSlot({{ $s->id }})"><strong class="ltr">{{ $time($s) }}</strong><span>{{ $name($s) }} · {{ $s->distribution }}</span></button></li>
+            <li wire:key="ds-{{ $s->id }}" @class([$tone($s), 'is-cancelled' => $s->cancelled_at])><button type="button" class="cal-row" wire:click="openSlot({{ $s->id }})"><strong class="ltr">{{ $time($s) }}</strong><span>{{ $name($s) }} · {{ $s->distribution }}</span></button>@if($canManage)<button type="button" class="hc-icon-btn" wire:click="addFor({{ $s->id }})" aria-label="{{ __('calendar.another', ['name' => $name($s)]) }}" title="{{ __('calendar.another', ['name' => $name($s)]) }}"><x-hc.icon name="plus" :size="16"/></button>@endif</li>
             @endforeach
         </ul>
         @else
@@ -154,29 +165,69 @@
         @endif
 
         @if($canManage)
-        <form wire:submit="add" class="cal-form">
+        <form wire:submit="add" class="cal-form" novalidate>
             <h3>{{ __('calendar.add') }}</h3>
+            @if(session('calendar_status'))<div role="status"><x-hc.alert type="success">{{ session('calendar_status') }}</x-hc.alert></div>@endif
             <x-hc.field :label="__('calendar.distribution')" for="add-distribution" :error="$errors->first('distribution')">
                 <select id="add-distribution" class="hc-select" wire:model.live="form.distribution"><option value="">{{ __('calendar.choose') }}</option>@foreach($distributions as $d)<option value="{{ $d->id }}">{{ $d->name }}</option>@endforeach</select>
             </x-hc.field>
             <p class="hc-hint">{{ __('calendar.no_distribution') }} <a href="{{ route('distributions.index', ['locale' => app()->getLocale(), 'center' => $centerId, 'new' => 1]) }}">{{ __('distributions.new_title') }}</a></p>
+
             @if($formLists->isNotEmpty())
-            <fieldset class="cal-lists"><legend class="hc-label">{{ __('calendar.lists') }}</legend>
-                @foreach($formLists as $l)<label wire:key="fl-{{ $l->id }}"><input type="checkbox" value="{{ $l->id }}" wire:model="form.lists"> {{ $name($l) }} <span class="muted ltr">{{ $l->program_code }}</span></label>@endforeach
+            <fieldset class="cal-partners">
+                <legend class="hc-label">{{ __($form['many'] ? 'calendar.lists' : 'calendar.partner') }}</legend>
+                <div class="cal-chips">
+                    @foreach($formLists as $l)
+                    @php($has = $booked->get($l->id, collect())->count())
+                    @php($on = in_array((string) $l->id, $form['lists'], true))
+                    <button type="button" wire:key="fl-{{ $l->id }}" wire:click="pick({{ $l->id }})" aria-pressed="{{ $on ? 'true' : 'false' }}" @class(['cal-partner', $tone($l), 'is-on' => $on])>
+                        <span>{{ $name($l) }}</span>
+                        <small @class(['is-none' => ! $has])>{{ trans_choice('calendar.dates_count', $has, ['count' => $has]) }}</small>
+                    </button>
+                    @endforeach
+                </div>
+                @if($formLists->count() > 1)<label class="cal-many"><input type="checkbox" wire:model.live="form.many"> {{ __('calendar.many') }}</label>@endif
             </fieldset>
             @endif
             @error('lists')<p class="hc-error" role="alert">{{ $message }}</p>@enderror
-            <div class="cal-pair">
-                <x-hc.field :label="__('calendar.start')" for="add-start" :error="$errors->first('start')"><input id="add-start" type="time" class="hc-input ltr" wire:model="form.start"></x-hc.field>
-                <x-hc.field :label="__('calendar.end')" for="add-end" :error="$errors->first('end')"><input id="add-end" type="time" class="hc-input ltr" wire:model="form.end"></x-hc.field>
+
+            @if(count($form['lists']) === 1 && ($mine = $booked->get((int) $form['lists'][0])))
+            <p class="cal-has"><span>{{ __('calendar.has_dates') }}</span>
+                @foreach($mine as $s)<button type="button" wire:key="has-{{ $s->id }}" wire:click="openSlot({{ $s->id }})"><bdi>{{ $s->slot_date ? \Carbon\CarbonImmutable::parse($s->slot_date)->locale($loc)->isoFormat('D MMM') : '—' }} · {{ $time($s) }}</bdi></button>@endforeach
+            </p>
+            @endif
+
+            <div class="cal-times">
+                @foreach($form['times'] as $n => $row)
+                <fieldset class="cal-time" wire:key="time-{{ $row['key'] }}">
+                    <legend class="sr-only">{{ __('calendar.date_n', ['n' => $n + 1]) }}</legend>
+                    <x-hc.field :label="__('distributions.slot_date')" :for="'add-date-'.$n" :error="$errors->first('times.'.$n.'.date')"><input id="add-date-{{ $n }}" type="date" class="hc-input ltr" wire:model.live.debounce.400ms="form.times.{{ $n }}.date" min="2000-01-01" max="2100-12-31"></x-hc.field>
+                    <x-hc.field :label="__('calendar.start')" :for="'add-start-'.$n" :error="$errors->first('times.'.$n.'.start')"><input id="add-start-{{ $n }}" type="time" class="hc-input ltr" wire:model.live.debounce.400ms="form.times.{{ $n }}.start"></x-hc.field>
+                    <x-hc.field :label="__('calendar.end_short')" :for="'add-end-'.$n" :error="$errors->first('times.'.$n.'.end')"><input id="add-end-{{ $n }}" type="time" class="hc-input ltr" wire:model="form.times.{{ $n }}.end"></x-hc.field>
+                    @if(count($form['times']) > 1)<button type="button" class="hc-icon-btn cal-time-x" wire:click="removeTime({{ $n }})" aria-label="{{ __('calendar.remove_row', ['n' => $n + 1]) }}" title="{{ __('calendar.remove_row', ['n' => $n + 1]) }}"><x-hc.icon name="x" :size="16"/></button>@endif
+                    @if(($busy[$n] ?? null)?->isNotEmpty())<p class="cal-busy"><x-hc.icon name="warning" :size="14"/> {{ __('calendar.busy', ['names' => $busy[$n]->map($name)->unique()->join('، ')]) }}</p>@endif
+                </fieldset>
+                @endforeach
+                <div class="cal-more-times">
+                    <x-hc.button variant="secondary" size="sm" icon="plus" wire:click="addTime">{{ __('calendar.add_time') }}</x-hc.button>
+                    <x-hc.button variant="ghost" size="sm" icon="calendar" wire:click="addTime(true)">{{ __('calendar.add_next_day') }}</x-hc.button>
+                </div>
+                @error('times')<p class="hc-error" role="alert">{{ $message }}</p>@enderror
             </div>
+
+            @if($form['many'])
             <x-hc.field :label="__('calendar.gap')" for="add-gap" :error="$errors->first('gap')">
                 <select id="add-gap" class="hc-select" wire:model="form.gap">@foreach([0, 15, 30, 45, 60, 90, 120] as $g)<option value="{{ $g }}">{{ $g === 0 ? __('calendar.gap_none') : __('calendar.minutes', ['count' => $g]) }}</option>@endforeach</select>
             </x-hc.field>
+            @endif
             <x-hc.field :label="__('calendar.location')" for="add-location" :error="$errors->first('location')"><input id="add-location" class="hc-input" dir="auto" maxlength="150" wire:model="form.location"></x-hc.field>
             <x-hc.field :label="__('calendar.note')" for="add-note" :error="$errors->first('note')"><input id="add-note" class="hc-input" dir="auto" maxlength="255" wire:model="form.note"></x-hc.field>
-            @error('date')<p class="hc-error" role="alert">{{ $message }}</p>@enderror
-            <x-hc.button type="submit" icon="plus" wire:loading.attr="disabled">{{ __('calendar.add') }}</x-hc.button>
+
+            @php($total = count($form['times']) * count($form['lists']))
+            <div class="cal-submit">
+                <x-hc.button type="submit" icon="plus" wire:loading.attr="disabled" wire:target="add">{{ $total > 1 ? trans_choice('calendar.add_count', $total, ['count' => $total]) : __('calendar.add') }}</x-hc.button>
+                <span class="hc-hint">{{ $form['lists'] ? $formLists->filter(fn ($l) => in_array((string) $l->id, $form['lists'], true))->map($name)->join('، ') : ($formLists->isNotEmpty() ? __('calendar.pick_partner') : '') }}</span>
+            </div>
         </form>
         @endif
     </x-hc.drawer>
@@ -191,7 +242,8 @@
             @if($editing->odd_hour)<x-hc.badge tone="warn">{{ __('calendar.odd_hour') }}</x-hc.badge>@endif
         </p>
         @if($editing->cancelled_at)<x-hc.alert type="warning">{{ __('calendar.cancelled_because', ['reason' => $editing->cancel_reason]) }}</x-hc.alert>@endif
-        <p><x-hc.button variant="secondary" size="sm" icon="clipboard" :href="$listUrl($editing)">{{ __('distributions.open_list') }}</x-hc.button></p>
+        <p class="cal-badges"><x-hc.button variant="secondary" size="sm" icon="clipboard" :href="$listUrl($editing)">{{ __('distributions.open_list') }}</x-hc.button>
+            @if($canManage)<x-hc.button variant="secondary" size="sm" icon="plus" wire:click="addFor({{ $editing->id }})">{{ __('calendar.another', ['name' => $name($editing)]) }}</x-hc.button>@endif</p>
 
         @if($canManage)
         <form wire:submit="save" class="cal-form">
