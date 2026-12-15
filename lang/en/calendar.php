@@ -7,7 +7,7 @@ return [
     'add' => 'Add date', 'save' => 'Save changes', 'start' => 'From', 'end' => 'To (optional)', 'gap' => 'Gap between partners', 'many' => 'Same times for several partners', 'has_dates' => 'Already has:', 'date_n' => 'Date :n', 'remove_row' => 'Remove date :n',
     'add_time' => 'Another time', 'end_short' => 'To', 'add_next_day' => 'Next day', 'add_count' => '{1} Add one date|[2,*] Add :count dates', 'pick_partner' => 'Choose a partner first', 'another' => 'Another date for :name',
     'busy' => 'Same time as: :names', 'dates_count' => '{0} No date yet|{1} 1 date|[2,*] :count dates',
-'gap_none' => 'No gap: all at the same time', 'minutes' => ':count minutes',
+    'gap_none' => 'No gap: all at the same time', 'minutes' => ':count minutes',
     'location' => 'Location (optional)', 'note' => 'Note (optional)', 'reason' => 'Reason for cancelling', 'cancel' => 'Cancel date', 'restore' => 'Restore date', 'remove' => 'Delete date',
     'cancelled' => 'Cancelled', 'cancelled_because' => 'Cancelled: :reason', 'postponed_from' => 'Postponed from :date', 'clash' => 'Two dates at the same time', 'odd_hour' => 'Unusual hour: please check',
     'families' => '{0} No families yet|{1} :count family|[2,*] :count families', 'open_day' => 'Day :date', 'day_empty' => 'Nothing on this day.', 'confirm_move' => 'Move this date to :date?',
