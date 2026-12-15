@@ -224,8 +224,8 @@ class PersonSurveyTest extends TestCase
         $form['r']['note'] = 'Original';
         $s->save($actor, $this->center, $visit, $this->person, $form);
         $details = json_decode(DB::table('account_audit_events')->where('event_type', 'visits.person_survey_saved')->value('details'), true);
-        $this->assertContains(['field' => 'person_id', 'before' => null, 'after' => (string) $this->person], $details);
-        $this->assertContains(['field' => 'note', 'before' => null, 'after' => 'Original'], $details);
+        $this->assertContainsEquals(['field' => 'person_id', 'before' => null, 'after' => (string) $this->person], $details);
+        $this->assertContainsEquals(['field' => 'note', 'before' => null, 'after' => 'Original'], $details);
         DB::table('person_visit_records')->where('visit_id', $visit)->update(['extra_note' => 'Legacy']);
         $form['r']['operation_name'] = str_repeat('أ', 151);
         try {

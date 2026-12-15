@@ -161,7 +161,7 @@ class FamilyServicesTest extends TestCase
         $id = $this->family('A1', ['mobile' => '0900000000', 'landline' => '0210000000']);
         $audit = DB::table('account_audit_events')->where('event_type', 'families.created')->value('details');
         $this->assertStringNotContainsString('0900000000', $audit);
-        $this->assertStringContainsString('"hidden":true', $audit);
+        $this->assertContainsEquals(['field' => 'mobile', 'hidden' => true], json_decode($audit, true));
         DB::table('account_center_capabilities')->where('account_id', $this->editor->id)->where('capability', 'contacts.view')->update(['revoked_at' => now()]);
         $service = app(FamilyService::class);
         $profile = $service->profile($this->editor, $this->center, $id);
