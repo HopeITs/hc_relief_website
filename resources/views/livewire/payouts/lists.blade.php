@@ -19,10 +19,10 @@
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px">
             <x-hc.button variant="secondary" icon="wallet" :href="route('distributions.index', ['locale' => app()->getLocale()])">{{ __('payouts.back') }}</x-hc.button>
-            <x-hc.button variant="secondary" icon="printer" :href="route('payouts.print', ['locale' => app()->getLocale(), 'center' => $centerId, 'partner' => $partnerId])" target="_blank" rel="noopener">{{ __('payouts.print') }}</x-hc.button>
+            @if($h->rows > 0)<x-hc.button variant="secondary" icon="printer" :href="route('payouts.print', ['locale' => app()->getLocale(), 'center' => $centerId, 'partner' => $partnerId])" target="_blank" rel="noopener">{{ __('payouts.print') }}</x-hc.button>@endif
             @if($overview['can_generate'])<x-hc.button wire:click="generate" icon="sync" wire:loading.attr="disabled">{{ __('payouts.generate') }}</x-hc.button>@endif
-            @if($overview['can_approve'] && ($h->rows > 0 || $overview['open_event']))<x-hc.button wire:click="approveList" wire:confirm="{{ __($overview['open_event'] ? 'payouts.confirm_open_event' : 'payouts.confirm_approve') }}" icon="check" wire:loading.attr="disabled">{{ __('payouts.approve_list') }}</x-hc.button>@endif
-            @if($h->can_approve_receipt)<x-hc.button wire:click="approveReceipt" wire:confirm="{{ __('payouts.confirm_approve_receipt') }}" icon="check" wire:loading.attr="disabled">{{ __('payouts.approve_receipt') }}</x-hc.button>@endif
+            @if($overview['can_approve'] && ($h->rows > 0 || $overview['open_event']))<x-hc.button wire:click="approveList" wire:confirm="{{ $overview['open_event'] ? __('payouts.confirm_open_event') : __($isCash ? 'payouts.confirm_approve' : 'payouts.confirm_approve_kind', ['count' => number_format($h->rows), 'total' => number_format((float) $h->total, 2)]) }}" icon="check" wire:loading.attr="disabled">{{ __('payouts.approve_list') }}</x-hc.button>@endif
+            @if($h->can_approve_receipt)<x-hc.button wire:click="approveReceipt" wire:confirm="{{ __('payouts.confirm_approve_receipt', ['received' => number_format($h->received), 'rows' => number_format($h->rows), 'pending' => number_format(max(0, $h->rows - $h->received))]) }}" icon="check" wire:loading.attr="disabled">{{ __('payouts.approve_receipt') }}</x-hc.button>@endif
         </div>
     </header>
 
@@ -48,7 +48,7 @@
     <div style="margin-block-end:16px"><x-hc.alert type="warning">{{ __('payouts.open_event_draft') }}</x-hc.alert></div>
     @endif
 
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-block-end:16px">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-block-end:16px">
         <x-hc.stat :label="__('payouts.rows')" :value="number_format($h->rows)" />
         <x-hc.stat :label="__('payouts.received_count')" :value="number_format($h->received)" />
         @if($isCash)
@@ -56,6 +56,12 @@
         <x-hc.stat :label="__('payouts.received_total')" :value="number_format((float) $h->received_total, 2)" />
         @endif
     </div>
+    @if($h->rows > 0 && $h->state !== 'draft')
+    <div class="hc-recv">
+        <div class="hc-recv-text">{{ __('payouts.progress', ['received' => number_format($h->received), 'rows' => number_format($h->rows)]) }}</div>
+        <div class="hc-recv-track" role="progressbar" aria-valuemin="0" aria-valuemax="{{ $h->rows }}" aria-valuenow="{{ $h->received }}" aria-label="{{ __('payouts.progress', ['received' => $h->received, 'rows' => $h->rows]) }}"><span style="inline-size:{{ round($h->received / max(1, $h->rows) * 100) }}%"></span></div>
+    </div>
+    @endif
     @if($h->slots->isNotEmpty())
     <p class="hc-hint">{{ __('payouts.slots') }}: @foreach($h->slots as $slot)<span class="ltr">{{ $slot->slot_date ? substr($slot->slot_date, 0, 10) : '' }}</span> {{ $slot->slot_time }}@if(!$loop->last) · @endif @endforeach</p>
     @endif
@@ -100,7 +106,7 @@
                         </td>
                         <td class="full">
                             @if($h->can_receive && !$row->is_received && $row->family_id !== null)<x-hc.button variant="secondary" size="sm" icon="check" wire:click="openReceive({{ $row->family_id }})" wire:loading.attr="disabled">{{ __('payouts.receive') }}</x-hc.button>@endif
-                            @if($overview['can_generate'] && !$row->legacy_id)<x-hc.button icon="trash" variant="danger" size="sm" wire:click="removeFamily({{ $row->family_id }})" wire:confirm="{{ __('payouts.confirm_remove') }}" wire:loading.attr="disabled">{{ __('payouts.remove') }}</x-hc.button>@endif
+                            @if($overview['can_generate'] && !$row->legacy_id)<x-hc.button icon="trash" variant="ghost" size="sm" wire:click="removeFamily({{ $row->family_id }})" wire:confirm="{{ __('payouts.confirm_remove') }}" wire:loading.attr="disabled">{{ __('payouts.remove') }}</x-hc.button>@endif
                         </td>
                     </tr>
                 @empty
@@ -191,7 +197,7 @@
             <div x-show="mode === 'signature'" x-data="signaturePad()" x-cloak wire:ignore.self data-empty="{{ __('payouts.sign_empty') }}"><div style="display:grid;gap:12px">
                 <p class="hc-hint">{{ __('payouts.sign_hint') }}</p>
                 <div wire:ignore>
-                    <canvas x-ref="pad" role="img" aria-label="{{ __('payouts.sign_pad') }}" style="width:100%;height:220px;border:2px dashed var(--line);border-radius:var(--radius-sm);background:#fff;cursor:crosshair"
+                    <canvas x-ref="pad" role="img" aria-label="{{ __('payouts.sign_pad') }}" style="width:100%;height:260px;border:2px dashed var(--line);border-radius:var(--radius-sm);background:#fff;cursor:crosshair;touch-action:none"
                             @pointerdown.prevent="start($event)" @pointermove.prevent="move($event)" @pointerup="end()" @pointercancel="end()" @pointerleave="end()"></canvas>
                 </div>
                 @error('signature')<x-hc.alert type="danger">{{ $message }}</x-hc.alert>@enderror

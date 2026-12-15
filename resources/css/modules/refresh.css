@@ -309,3 +309,17 @@ body.is-scrolled .hc-header { border-block-end-color: var(--line); }
     .hc-card, .hc-count, .hc-reach { box-shadow: none; }
     .hc-reach-how { display: none; }
 }
+
+/* Distribution day on a tablet or phone: comfortable touch targets, numbers that never clip, a visible progress bar. */
+.hc-recv { margin-block: -4px 16px; display: grid; gap: 6px; }
+.hc-recv-text { font-weight: 600; font-size: .95rem; }
+.hc-recv-track { block-size: 10px; border-radius: 999px; background: var(--surface-3, var(--line)); overflow: hidden; }
+.hc-recv-track > span { display: block; block-size: 100%; border-radius: 999px; background: var(--ok, #2f855a); transition: inline-size .3s var(--ease, ease); }
+@media (max-width: 1100px), (pointer: coarse) {
+    .hc-btn, .hc-btn-sm { min-height: 44px; }
+}
+@media (max-width: 1100px) {
+    .hc-stat { padding: 14px 16px; min-width: 0; }
+    .hc-stat strong { font-size: clamp(1.1rem, 3.2vw, 1.6rem); overflow-wrap: anywhere; }
+}
+@media (max-width: 760px) { .hc-stat strong { font-size: clamp(1.1rem, 6vw, 1.6rem); } }

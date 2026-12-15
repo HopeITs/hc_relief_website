@@ -6,6 +6,7 @@ return [
     'distribution_filter' => 'Distribution', 'list_state' => 'List state', 'list_rows' => 'Families', 'clear_filters' => 'Clear filters',
     'lists_empty' => 'No matching lists', 'lists_empty_hint' => 'Add a partner to a distribution to see its list here, or change the filters.',
     'back_to_all' => 'All distributions', 'settings_title' => '1. Distribution details', 'settings_hint' => 'Name, date, kind and how it is paid.',
+    'editing_intro' => 'The partners and their dates are below; then open the payout list of each partner.',
     'editor_intro' => 'Save the details, complete the partners or families and their appointments, then open each list.', 'save_continue' => 'Save and continue',
     'save_before_partners' => 'Partners and their lists appear after saving.', 'appointments_count' => 'Appointments (:count)',
     'no_available_partners' => 'No partner is available for this program.', 'manage_partners' => 'Manage partners',

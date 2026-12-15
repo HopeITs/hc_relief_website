@@ -8,13 +8,9 @@
     <header class="hc-page-head">
         <div>
             @if($open)<nav class="distribution-breadcrumb" aria-label="{{ __('distributions.navigation') }}"><x-hc.button variant="secondary" size="sm" wire:click="close">{{ __('distributions.back_to_all') }}</x-hc.button></nav>@endif
-            <h1>{{ $open ? ($editing ? $editing->name : __('distributions.new_title')) : __('distributions.title') }}</h1><p>{{ __($open ? 'distributions.editor_intro' : 'distributions.intro') }}</p>
+            <h1>{{ $open ? ($editing ? $editing->name : __('distributions.new_title')) : __('distributions.title') }}</h1><p>{{ __($open ? ($editing ? 'distributions.editing_intro' : 'distributions.editor_intro') : 'distributions.intro') }}</p>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px">
-            <x-hc.button variant="secondary" icon="clipboard" :href="route('distribution-lists.index', ['locale' => app()->getLocale(), 'center' => $centerId] + ($editing ? ['distribution' => $editing->id] : []))">{{ __('distributions.lists_title') }}</x-hc.button>
-            @if($canPartners)<x-hc.button variant="secondary" icon="layers" :href="route('partners.index', ['locale' => app()->getLocale(), 'center' => $centerId])">{{ __('hc.nav_partners') }}</x-hc.button>@endif
-            <x-hc.button variant="secondary" icon="coins" :href="route('distributions.scales', ['locale' => app()->getLocale()])">{{ __('distributions.scales_title') }}</x-hc.button>
-            <x-hc.button variant="secondary" icon="layers" :href="route('distributions.catalogue', ['locale' => app()->getLocale(), 'center' => $centerId])">{{ __('catalogue.title') }}</x-hc.button>
             @if($editing && $editing->kind === 'in_kind')<x-hc.button variant="secondary" icon="clipboard" :href="route('distributions.needs', ['locale' => app()->getLocale(), 'center' => $centerId, 'distribution' => $editing->id])">{{ __('distributions.needs') }}</x-hc.button>@endif
             @if($canManage && !$open)<x-hc.button wire:click="create" icon="plus" wire:loading.attr="disabled">{{ __('distributions.new_title') }}</x-hc.button>@endif
         </div>
@@ -191,10 +187,10 @@
                                 <x-hc.badge :tone="$p->list_approved ? 'ok' : 'warn'">{{ __('payouts.state_'.($p->receipt_approved ? 'receipt_approved' : ($p->list_approved ? 'approved' : 'draft'))) }}</x-hc.badge>
                                 <x-hc.button size="sm" icon="clipboard" :href="route('payouts.show', ['locale' => app()->getLocale(), 'center' => $centerId, 'partner' => $p->id])">{{ __('distributions.open_list') }}</x-hc.button>
                                 <x-attachments.button owner="distribution" :id="$editing->id" :center="$centerId" :partner="$p->id" :name="$ar ? $p->name_ar : ($p->name_en ?: $p->name_ar)" />
-                                @if($canManage && $p->removable && $editing->audience !== 'open_event')<x-hc.button icon="trash" variant="danger" size="sm" wire:click="removePartner({{ $p->id }})" wire:confirm="{{ $p->list_items ? __('distributions.confirm_remove_draft', ['count' => $p->list_items]) : __('distributions.confirm_remove_partner') }}" wire:loading.attr="disabled">{{ __('distributions.remove') }}</x-hc.button>@endif
+                                @if($canManage && $p->removable && $editing->audience !== 'open_event')<x-hc.button icon="trash" variant="ghost" size="sm" wire:click="removePartner({{ $p->id }})" wire:confirm="{{ $p->list_items ? __('distributions.confirm_remove_draft', ['count' => $p->list_items]) : __('distributions.confirm_remove_partner') }}" wire:loading.attr="disabled">{{ __('distributions.remove') }}</x-hc.button>@endif
                             </div>
                         </div>
-                        <details class="distribution-slots"><summary>{{ __('distributions.appointments_count', ['count' => $p->slots->count()]) }}</summary>
+                        <details class="distribution-slots" open><summary>{{ __('distributions.appointments_count', ['count' => $p->slots->count()]) }}</summary>
                         <ul style="list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px">
                             @foreach($p->slots as $slot)
                             <li wire:key="slot-{{ $slot->id }}" style="display:flex;gap:8px;align-items:center;justify-content:space-between">
@@ -205,11 +201,11 @@
                         </ul>
                         @if($canManage)
                         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-block-start:8px">
-                            <x-hc.field :label="__('distributions.slot_date')" :for="'slot_date'" :error="$errors->first('slot_date')" style="flex:1 1 150px">
-                                <input type="date" class="hc-input ltr" wire:model="slotInputs.{{ $p->id }}.slot_date" min="2000-01-01" max="2100-12-31">
+                            <x-hc.field :label="__('distributions.slot_date')" :for="'slot_date_'.$p->id" :error="$errors->first('slot_date')" style="flex:1 1 150px">
+                                <input id="slot_date_{{ $p->id }}" type="date" class="hc-input ltr" wire:model="slotInputs.{{ $p->id }}.slot_date" min="2000-01-01" max="2100-12-31">
                             </x-hc.field>
-                            <x-hc.field :label="__('distributions.slot_time')" :for="'slot_time'" :error="$errors->first('slot_time')" style="flex:1 1 180px">
-                                <input class="hc-input" dir="auto" wire:model="slotInputs.{{ $p->id }}.slot_time" maxlength="100" placeholder="{{ __('distributions.slot_time_hint') }}">
+                            <x-hc.field :label="__('distributions.slot_time')" :for="'slot_time_'.$p->id" :error="$errors->first('slot_time')" style="flex:1 1 180px">
+                                <input id="slot_time_{{ $p->id }}" class="hc-input" dir="auto" wire:model="slotInputs.{{ $p->id }}.slot_time" maxlength="100" placeholder="{{ __('distributions.slot_time_hint') }}">
                             </x-hc.field>
                             <x-hc.button type="button" variant="secondary" size="sm" icon="plus" wire:click="addSlot({{ $p->id }})" wire:loading.attr="disabled">{{ __('distributions.add_slot') }}</x-hc.button>
                         </div>
