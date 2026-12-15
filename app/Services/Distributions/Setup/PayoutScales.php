@@ -19,6 +19,9 @@ final class PayoutScales
 {
     public const MAX_STEPS = 60;
 
+    /** Set by save() when the edit of a scale used by distributions was stored as a new scale: [old id, new name]. */
+    public ?array $forked = null;
+
     public function __construct(private AccountAccess $access, private AccountAuditTrail $audit) {}
 
     public function authorize(Account $actor, int $center, string $capability = 'distributions.view'): void
@@ -131,6 +134,8 @@ final class PayoutScales
         }
         ksort($steps);
 
+        $this->forked = null;
+
         return DB::transaction(function () use ($actor, $center, $id, $name, $default, $steps) {
             $before = $id === null ? null : $this->scales($center)->where('id', $id)->lockForUpdate()->first();
             abort_if($id !== null && $before === null, 404);
@@ -159,6 +164,24 @@ final class PayoutScales
                 if ($old->deleted_at === null && ! isset($steps[$members])) {
                     $stepChanges[] = ['field' => "step.$members", 'before' => $old->amount, 'after' => null];
                 }
+            }
+            // A scale that distributions already use is never changed in place: the edit is stored as a new scale and the old one stays as it was.
+            if ($before && $stepChanges !== [] && DB::table('distributions')->where('payout_scale_id', $id)->whereNull('deleted_at')->exists()) {
+                $from = (int) $id;
+                $base = $name;
+                for ($n = 2; $name === $before->name || $this->scales($center)->where('name', $name)->exists(); $n++) {
+                    $name = mb_substr($base, 0, 54).' ('.$n.')';
+                }
+                $before = null;
+                $id = null;
+                $existing = collect();
+                $data = ['name' => $name, 'is_default' => $default];
+                $changes = AccountAuditTrail::changes([], $data);
+                $stepChanges = [];
+                foreach ($steps as $members => $amount) {
+                    $stepChanges[] = ['field' => "step.$members", 'before' => null, 'after' => $amount];
+                }
+                $this->forked = [$from, $name];
             }
             if ($before && $changes === null && $stepChanges === []) {
                 return $id;

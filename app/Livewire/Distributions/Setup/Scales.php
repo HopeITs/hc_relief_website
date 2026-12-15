@@ -82,8 +82,10 @@ class Scales extends Component
         abort_unless($this->open, 422);
         $this->resetValidation();
         $created = $this->editingId === null;
-        $id = $this->service()->save(auth()->user(), $this->centerId, $this->editingId, $this->form);
-        session()->flash('scales_status', __($created ? 'distributions.scale_created' : 'distributions.scale_saved'));
+        $service = $this->service();
+        $id = $service->save(auth()->user(), $this->centerId, $this->editingId, $this->form);
+        $forked = $service->forked;
+        session()->flash('scales_status', $forked ? __('distributions.scale_forked', ['name' => $forked[1]]) : __($created ? 'distributions.scale_created' : 'distributions.scale_saved'));
         $this->close();
     }
 

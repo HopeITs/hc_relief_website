@@ -102,6 +102,7 @@ return [
         'kit_quantity' => 'The number of baskets is a whole number above zero.',
         'too_many_kits' => 'At most :max baskets.',
         'tiers' => 'Tiers: each starts at a larger size than the one before, the number is numeric (whole for baskets), and at least one is above zero.',
+        'year_closed' => 'The distribution cannot move to another year because one of the two years is closed for one of its partners.',
         'locked' => 'Payout lists have started, so kind, program, scale, exchange rate and items cannot change.',
         'in_use' => 'This distribution has payout lists, balances or attachments, so it is kept and cannot be deleted.',
         'partner' => 'Choose an active partner.',
@@ -121,6 +122,7 @@ return [
     'scales_empty' => 'No scales', 'scales_empty_hint' => 'Create a scale to set up cash distributions.',
     'scale_in_use' => 'This scale is used by :count distributions. Editing it affects lists not yet approved; frozen amounts never change.',
     'confirm_delete_scale' => 'Delete this scale?',
+    'scale_forked' => 'This scale is used by distributions, so it was not changed. Your edits were saved as a new scale named “:name”; existing distributions keep the old one.',
     'scale_created' => 'Scale added.', 'scale_saved' => 'Scale saved.', 'scale_deleted' => 'Scale deleted.',
     'scale_errors' => [
         'name' => 'The scale name is required, up to 60 characters.',

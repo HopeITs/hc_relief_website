@@ -237,10 +237,23 @@ final class DistributionSetup
             $itemChanges = $this->contents->changes($existing, $contents);
             if ($locked && $before) {
                 // A rate that was never really entered (empty or 1) may still be filled in: it changes no payout, only how a budget converts.
-                $rateChanged = (float) $before->exchange_rate > 1 && (float) $before->exchange_rate !== (float) $values['exchange_rate'];
+                // It only matters for a budget in a foreign currency, so only then may a never-entered rate be filled in; otherwise it stays as approved.
+                $foreignBudget = $before->budget_id !== null && DB::table('budgets')->where('id', $before->budget_id)->where('currency', '!=', 'SYP')->exists();
+                $neverEntered = (float) $before->exchange_rate <= 1 && $foreignBudget;
+                $rateChanged = ! $neverEntered && (float) $before->exchange_rate !== (float) $values['exchange_rate'];
                 if ($before->kind !== $values['kind'] || (int) $before->program_id !== (int) $values['program_id'] || (int) $before->payout_scale_id !== (int) $values['payout_scale_id']
                     || $before->audience !== $values['audience'] || $rateChanged || $itemChanges !== []) {
                     $errors['locked'] = __('distributions.errors.locked');
+                }
+            }
+            // Moving a distribution to another year would move its delivered cash out of (or into) a year already closed for one of its partners.
+            if ($before && ($values['distributed_on'] ?? null) !== null && ! isset($errors['distributed_on'])) {
+                $oldYear = (int) substr((string) ($before->distributed_on ?: $before->created_at), 0, 4);
+                $newYear = (int) substr((string) $values['distributed_on'], 0, 4);
+                if ($oldYear !== $newYear && DB::table('partner_year_closings as c')->join('partner_programs as pp', 'pp.partner_id', '=', 'c.partner_id')
+                    ->join('distribution_partners as dp', 'dp.partner_program_id', '=', 'pp.id')->where('dp.distribution_id', $id)->whereNull('dp.deleted_at')
+                    ->where('c.center_id', $center)->whereNull('c.deleted_at')->whereIn('c.fiscal_year', [$oldYear, $newYear])->exists()) {
+                    $errors['distributed_on'] = __('distributions.errors.year_closed');
                 }
             }
             if ($errors) {

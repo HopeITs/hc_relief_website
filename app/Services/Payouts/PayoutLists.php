@@ -5,6 +5,7 @@ namespace App\Services\Payouts;
 use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
+use App\Services\Budgets\PartnerBalances;
 use App\Services\Distributions\Contents\Contents;
 use App\Services\Distributions\Contents\Entitlement;
 use App\Services\Distributions\Setup\PayoutScales;
@@ -274,6 +275,10 @@ final class PayoutLists
             ['distribution' => $d, 'partner' => $p] = $this->load($center, $partnerId, true);
             if (! $p->list_approved || $p->receipt_approved) {
                 throw ValidationException::withMessages(['state' => __('payouts.errors.late_state')]);
+            }
+            // Receipts are refused in a closed year, so a late family cannot be added to such a list either.
+            if (app(PartnerBalances::class)->isClosedFor($center, $partnerId)) {
+                throw ValidationException::withMessages(['state' => __('balances.errors.closed')]);
             }
             // A titled list takes any family of the center; a partner list only the families it funds.
             $family = $p->partner_program_id === null
