@@ -63,6 +63,7 @@ final class PayoutReceipts
         $h->slots = DB::table('distribution_slots')->where('distribution_partner_id', $partnerId)->whereNull('deleted_at')->whereNull('cancelled_at')->orderByRaw('slot_date IS NULL')->orderBy('slot_date')->orderBy('id')->get(['slot_date', 'slot_time']);
         $h->can_receive = $h->state === 'approved' && $this->access->check($actor, $center, 'payouts.receive');
         $h->can_approve_receipt = $h->state === 'approved' && $this->access->check($actor, $center, 'payouts.approve');
+        $h->can_reopen = $h->state === 'receipt_approved' && $this->access->check($actor, $center, 'accounts.manage');
 
         return $h;
     }
@@ -248,6 +249,33 @@ final class PayoutReceipts
             }
             DB::table('distribution_partners')->where('id', $partnerId)->update(['receipt_approved' => true, 'receipt_approved_at' => now(), 'receipt_approved_by' => $actor->id, 'updated_at' => now(), 'updated_by' => $actor->id]);
             $this->audit->record($actor->id, 'payouts.receipt_approved', 'succeeded', $center, 'distribution_partners', $partnerId, null);
+        });
+    }
+
+    /** An administrator reopens a list whose receipt was approved by mistake: receipts and late families are possible again. The reason is kept in the audit log. */
+    public function reopenReceipt(Account $actor, int $center, int $partnerId, string $reason): void
+    {
+        $this->authorize($actor, $center, 'accounts.manage');
+        $reason = trim(preg_replace('/\s+/u', ' ', $reason));
+        if (mb_strlen($reason) < 3 || mb_strlen($reason) > 255) {
+            throw ValidationException::withMessages(['reopen_reason' => __('payouts.errors.reopen_reason')]);
+        }
+        DB::transaction(function () use ($actor, $center, $partnerId, $reason) {
+            $partner = DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->where('dp.id', $partnerId)->where('dp.center_id', $center)
+                ->whereNull('dp.deleted_at')->whereNull('d.deleted_at')->lockForUpdate()->first(['dp.id', 'dp.receipt_approved', 'dp.receipt_approved_at', 'dp.receipt_approved_by']);
+            abort_if($partner === null, 404);
+            if (! $partner->receipt_approved) {
+                throw ValidationException::withMessages(['state' => __('payouts.errors.reopen_state')]);
+            }
+            if ($this->balances->isClosedFor($center, $partnerId)) {
+                throw ValidationException::withMessages(['state' => __('balances.errors.closed')]);
+            }
+            DB::table('distribution_partners')->where('id', $partnerId)->update(['receipt_approved' => false, 'receipt_approved_at' => null, 'receipt_approved_by' => null, 'updated_at' => now(), 'updated_by' => $actor->id]);
+            $this->audit->record($actor->id, 'payouts.receipt_reopened', 'succeeded', $center, 'distribution_partners', $partnerId, [
+                ['field' => 'receipt_approved', 'before' => '1', 'after' => '0'],
+                ['field' => 'reason', 'before' => null, 'after' => $reason],
+                ['field' => 'approved_by', 'before' => (string) $partner->receipt_approved_by, 'after' => null],
+            ]);
         });
     }
 }

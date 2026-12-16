@@ -71,4 +71,24 @@ class MoneyGuardsTest extends BreakerCase
         $out = $this->outcome(fn () => app(DistributionSetup::class)->save($this->admin, $this->center, $this->dist, $this->setupInput(['exchange_rate' => '15000'])));
         $this->assertStringStartsWith('validation', $out);
     }
+
+    public function test_only_an_administrator_reopens_a_closed_receipt_and_the_reason_is_kept(): void
+    {
+        $this->approved();
+        $this->receive($this->a);
+        $this->receipts()->approveReceipt($this->admin, $this->center, $this->partner);
+        $this->assertSame('validation:state', $this->outcome(fn () => $this->receive($this->b)));
+
+        $fin = $this->account('fin2', 'finance', $this->center);
+        $this->assertSame('http:403', $this->outcome(fn () => $this->receipts()->reopenReceipt($fin, $this->center, $this->partner, 'خطأ في الاعتماد')));
+        $this->assertArrayHasKey('reopen_reason', $this->errors(fn () => $this->receipts()->reopenReceipt($this->admin, $this->center, $this->partner, ' a ')));
+
+        $this->receipts()->reopenReceipt($this->admin, $this->center, $this->partner, 'اعتُمد بالخطأ قبل وصول العائلات');
+        $row = DB::table('distribution_partners')->find($this->partner);
+        $this->assertSame(0, (int) $row->receipt_approved);
+        $this->assertNull($row->receipt_approved_by);
+        $this->assertSame(1, DB::table('account_audit_events')->where('event_type', 'payouts.receipt_reopened')->count());
+        $this->assertSame('ok', $this->outcome(fn () => $this->receive($this->b)));
+        $this->assertArrayHasKey('state', $this->errors(fn () => $this->receipts()->reopenReceipt($this->admin, $this->center, $this->partner, 'مرة ثانية')));
+    }
 }

@@ -41,6 +41,8 @@ class Lists extends Component
     /** 'registered': the family's receiver came; 'other': someone came instead, this time only. */
     public string $who = 'registered';
 
+    public string $reopenReason = '';
+
     /** A family_members id, or '' for someone outside the family. */
     public string $proxyMember = '';
 
@@ -173,6 +175,14 @@ class Lists extends Component
         app(PayoutSignatures::class)->sign(auth()->user(), $this->centerId, $this->partnerId, $this->receivingFamily, $dataUrl, $signer, $this->date ?: null, $this->proxy());
         $this->close();
         session()->flash('payouts_status', __('payouts.signed_done'));
+    }
+
+    public function reopenReceipt(): void
+    {
+        $this->resetValidation();
+        $this->receipts()->reopenReceipt(auth()->user(), $this->centerId, $this->partnerId, $this->reopenReason);
+        $this->reopenReason = '';
+        session()->flash('payouts_status', __('payouts.reopen_done'));
     }
 
     public function approveReceipt(): void

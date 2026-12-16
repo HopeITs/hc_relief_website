@@ -26,6 +26,20 @@
         </div>
     </header>
 
+    @if($h->can_reopen ?? false)
+    <x-hc.card style="margin-block-end:16px" x-data="{ open: {{ $errors->has('reopen_reason') ? 'true' : 'false' }} }">
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+            <div><strong>{{ __('payouts.reopen_title') }}</strong><p class="hc-hint">{{ __('payouts.reopen_hint') }}</p></div>
+            <x-hc.button type="button" variant="secondary" icon="sync" x-show="!open" @click="open = true">{{ __('payouts.reopen') }}</x-hc.button>
+        </div>
+        <form x-show="open" x-cloak wire:submit="reopenReceipt" style="display:grid;gap:12px;margin-block-start:12px">
+            <x-hc.field :label="__('payouts.reopen_reason_label')" for="reopen-reason" :error="$errors->first('reopen_reason')" required>
+                <textarea id="reopen-reason" class="hc-input" dir="auto" rows="2" maxlength="255" wire:model="reopenReason"></textarea>
+            </x-hc.field>
+            <div style="display:flex;gap:8px"><x-hc.button type="submit" icon="check" wire:loading.attr="disabled" wire:confirm="{{ __('payouts.confirm_reopen') }}">{{ __('payouts.reopen') }}</x-hc.button><x-hc.button type="button" variant="secondary" @click="open = false">{{ __('payouts.cancel') }}</x-hc.button></div>
+        </form>
+    </x-hc.card>
+    @endif
     @if(session('payouts_status'))<div style="margin-block-end:16px"><x-hc.alert type="success">{{ session('payouts_status') }}</x-hc.alert></div>@endif
     @foreach(['locked', 'not_ready', 'rows', 'state', 'family_id', 'year', 'received_amount', 'admin_cost'] as $key)
         @error($key)<div style="margin-block-end:16px"><x-hc.alert type="danger">{{ $message }}</x-hc.alert></div>@enderror
