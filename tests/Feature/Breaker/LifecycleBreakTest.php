@@ -256,14 +256,13 @@ class LifecycleBreakTest extends BreakerCase
         $this->assertSame(1, DB::table('payout_list_items')->where('family_id', $this->a)->whereNull('deleted_at')->count());
     }
 
-    public function test_no_database_uniqueness_on_family_per_list(): void
+    public function test_the_database_refuses_one_family_twice_on_one_list(): void
     {
         $this->generate();
         $row = (array) DB::table('payout_list_items')->where('family_id', $this->a)->first();
-        unset($row['id']);
+        unset($row['id'], $row['live_family_guard']);
+        $this->expectException(UniqueConstraintViolationException::class);
         DB::table('payout_list_items')->insert($row);
-        $this->assertSame(2, DB::table('payout_list_items')->where('family_id', $this->a)->count());
-        $this->assertSame('30.00', number_format((float) $this->lists()->overview($this->admin, $this->center, $this->partner)['total'], 2, '.', ''));
     }
 
     public function test_generate_twice_is_idempotent_no_duplicate_rows(): void

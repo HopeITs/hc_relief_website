@@ -42,8 +42,8 @@ class TransferTest extends TestCase
         $this->assertDatabaseHas('visit_devices', ['device' => 'electric_heater', 'state' => 'present']);
         $this->assertDatabaseHas('legacy_scoring_rules', ['factor' => 'workexp.Average', 'option_key' => '146', 'mark' => '1000000.0000']);
         $this->assertDatabaseHas('person_visit_records', ['has_disease' => true]);
-        $this->assertDatabaseCount('payout_list_items', 2);
-        $this->assertSame('20.50', DB::table('payout_list_items')->sum('amount'));
+        $this->assertDatabaseCount('payout_list_items', 1); // the repeated row of the same family on the same list is set aside (ق10)
+        $this->assertSame('10.25', DB::table('payout_list_items')->sum('amount'));
         $this->assertSame('2026-12-02', DB::table('family_enrollments')->value('activated_on'));
         $this->assertTrue(Hash::check('synthetic-only-password', DB::table('accounts')->value('password')));
         $imported = Account::where('username', 'synthetic-admin')->firstOrFail();
@@ -117,8 +117,10 @@ class TransferTest extends TestCase
         $this->assertSame([], app(UnifiedImporter::class)->dryRun($source, new SamplePlan($source, null), $run, $center)['refused']);
         app(UnifiedImporter::class)->run($source, new SamplePlan($source, null), $run, $center);
 
-        $this->assertEqualsCanonicalizing([1, 2, 4, 5], DB::table('payout_list_items')->pluck('legacy_id')->all());
-        $this->assertSame(2, DB::table('payout_list_items')->whereNull('family_id')->count());
+        // ق9/ق10: the repeated row (2) and the rows without a family (4, 5) are kept in migration_exceptions only.
+        $this->assertEqualsCanonicalizing([1], DB::table('payout_list_items')->pluck('legacy_id')->all());
+        $this->assertSame(0, DB::table('payout_list_items')->whereNull('family_id')->count());
+        $this->assertEqualsCanonicalizing(['duplicate_payout', 'payout_without_family', 'payout_without_family'], DB::table('migration_exceptions')->where('source_table', 'signature_list')->whereIn('reason', ['duplicate_payout', 'payout_without_family'])->pluck('reason')->all());
         $this->assertDatabaseCount('family_enrollments', 1);
         $this->assertDatabaseCount('visit_visitors', 1);
         $this->assertDatabaseCount('person_visit_records', 1);
@@ -126,7 +128,7 @@ class TransferTest extends TestCase
         $this->assertDatabaseCount('visit_households', 1);
         $this->assertDatabaseHas('visit_households', ['legacy_id' => 1]);
         $reasons = DB::table('migration_exceptions')->pluck('reason')->countBy()->all();
-        foreach (['payout_list_missing' => 1, 'payout_without_family' => 1, 'enrollment_without_family' => 1, 'duplicate_active_enrollment' => 1, 'duplicate_visitor' => 1,
+        foreach (['payout_list_missing' => 1, 'payout_without_family' => 2, 'duplicate_payout' => 1, 'enrollment_without_family' => 1, 'duplicate_active_enrollment' => 1, 'duplicate_visitor' => 1,
             'duplicate_person_record' => 1, 'duplicate_visit_details' => 1, 'orphan_row' => 3, 'cohabitation_invalid' => 1] as $reason => $count) {
             $this->assertSame($count, $reasons[$reason] ?? 0, $reason);
         }

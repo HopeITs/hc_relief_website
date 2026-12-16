@@ -288,8 +288,8 @@ final class PayoutLists
             if ($family === null) {
                 throw ValidationException::withMessages(['family_id' => __('payouts.errors.not_funded')]);
             }
-            if ($this->onAList((int) $d->id, $familyId)) {
-                throw ValidationException::withMessages(['family_id' => __('payouts.errors.already_listed')]);
+            if (($other = $this->onAList((int) $d->id, $familyId)) !== null) {
+                throw ValidationException::withMessages(['family_id' => __('payouts.errors.already_listed_on', ['partner' => $other])]);
             }
             $this->priceAndInsert($actor, $center, $d, $partnerId, $familyId);
             if ($p->partner_program_id === null) {
@@ -321,8 +321,8 @@ final class PayoutLists
                 throw ValidationException::withMessages(['state' => __('payouts.errors.register_state')]);
             }
             $familyId = $this->familyByCode($center, $code);
-            if ($this->onAList((int) $d->id, $familyId)) {
-                throw ValidationException::withMessages(['family_id' => __('payouts.errors.already_listed')]);
+            if (($other = $this->onAList((int) $d->id, $familyId)) !== null) {
+                throw ValidationException::withMessages(['family_id' => __('payouts.errors.already_listed_on', ['partner' => $other])]);
             }
             $this->priceAndInsert($actor, $center, $d, $partnerId, $familyId);
             $this->target($actor, $center, (int) $d->id, $partnerId, $familyId, 'open_event');
@@ -332,10 +332,15 @@ final class PayoutLists
         });
     }
 
-    private function onAList(int $distribution, int $familyId): bool
+    /** The name of the partner whose list of this distribution already carries the family, or null when it is on none. */
+    private function onAList(int $distribution, int $familyId): ?string
     {
-        return DB::table('payout_list_items as pl')->join('distribution_partners as dp', 'dp.id', '=', 'pl.distribution_partner_id')
-            ->where('dp.distribution_id', $distribution)->where('pl.family_id', $familyId)->whereNull('pl.deleted_at')->whereNull('dp.deleted_at')->exists();
+        $row = DB::table('payout_list_items as pl')->join('distribution_partners as dp', 'dp.id', '=', 'pl.distribution_partner_id')
+            ->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->leftJoin('partners as pa', 'pa.id', '=', 'pp.partner_id')
+            ->where('dp.distribution_id', $distribution)->where('pl.family_id', $familyId)->whereNull('pl.deleted_at')->whereNull('dp.deleted_at')
+            ->first([DB::raw('COALESCE(pa.name_ar, dp.title) as name')]);
+
+        return $row === null ? null : (string) ($row->name ?? '');
     }
 
     private function priceAndInsert(Account $actor, int $center, object $distribution, int $partnerId, int $familyId): void

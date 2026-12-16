@@ -175,7 +175,7 @@ class PayoutListsTest extends TestCase
         $this->assertTrue(app(DistributionSetup::class)->isLocked((int) $row->distribution_id));
     }
 
-    public function test_a_family_is_listed_once_per_distribution_and_archive_duplicates_survive(): void
+    public function test_a_family_is_listed_once_per_distribution_and_archive_rows_survive(): void
     {
         [$dist, $first] = $this->cashList();
         $partner2 = (int) DB::table('partners')->insertGetId(['center_id' => $this->center, 'name_ar' => 'جهة ثانية', 'partner_group_id' => DB::table('partner_groups')->value('id'), 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
@@ -187,16 +187,15 @@ class PayoutListsTest extends TestCase
         // The family moves to the second partner's funding after it was listed under the first.
         DB::table('family_enrollments')->where('family_id', $a)->update(['is_active' => false]);
         DB::table('family_enrollments')->insert(['center_id' => $this->center, 'family_id' => $a, 'partner_program_id' => $other, 'is_active' => true, 'activated_on' => '2026-12-01', 'created_at' => now(), 'updated_at' => now()]);
-        // Archive duplicate rows (imported) sit in both lists and are never deleted.
-        DB::table('payout_list_items')->insert([['center_id' => $this->center, 'legacy_id' => 11, 'distribution_partner_id' => $first, 'family_id' => $a, 'members_count' => 2, 'amount' => '5', 'created_at' => now(), 'updated_at' => now()],
-            ['center_id' => $this->center, 'legacy_id' => 12, 'distribution_partner_id' => $first, 'family_id' => $a, 'members_count' => 2, 'amount' => '5', 'created_at' => now(), 'updated_at' => now()]]);
+        // An imported (archive) row sits in the first list and is never deleted by generating.
+        DB::table('payout_list_items')->where('distribution_partner_id', $first)->where('family_id', $a)->update(['legacy_id' => 11]);
         $result = $svc->generate($this->admin, $this->center, $second);
         $this->assertSame(0, $result['added']);
         $this->assertSame(1, $result['skipped']['already_listed'] ?? 0);
         $this->assertSame(0, DB::table('payout_list_items')->where('distribution_partner_id', $second)->count());
-        $this->assertSame(2, DB::table('payout_list_items')->whereNotNull('legacy_id')->whereNull('deleted_at')->count());
+        $this->assertSame(1, DB::table('payout_list_items')->whereNotNull('legacy_id')->whereNull('deleted_at')->count());
         $svc->generate($this->admin, $this->center, $first);
-        $this->assertSame(2, DB::table('payout_list_items')->whereNotNull('legacy_id')->whereNull('deleted_at')->count());
+        $this->assertSame(1, DB::table('payout_list_items')->whereNotNull('legacy_id')->whereNull('deleted_at')->count());
     }
 
     public function test_late_additions_after_approval_are_priced_now_and_guarded(): void
