@@ -15,6 +15,7 @@
             @if($canManage && !$open)<x-hc.button wire:click="create" icon="plus" wire:loading.attr="disabled">{{ __('distributions.new_title') }}</x-hc.button>@endif
         </div>
     </header>
+    @if($open && $editing)<x-distributions.steps :steps="app(\App\Services\Distributions\DistributionSteps::class)->for($centerId, (int) $editing->id, app()->getLocale())"/>@endif
     @if(session('distributions_status') && !$open)<div style="margin-block-end:16px"><x-hc.alert type="success">{{ session('distributions_status') }}</x-hc.alert></div>@endif
     @error('record')<div style="margin-block-end:16px"><x-hc.alert type="danger">{{ $message }}</x-hc.alert></div>@enderror
 

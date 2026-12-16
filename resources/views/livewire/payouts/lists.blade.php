@@ -27,6 +27,7 @@
         </div>
     </header>
 
+    @if($canSeeAll)<x-distributions.steps :steps="app(\App\Services\Distributions\DistributionSteps::class)->for($centerId, (int) $h->distribution_id, app()->getLocale())"/>@endif
     @if($h->can_reopen ?? false)
     <x-hc.card style="margin-block-end:16px" x-data="{ open: {{ $errors->has('reopen_reason') ? 'true' : 'false' }} }">
         <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">

@@ -137,4 +137,6 @@ return [
         'delete_default' => 'لا يُحذف السلّم الافتراضي؛ اجعل سلّماً آخر افتراضياً أولاً.',
     ],
     'open_list' => 'قائمة الصرف',
+    'steps_label' => 'مراحل التوزيعة', 'step_details' => 'التفاصيل', 'step_partners' => 'الجهات والمواعيد', 'step_lists' => 'القوائم', 'step_approve' => 'اعتماد القوائم', 'step_receive' => 'الاستلام', 'step_close' => 'إغلاق الاستلام',
+    'step_state_done' => 'تمت', 'step_state_current' => 'المرحلة الحالية', 'step_state_todo' => 'لاحقاً',
 ];

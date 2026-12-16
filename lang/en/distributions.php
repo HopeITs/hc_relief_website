@@ -137,4 +137,6 @@ return [
         'delete_default' => 'The default scale cannot be deleted; make another scale the default first.',
     ],
     'open_list' => 'Payout list',
+    'steps_label' => 'Distribution stages', 'step_details' => 'Details', 'step_partners' => 'Partners & dates', 'step_lists' => 'Lists', 'step_approve' => 'Approve lists', 'step_receive' => 'Receiving', 'step_close' => 'Close receipts',
+    'step_state_done' => 'done', 'step_state_current' => 'current stage', 'step_state_todo' => 'later',
 ];
