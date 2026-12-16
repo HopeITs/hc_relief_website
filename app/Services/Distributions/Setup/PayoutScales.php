@@ -114,7 +114,7 @@ final class PayoutScales
 
                 continue;
             }
-            if (! is_numeric($amount) || $amount < 0 || $amount > 9999999999999.99 || preg_match('/^\d+(\.\d{1,2})?$/', (string) $amount) !== 1) {
+            if (! is_numeric($amount) || (float) $amount <= 0 || $amount > 9999999999999.99 || preg_match('/^\d+(\.\d{1,2})?$/', (string) $amount) !== 1) {
                 $errors["steps.$i.amount"] = __('distributions.scale_errors.amount');
 
                 continue;

@@ -9,6 +9,7 @@ use App\Services\Distributions\Contents\Contents;
 use App\Services\Transfer\Transforms;
 use App\Support\Filters\Multi;
 use App\Support\TableTools\ArabicSearch;
+use App\Support\Text;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
@@ -293,7 +294,7 @@ final class DistributionSetup
     private function clean(array $input): array
     {
         $errors = [];
-        $name = is_string($input['name'] ?? null) ? trim(preg_replace('/\s+/u', ' ', $input['name'])) : '';
+        $name = Text::line($input['name'] ?? null);
         if ($name === '' || mb_strlen($name) > 60) {
             $errors['name'] = __('distributions.errors.name');
         }
@@ -315,6 +316,9 @@ final class DistributionSetup
                 } else {
                     $rate = number_format((float) $raw, 4, '.', '');
                 }
+            } elseif ($kind === 'cash') {
+                // A cash distribution with no rate typed is in the center's own currency: rate 1, never an empty rate.
+                $rate = '1.0000';
             }
         } elseif (filled($input['payout_scale_id'] ?? null) || (filled($input['exchange_rate'] ?? null) && ! filled($input['budget_id'] ?? null))) {
             // An in-kind distribution carries a rate only to convert it into its budget's currency.
@@ -496,7 +500,7 @@ final class DistributionSetup
     {
         $this->authorize($actor, $center, 'distributions.manage');
         $date = trim((string) ($input['slot_date'] ?? ''));
-        $time = trim(preg_replace('/\s+/u', ' ', (string) ($input['slot_time'] ?? '')));
+        $time = Text::line((string) ($input['slot_time'] ?? ''));
         $errors = [];
         if ($date === '' && $time === '') {
             $errors['slot_date'] = __('distributions.errors.slot_empty');
@@ -521,6 +525,11 @@ final class DistributionSetup
             }
             $data += ['updated_at' => now(), 'updated_by' => $actor->id];
             if ($before === null) {
+                $same = DB::table('distribution_slots')->where('distribution_partner_id', $distributionPartner)->whereNull('deleted_at')
+                    ->where('slot_date', $data['slot_date'])->where('slot_time', $data['slot_time'])->value('id');
+                if ($same !== null) {
+                    return (int) $same;
+                }
                 $slot = (int) DB::table('distribution_slots')->insertGetId($data + ['center_id' => $center, 'distribution_partner_id' => $distributionPartner, 'created_at' => now(), 'created_by' => $actor->id]);
             } else {
                 DB::table('distribution_slots')->where('id', $slot)->update($data);

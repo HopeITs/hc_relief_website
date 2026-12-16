@@ -103,9 +103,9 @@ final class PayoutSignatures
     {
         AccountAccess::forget();
         abort_unless($this->access->check($actor, $center, 'distributions.view') || app(PartnerScope::class)->allowsList($actor, $center, $partnerId), 403);
-        $path = DB::table('payout_list_items as pl')->join('distribution_partners as dp', 'dp.id', '=', 'pl.distribution_partner_id')
+        $path = DB::table('payout_list_items as pl')->join('distribution_partners as dp', 'dp.id', '=', 'pl.distribution_partner_id')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')
             ->where('pl.center_id', $center)->where('dp.center_id', $center)->where('pl.distribution_partner_id', $partnerId)->where('pl.family_id', $familyId)
-            ->whereNull('pl.deleted_at')->whereNull('dp.deleted_at')->where('pl.receipt_method', 'signature')->value('pl.signature_path');
+            ->whereNull('pl.deleted_at')->whereNull('dp.deleted_at')->whereNull('d.deleted_at')->where('pl.receipt_method', 'signature')->value('pl.signature_path');
         abort_if($path === null || ! Storage::disk('local')->exists($path), 404);
         $this->audit->record($actor->id, 'payouts.signature_viewed', 'succeeded', $center, 'distribution_partners', $partnerId, AccountAuditTrail::changes([], ['family_id' => $familyId]));
 

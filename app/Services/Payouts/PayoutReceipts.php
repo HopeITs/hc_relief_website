@@ -8,6 +8,7 @@ use App\Services\AccountAuditTrail;
 use App\Services\Budgets\PartnerBalances;
 use App\Services\Funding\FamilyFunding;
 use App\Support\Filters\Multi;
+use App\Support\Text;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
@@ -141,7 +142,7 @@ final class PayoutReceipts
         if (! in_array($method, self::METHODS, true)) {
             $errors['method'] = __('payouts.errors.method');
         }
-        $reason = is_string($how['reason'] ?? null) ? trim(preg_replace('/\s+/u', ' ', $how['reason'])) : '';
+        $reason = Text::line($how['reason'] ?? null);
         if ($method === 'manual' && (mb_strlen($reason) < 3 || mb_strlen($reason) > 255)) {
             $errors['reason'] = __('payouts.errors.reason');
         }
@@ -214,7 +215,7 @@ final class PayoutReceipts
         if ($in === null) {
             return [];
         }
-        $text = fn ($v) => is_string($v) ? trim(preg_replace('/\s+/u', ' ', $v)) : '';
+        $text = fn ($v) => Text::line($v);
         $member = null;
         if (! empty($in['member'])) {
             $member = $this->members($center, $familyId)->where('fm.id', (int) $in['member'])->first();
@@ -253,7 +254,8 @@ final class PayoutReceipts
     {
         $this->authorize($actor, $center, 'payouts.approve');
         DB::transaction(function () use ($actor, $center, $partnerId) {
-            $partner = DB::table('distribution_partners')->where('id', $partnerId)->where('center_id', $center)->whereNull('deleted_at')->lockForUpdate()->first();
+            $partner = DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->where('dp.id', $partnerId)->where('dp.center_id', $center)
+                ->whereNull('dp.deleted_at')->whereNull('d.deleted_at')->lockForUpdate()->first(['dp.*']);
             abort_if($partner === null, 404);
             if (! $partner->list_approved || $partner->receipt_approved) {
                 throw ValidationException::withMessages(['state' => __('payouts.errors.receipt_state')]);
@@ -267,7 +269,7 @@ final class PayoutReceipts
     public function reopenReceipt(Account $actor, int $center, int $partnerId, string $reason): void
     {
         $this->authorize($actor, $center, 'accounts.manage');
-        $reason = trim(preg_replace('/\s+/u', ' ', $reason));
+        $reason = Text::line($reason);
         if (mb_strlen($reason) < 3 || mb_strlen($reason) > 255) {
             throw ValidationException::withMessages(['reopen_reason' => __('payouts.errors.reopen_reason')]);
         }
