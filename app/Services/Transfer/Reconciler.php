@@ -49,7 +49,7 @@ final class Reconciler
     }
 
     /** Reasons under which a whole source row is kept only in migration_exceptions (T28 decisions). */
-    private const ARCHIVED = ['payout_list_missing', 'enrollment_without_family', 'duplicate_active_enrollment', 'orphan_row', 'duplicate_visit_details', 'duplicate_person_record', 'payout_without_family', 'duplicate_payout'];
+    private const ARCHIVED = ['payout_list_missing', 'enrollment_without_family', 'duplicate_active_enrollment', 'orphan_row', 'duplicate_visit_details', 'duplicate_person_record', 'duplicate_payout'];
 
     /** @return array<string, list<string>> archived legacy keys by source table */
     private function archivedKeys(int $run): array
@@ -80,9 +80,7 @@ final class Reconciler
         $details = array_values(array_diff($this->sourceColumns($sample, 'person_visitdetails'), ['id']));
         $expected = [
             'signature_list.payout_list_missing' => $without('signature_list', 'partner_distribution', 'partner_distribution_id')->count(),
-            // ق9: a payout row of a real list whose family is empty, 0 or missing; ق10: rows beyond the first of one family on one list.
-            'signature_list.payout_without_family' => $sample->query('signature_list')->whereExists(fn ($q) => $q->selectRaw('1')->from('partner_distribution')->whereColumn('partner_distribution.id', 'signature_list.partner_distribution_id'))
-                ->where(fn ($q) => $q->whereNull('family_id')->orWhere('family_id', 0)->orWhereNotExists(fn ($f) => $f->selectRaw('1')->from('family')->whereColumn('family.id', 'signature_list.family_id')))->count(),
+            // ق10: rows beyond the first of one family on one list.
             'signature_list.duplicate_payout' => $extra($sample->query('signature_list')->where('family_id', '>', 0)
                 ->whereExists(fn ($q) => $q->selectRaw('1')->from('family')->whereColumn('family.id', 'signature_list.family_id'))
                 ->whereExists(fn ($q) => $q->selectRaw('1')->from('partner_distribution')->whereColumn('partner_distribution.id', 'signature_list.partner_distribution_id'))->groupBy('partner_distribution_id', 'family_id')),
@@ -168,6 +166,12 @@ final class Reconciler
         $checks[] = ['check' => 'accounts.rows', 'source' => $sample->query('user')->count(), 'target' => DB::table('accounts')->whereNotNull('legacy_user_id')->count()];
         $checks[] = ['check' => 'programs.rows', 'source' => $sample->query('donor')->where('id', '<>', 0)->count(),
             'target' => DB::table('lookup_legacy_map')->where('center_id', $center)->where('lookup_table', 'donor')->count()];
+
+        // ق2: a payout row of a real list with no existing family stays in its list, without a family (the team fills it in on the site).
+        $checks[] = ['check' => 'payout_list_items.without_family',
+            'source' => $sample->query('signature_list')->join('partner_distribution', 'partner_distribution.id', '=', 'signature_list.partner_distribution_id')
+                ->leftJoin('family', 'family.id', '=', 'signature_list.family_id')->whereNull('family.id')->count(),
+            'target' => DB::table('payout_list_items')->where('center_id', $center)->whereNull('family_id')->count()];
 
         return $checks;
     }

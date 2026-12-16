@@ -10,6 +10,7 @@
             @if($canPartners)<x-hc.button variant="secondary" icon="layers" :href="route('partners.index', ['locale' => app()->getLocale(), 'center' => $centerId])">{{ __('hc.nav_partners') }}</x-hc.button>@endif
         </div>
     </header>
+    <x-orphans-notice :center="$centerId" />
     @if($selectedPartner || $selectedDistribution)
         <nav class="distribution-context" aria-label="{{ __('distributions.navigation') }}">
             <a class="row-link" href="{{ route('distribution-lists.index', ['locale' => app()->getLocale(), 'center' => $centerId]) }}">{{ __('distributions.all_lists') }}</a>

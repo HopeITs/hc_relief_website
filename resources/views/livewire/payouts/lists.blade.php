@@ -4,6 +4,7 @@
 @php($isCash = $h->kind === 'cash')
 <div x-data="{ rm: localStorage.getItem('hcRecv') === '1' }" :class="{ 'hc-recvmode': rm }">
     @vite('resources/js/signature-pad.js')
+    <x-orphans-notice :center="$centerId" />
     <header class="hc-page-head">
         <div>
             <p class="hc-eyebrow">{{ __('hc.group_distributions') }}</p>

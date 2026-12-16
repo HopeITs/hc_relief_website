@@ -154,13 +154,6 @@ final class UnifiedImporter
         foreach ($this->sample->query('signature_list')->whereNotExists($missing('partner_distribution', 'signature_list', 'partner_distribution_id'))->orderBy('id')->cursor() as $r) {
             $this->archive('signature_list', (array) $r, 'payout_list_missing', 'ق1: kept here only; the list it belongs to is not in the source');
         }
-        // ق9 (owner decision 2026-12-16): a payout row whose family is not recorded or was deleted (the desktop lost the link when the
-        // family was deleted; the desktop log only starts in 2024-01) is kept in migration_exceptions only, not in the lists.
-        foreach ($this->sample->query('signature_list')->where(fn ($q) => $q->whereNull('family_id')->orWhere('family_id', 0)->orWhereNotExists($missing('family', 'signature_list', 'family_id')))->orderBy('id')->cursor() as $r) {
-            if (! isset($this->archived['signature_list'][(string) $r->id])) {
-                $this->archive('signature_list', (array) $r, 'payout_without_family', 'ق9: kept here only; the family of this row is not in the source');
-            }
-        }
         // ق10 (owner decision 2026-12-16): one family twice on one list is a mistake; the row marked received (else the first) is imported.
         $pairs = $this->sample->query('signature_list')->select(['partner_distribution_id', 'family_id'])->whereNotNull('family_id')->where('family_id', '>', 0)->groupBy(['partner_distribution_id', 'family_id'])->havingRaw('COUNT(*) > 1')->get();
         foreach ($pairs as $pair) {

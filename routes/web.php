@@ -26,6 +26,7 @@ use App\Livewire\Distributions\Calendar;
 use App\Livewire\Distributions\Catalogue;
 use App\Livewire\Distributions\Directory;
 use App\Livewire\Distributions\Needs;
+use App\Livewire\Distributions\OrphanRows;
 use App\Livewire\Distributions\Setup\Scales;
 use App\Livewire\Families\Editor;
 use App\Livewire\Families\Map;
@@ -35,6 +36,7 @@ use App\Livewire\LegacyScoring\VisitScore;
 use App\Livewire\Lookups\Index;
 use App\Livewire\Partners\Index as PartnersIndex;
 use App\Livewire\Payouts\Lists;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -94,6 +96,13 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
         Route::get('/distributions/calendar', Calendar::class)->name('distributions.calendar');
         Route::get('/distributions/scales', Scales::class)->name('distributions.scales');
         Route::get('/distributions/catalogue', Catalogue::class)->name('distributions.catalogue');
+        Route::get('/distributions/orphans', OrphanRows::class)->name('distributions.orphans');
+        Route::get('/distributions/orphans/csv', function (Request $request) {
+            $center = (int) $request->query('center');
+            $body = app(App\Services\Payouts\OrphanRows::class)->csv($request->user(), $center);
+
+            return response($body, 200, ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Disposition' => 'attachment; filename="payouts-without-family.csv"']);
+        })->middleware('throttle:20,1')->name('distributions.orphans.csv');
         Route::get('/distributions/{center}/needs/{distribution}', Needs::class)->whereNumber('center')->whereNumber('distribution')->name('distributions.needs');
         Route::get('/distributions/{center}/needs/{distribution}/export', NeedsExportController::class)->whereNumber('center')->whereNumber('distribution')->middleware('throttle:20,1')->name('distributions.needs.export');
         Route::get('/distributions/{center}/{partner}', Lists::class)->whereNumber('center')->whereNumber('partner')->name('payouts.show');
