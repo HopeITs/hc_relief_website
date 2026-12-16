@@ -7,7 +7,7 @@ return [
     'name' => 'Name', 'username' => 'Username', 'email' => 'Email', 'password' => 'Password', 'password_confirmation' => 'Confirm password',
     'is_active' => 'Active', 'active' => 'Active', 'inactive' => 'Inactive', 'all_statuses' => 'All statuses', 'all_centers' => 'All centers',
     'search' => 'Search name, username or email', 'grants' => 'Center roles', 'roles_intro' => 'Choose the roles allowed in each center. Unchecked roles are revoked only in centers you manage.',
-    'administrator' => 'Administrator', 'data_entry' => 'Data entry', 'viewer' => 'Viewer', 'finance' => 'Finance', 'monitoring' => 'Monitoring',
+    'administrator' => 'Administrator', 'data_entry' => 'Data entry', 'viewer' => 'Viewer', 'finance' => 'Finance', 'monitoring' => 'Monitoring', 'partner_links' => 'Partners whose lists this account works on', 'partner_links_hint' => 'Sees only the lists of these partners and records receipts on them; nothing else and no approval.', 'partner_links_required' => 'Choose at least one partner for partner staff.', 'partner_staff' => 'Partner staff',
     'edit' => 'Edit', 'save' => 'Save changes', 'cancel' => 'Cancel', 'saved' => 'Account saved.', 'center_saved' => 'Center saved.',
     'password_hint' => 'At least 12 characters. Leave blank to keep the current password. Changing it signs out existing sessions.',
     'new_password_hint' => 'At least 12 characters. Share the password with the staff member through your usual private channel.',

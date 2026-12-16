@@ -43,8 +43,17 @@
                             <label class="accounts-check"><input type="checkbox" wire:model="grants.{{ $center->id }}" value="{{ $role }}"><span>{{ __('accounts.'.$role) }}</span></label>
                             @endforeach
                         </div>
+                        @if(in_array('partner_staff', (array) ($grants[$center->id] ?? []), true))
+                        <div class="accounts-partner-links" wire:key="links-{{ $center->id }}">
+                            <p class="hc-label">{{ __('accounts.partner_links') }}</p><p class="hc-hint">{{ __('accounts.partner_links_hint') }}</p>
+                            @foreach($partnersByCenter[$center->id] ?? [] as $partner)
+                            <label class="accounts-check"><input type="checkbox" wire:model="partnerLinks.{{ $center->id }}" value="{{ $partner->id }}"><span dir="auto">{{ app()->getLocale() === 'ar' ? $partner->name_ar : ($partner->name_en ?: $partner->name_ar) }}</span></label>
+                            @endforeach
+                        </div>
+                        @endif
                     </fieldset>
                     @endforeach
+                    @error('partner_links')<p class="hc-error" role="alert">{{ $message }}</p>@enderror
                     @error('grants')<p class="hc-error" role="alert">{{ $message }}</p>@enderror
                     @foreach($errors->get('grants.*') as $messages)@foreach($messages as $message)<p class="hc-error" role="alert">{{ $message }}</p>@endforeach @endforeach
                 </div>

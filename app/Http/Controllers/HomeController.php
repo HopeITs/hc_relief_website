@@ -5,15 +5,21 @@ namespace App\Http\Controllers;
 use App\Models\Center;
 use App\Services\Desk\DeskCards;
 use App\Services\Desk\HomeFacts;
+use App\Services\Payouts\PartnerScope;
 use App\Support\CenterContext;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 /** Home: "My desk" (the work waiting for this account, T26) and the center summary. */
 class HomeController
 {
-    public function __invoke(HomeFacts $facts, CenterContext $context, DeskCards $desk): View
+    public function __invoke(HomeFacts $facts, CenterContext $context, DeskCards $desk): View|RedirectResponse
     {
         $center = Center::find($context->current());
+        // Partner staff have no desk: their work is the payout lists of their own partners.
+        if ($center !== null && app(PartnerScope::class)->restricted(auth()->user(), $center->id)) {
+            return redirect()->route('distribution-lists.index', ['locale' => app()->getLocale()]);
+        }
 
         return view('home', [
             'center' => $center === null ? null : (app()->getLocale() === 'en' ? $center->name_en : $center->name_ar),

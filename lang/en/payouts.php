@@ -94,6 +94,7 @@ return [
     'skip_no_entitlement' => 'nothing due :n', 'skip_no_step' => 'outside the scale :n',
     'skip_already_listed' => 'on another partner\'s list :n',
     'approved_done' => 'The list is approved and frozen.',
+    'back_lists' => 'Distribution lists',
     'reopen_done' => 'The receipt was reopened and the reason recorded.',
     'reopen_title' => 'Receipt approved',
     'reopen_hint' => 'Only an administrator can reopen it if it was closed by mistake; the reason and who did it are recorded.',

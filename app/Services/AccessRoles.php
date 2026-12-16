@@ -24,6 +24,8 @@ final class AccessRoles
         'viewer' => self::READ,
         'finance' => [...self::READ, 'distributions.manage', 'payouts.approve', 'payouts.receive', 'balances.view', 'balances.close_year', 'reports.export', 'contacts.view'],
         'monitoring' => [...self::READ, 'visits.manage', 'complaints.manage', 'reports.export'],
+        // Works only on the payout lists of the partners the account is linked to (PartnerScope), and only records receipts.
+        'partner_staff' => ['payouts.partner'],
     ];
 
     /** @return list<string> */

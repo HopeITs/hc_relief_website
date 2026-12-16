@@ -80,13 +80,15 @@ class ModuleIntegrationTest extends TestCase
                 $items = collect(Navigation::for($account))->flatten(1)->keyBy('key');
                 foreach (Navigation::GROUPS as $group) {
                     foreach ($group as $definition) {
-                        $allowed = $definition['capability'] === null || in_array($definition['capability'], AccessRoles::capabilities($role), true);
+                        $allowed = $definition['capability'] === null || in_array($definition['capability'], AccessRoles::capabilities($role), true)
+                            || (isset($definition['or']) && in_array($definition['or'], AccessRoles::capabilities($role), true));
                         $this->assertSame($allowed, $items->has($definition['key']), $role.': '.$definition['key']);
                         $url = route($definition['route'], ['locale' => $locale]);
                         if ($allowed) {
                             $this->assertSame($url, $items[$definition['key']]['url']);
                             $this->assertNull($items[$definition['key']]['task']);
-                            $this->get($url)->assertOk();
+                            // Partner staff have no desk: their home sends them to their payout lists.
+                            $role === 'partner_staff' && $definition['key'] === 'home' ? $this->get($url)->assertRedirect() : $this->get($url)->assertOk();
                         } else {
                             $this->get($url)->assertForbidden();
                         }

@@ -7,6 +7,7 @@ use App\Services\AccessRoles;
 use App\Services\Accounts\AccountManager;
 use App\Support\Filters\Multi;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -42,6 +43,9 @@ class Index extends Component
 
     public array $grants = [];
 
+    /** center id => partner ids, for the partner_staff role. */
+    public array $partnerLinks = [];
+
     public bool $profileEditable = true;
 
     public function mount(): void
@@ -74,9 +78,10 @@ class Index extends Component
     {
         $manager = app(AccountManager::class);
         $manager->query(auth()->user());
-        $this->reset(['editingId', 'name', 'username', 'email', 'password', 'password_confirmation', 'grants', 'is_active', 'profileEditable']);
+        $this->reset(['editingId', 'name', 'username', 'email', 'password', 'password_confirmation', 'grants', 'partnerLinks', 'is_active', 'profileEditable']);
         foreach ($manager->centers(auth()->user()) as $center) {
             $this->grants[$center->id] = [];
+            $this->partnerLinks[$center->id] = [];
         }
         $this->resetValidation();
         $this->showEditor = true;
@@ -101,7 +106,7 @@ class Index extends Component
     public function save(): void
     {
         $credentialsChanged = $this->password !== '';
-        $account = app(AccountManager::class)->save(auth()->user(), $this->editingId, $this->only(['name', 'username', 'email', 'is_active', 'password', 'password_confirmation', 'grants']));
+        $account = app(AccountManager::class)->save(auth()->user(), $this->editingId, $this->only(['name', 'username', 'email', 'is_active', 'password', 'password_confirmation', 'grants']) + ['partner_links' => $this->partnerLinks]);
         $this->cancel();
         session()->flash('accounts_saved', __('accounts.saved'));
         if ($account->id === auth()->id()) {
@@ -136,7 +141,7 @@ class Index extends Component
         }
         $accounts = $query->with(['accountCenterRoles' => fn ($q) => $q->whereIn('center_id', $ids)->whereNull('revoked_at')->with('center')])->orderBy('username')->paginate(15);
 
-        return view('livewire.accounts.index', ['fields' => $this->askFields(), 'accounts' => $accounts, 'centers' => $centers, 'roles' => array_keys(AccessRoles::ROLES)])
+        return view('livewire.accounts.index', ['fields' => $this->askFields(), 'accounts' => $accounts, 'centers' => $centers, 'partnersByCenter' => DB::table('partners')->whereIn('center_id', $centers->pluck('id'))->whereNull('deleted_at')->orderBy('name_ar')->get(['id', 'center_id', 'name_ar', 'name_en'])->groupBy('center_id'), 'roles' => array_keys(AccessRoles::ROLES)])
             ->layout('components.layouts.hc', ['title' => __('accounts.title')]);
     }
 }

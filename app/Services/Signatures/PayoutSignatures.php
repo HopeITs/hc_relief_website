@@ -5,6 +5,7 @@ namespace App\Services\Signatures;
 use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
+use App\Services\Payouts\PartnerScope;
 use App\Services\Payouts\PayoutReceipts;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -77,7 +78,7 @@ final class PayoutSignatures
     public function sign(Account $actor, int $center, int $partnerId, int $familyId, mixed $dataUrl, string $signer = '', ?string $date = null, ?array $proxy = null): void
     {
         AccountAccess::forget();
-        abort_unless($this->access->check($actor, $center, 'payouts.receive'), 403);
+        abort_unless($this->access->check($actor, $center, 'payouts.receive') || app(PartnerScope::class)->allowsList($actor, $center, $partnerId), 403);
         $signer = trim(preg_replace('/\s+/u', ' ', $signer));
         if (mb_strlen($signer) > 100) {
             throw ValidationException::withMessages(['signer' => __('payouts.errors.signer')]);
@@ -101,7 +102,7 @@ final class PayoutSignatures
     public function image(Account $actor, int $center, int $partnerId, int $familyId): StreamedResponse
     {
         AccountAccess::forget();
-        abort_unless($this->access->check($actor, $center, 'distributions.view'), 403);
+        abort_unless($this->access->check($actor, $center, 'distributions.view') || app(PartnerScope::class)->allowsList($actor, $center, $partnerId), 403);
         $path = DB::table('payout_list_items as pl')->join('distribution_partners as dp', 'dp.id', '=', 'pl.distribution_partner_id')
             ->where('pl.center_id', $center)->where('dp.center_id', $center)->where('pl.distribution_partner_id', $partnerId)->where('pl.family_id', $familyId)
             ->whereNull('pl.deleted_at')->whereNull('dp.deleted_at')->where('pl.receipt_method', 'signature')->value('pl.signature_path');

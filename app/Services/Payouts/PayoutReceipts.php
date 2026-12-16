@@ -40,10 +40,20 @@ final class PayoutReceipts
         return $this->access->check($actor, $center, $capability);
     }
 
+    /** Like authorize(), and partner staff pass for reading and receiving on the lists of their own partners. */
+    private function authorizeList(Account $actor, int $center, int $partnerId, string $capability): void
+    {
+        AccountAccess::forget();
+        if ($this->access->check($actor, $center, $capability)) {
+            return;
+        }
+        abort_unless(in_array($capability, ['distributions.view', 'payouts.receive'], true) && app(PartnerScope::class)->allowsList($actor, $center, $partnerId), 403);
+    }
+
     /** Distribution, partner, program and counts of one list. */
     public function header(Account $actor, int $center, int $partnerId): object
     {
-        $this->authorize($actor, $center, 'distributions.view');
+        $this->authorizeList($actor, $center, $partnerId, 'distributions.view');
         // Left joins: a titled list has no partner, and its distribution may have no program.
         $h = DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
             ->leftJoin('partners as pa', 'pa.id', '=', 'pp.partner_id')->leftJoin('programs as pr', 'pr.id', '=', DB::raw('COALESCE(pp.program_id, d.program_id)'))
@@ -61,7 +71,7 @@ final class PayoutReceipts
         $h->total = (string) ((clone $rows)->sum('pl.amount') ?? '0');
         $h->received_total = (string) ((clone $rows)->where('pl.is_received', true)->sum('pl.amount') ?? '0');
         $h->slots = DB::table('distribution_slots')->where('distribution_partner_id', $partnerId)->whereNull('deleted_at')->whereNull('cancelled_at')->orderByRaw('slot_date IS NULL')->orderBy('slot_date')->orderBy('id')->get(['slot_date', 'slot_time']);
-        $h->can_receive = $h->state === 'approved' && $this->access->check($actor, $center, 'payouts.receive');
+        $h->can_receive = $h->state === 'approved' && ($this->access->check($actor, $center, 'payouts.receive') || app(PartnerScope::class)->allowsList($actor, $center, $partnerId));
         $h->can_approve_receipt = $h->state === 'approved' && $this->access->check($actor, $center, 'payouts.approve');
         $h->can_reopen = $h->state === 'receipt_approved' && $this->access->check($actor, $center, 'accounts.manage');
 
@@ -88,7 +98,7 @@ final class PayoutReceipts
     /** @param array{search?: string, status?: string, family_id?: int} $filters */
     public function page(Account $actor, int $center, int $partnerId, array $filters = []): LengthAwarePaginator
     {
-        $this->authorize($actor, $center, 'distributions.view');
+        $this->authorizeList($actor, $center, $partnerId, 'distributions.view');
         $search = trim((string) ($filters['search'] ?? ''));
         $statuses = Multi::clean($filters['status'] ?? null);
         $status = count($statuses) === 1 ? $statuses[0] : '';
@@ -104,7 +114,7 @@ final class PayoutReceipts
     /** Every row, for the A4 print. */
     public function all(Account $actor, int $center, int $partnerId): Collection
     {
-        $this->authorize($actor, $center, 'distributions.view');
+        $this->authorizeList($actor, $center, $partnerId, 'distributions.view');
 
         return $this->detailed($center, $partnerId)->get()->map(fn ($r) => $this->decode($r));
     }
@@ -125,7 +135,7 @@ final class PayoutReceipts
      */
     public function receive(Account $actor, int $center, int $partnerId, int $familyId, array $how): ?string
     {
-        $this->authorize($actor, $center, 'payouts.receive');
+        $this->authorizeList($actor, $center, $partnerId, 'payouts.receive');
         $method = $how['method'] ?? 'manual';
         $errors = [];
         if (! in_array($method, self::METHODS, true)) {
@@ -180,7 +190,8 @@ final class PayoutReceipts
     /** Current members of a family other than its registered receiver: who can be picked as the one who came instead. */
     public function proxyCandidates(Account $actor, int $center, int $familyId): Collection
     {
-        $this->authorize($actor, $center, 'payouts.receive');
+        AccountAccess::forget();
+        abort_unless($this->access->check($actor, $center, 'payouts.receive') || app(PartnerScope::class)->allowsFamily($actor, $center, $familyId), 403);
 
         return $this->members($center, $familyId)->orderBy('fm.id')->get();
     }

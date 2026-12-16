@@ -18,7 +18,8 @@
             </p>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px">
-            <x-hc.button variant="secondary" icon="wallet" :href="route('distributions.index', ['locale' => app()->getLocale()])">{{ __('payouts.back') }}</x-hc.button>
+            @php($canSeeAll = app(\App\Services\AccountAccess::class)->check(auth()->user(), $centerId, 'distributions.view'))
+            <x-hc.button variant="secondary" icon="wallet" :href="route($canSeeAll ? 'distributions.index' : 'distribution-lists.index', ['locale' => app()->getLocale()])">{{ __($canSeeAll ? 'payouts.back' : 'payouts.back_lists') }}</x-hc.button>
             @if($h->rows > 0)<x-hc.button variant="secondary" icon="printer" :href="route('payouts.print', ['locale' => app()->getLocale(), 'center' => $centerId, 'partner' => $partnerId])" target="_blank" rel="noopener">{{ __('payouts.print') }}</x-hc.button>@endif
             @if($overview['can_generate'])<x-hc.button wire:click="generate" icon="sync" wire:loading.attr="disabled">{{ __('payouts.generate') }}</x-hc.button>@endif
             @if($overview['can_approve'] && ($h->rows > 0 || $overview['open_event']))<x-hc.button wire:click="approveList" wire:confirm="{{ $overview['open_event'] ? __('payouts.confirm_open_event') : __($isCash ? 'payouts.confirm_approve' : 'payouts.confirm_approve_kind', ['count' => number_format($h->rows), 'total' => number_format((float) $h->total, 2)]) }}" icon="check" wire:loading.attr="disabled">{{ __('payouts.approve_list') }}</x-hc.button>@endif
@@ -100,7 +101,7 @@
                 <tbody>
                 @forelse($rows as $row)
                     <tr wire:key="pl-{{ $row->id }}">
-                        <td data-label="{{ __('payouts.family') }}">@if($row->family_id === null)<span>{{ $row->code }}</span>@else<a class="ltr" href="{{ route('families.show', ['locale' => app()->getLocale(), 'center' => $centerId, 'family' => $row->family_id]) }}">{{ $row->code }}</a>@endif@if($row->legacy_id) <x-hc.badge>{{ __('payouts.archive_dup') }}</x-hc.badge>@endif</td>
+                        <td data-label="{{ __('payouts.family') }}">@if($row->family_id === null || ! app(\App\Services\AccountAccess::class)->check(auth()->user(), $centerId, 'families.view'))<span>{{ $row->code }}</span>@else<a class="ltr" href="{{ route('families.show', ['locale' => app()->getLocale(), 'center' => $centerId, 'family' => $row->family_id]) }}">{{ $row->code }}</a>@endif@if($row->legacy_id) <x-hc.badge>{{ __('payouts.archive_dup') }}</x-hc.badge>@endif</td>
                         <td data-label="{{ __('payouts.receiver') }}" dir="auto">{{ $row->receiver ?: '—' }}</td>
                         <td data-label="{{ __('payouts.members') }}">{{ $row->members_count }}</td>
                         <td data-label="{{ __($isCash ? 'payouts.amount' : 'payouts.items') }}" @if($isCash) class="ltr" @endif>

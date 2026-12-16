@@ -27,7 +27,7 @@ final class Navigation
             ['key' => 'partners', 'icon' => 'layers', 'route' => 'partners.index', 'capability' => 'partners.view', 'task' => 'M4.5'],
             ['key' => 'distributions', 'icon' => 'wallet', 'route' => 'distributions.index', 'capability' => 'distributions.view'],
             ['key' => 'distribution_calendar', 'icon' => 'calendar', 'route' => 'distributions.calendar', 'capability' => 'distributions.view'],
-            ['key' => 'distribution_lists', 'icon' => 'clipboard', 'route' => 'distribution-lists.index', 'capability' => 'distributions.view'],
+            ['key' => 'distribution_lists', 'icon' => 'clipboard', 'route' => 'distribution-lists.index', 'capability' => 'distributions.view', 'or' => 'payouts.partner'],
             ['key' => 'catalogue', 'icon' => 'layers', 'route' => 'distributions.catalogue', 'capability' => 'distributions.view'],
             ['key' => 'payout_scales', 'icon' => 'coins', 'route' => 'distributions.scales', 'capability' => 'distributions.view'],
             ['key' => 'finance_report', 'icon' => 'chart', 'route' => 'reports.finance', 'capability' => 'balances.view'],
@@ -57,7 +57,7 @@ final class Navigation
         $out = [];
         foreach (self::GROUPS as $group => $items) {
             foreach ($items as $item) {
-                if ($item['capability'] !== null && $access->centers($account, $item['capability'])->isEmpty()) {
+                if ($item['capability'] !== null && $access->centers($account, $item['capability'])->isEmpty() && (! isset($item['or']) || $access->centers($account, $item['or'])->isEmpty())) {
                     continue;
                 }
                 $exists = Route::has($item['route']);

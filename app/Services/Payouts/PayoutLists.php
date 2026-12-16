@@ -109,7 +109,8 @@ final class PayoutLists
     /** @return array{state: string, rows: int, total: string, eligible: int, can_generate: bool, can_approve: bool, can_late: bool} */
     public function overview(Account $actor, int $center, int $partnerId): array
     {
-        $this->authorize($actor, $center, 'distributions.view');
+        AccountAccess::forget();
+        abort_unless($this->access->check($actor, $center, 'distributions.view') || app(PartnerScope::class)->allowsList($actor, $center, $partnerId), 403);
         ['distribution' => $d, 'partner' => $p] = $this->load($center, $partnerId);
         $rows = DB::table('payout_list_items')->where('distribution_partner_id', $partnerId)->whereNull('deleted_at');
         $state = $p->receipt_approved ? 'receipt_approved' : ($p->list_approved ? 'approved' : 'draft');

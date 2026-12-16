@@ -17,7 +17,7 @@ final class AccountAccess
         'people.view', 'people.manage',
         'visits.view', 'visits.manage', 'visits.delete',
         'partners.view', 'partners.manage',
-        'distributions.view', 'distributions.manage', 'payouts.approve', 'payouts.receive',
+        'distributions.view', 'distributions.manage', 'payouts.approve', 'payouts.receive', 'payouts.partner',
         'balances.view', 'balances.close_year',
         'complaints.view', 'complaints.manage',
         'criteria.manage', 'lookups.manage',

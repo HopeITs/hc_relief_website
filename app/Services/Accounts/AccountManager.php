@@ -61,8 +61,13 @@ final class AccountManager
             $grants[$role->center_id][] = $role->role;
         }
 
+        $links = array_fill_keys($centers, []);
+        foreach (DB::table('account_partner_links')->where('account_id', $id)->whereIn('center_id', $centers)->get(['center_id', 'partner_id']) as $link) {
+            $links[$link->center_id][] = (string) $link->partner_id;
+        }
+
         return ['name' => $target->name, 'username' => $target->username, 'email' => $target->email ?? '', 'is_active' => $target->is_active,
-            'grants' => $grants, 'profileEditable' => $this->canEditProfile($actor, $target)];
+            'partnerLinks' => $links, 'grants' => $grants, 'profileEditable' => $this->canEditProfile($actor, $target)];
     }
 
     public function save(Account $actor, ?int $id, array $input): Account
@@ -85,6 +90,7 @@ final class AccountManager
                     $fail(__('accounts.password_bytes'));
                 }
             }],
+            'partner_links' => ['nullable', 'array'], 'partner_links.*' => ['nullable', 'array'], 'partner_links.*.*' => ['nullable', 'integer'],
             'grants' => ['required', 'array'], 'grants.*' => ['array'], 'grants.*.*' => ['string', Rule::in(array_keys(AccessRoles::ROLES))],
         ];
         if ($target === null || ($input['username'] ?? null) !== $target->username) {
@@ -144,6 +150,9 @@ final class AccountManager
                         $this->audit->record($actor->id, 'account.roles_changed', 'succeeded', $center, 'account', $account->id,
                             [['field' => 'roles', 'before' => implode(',', $old), 'after' => implode(',', $new)]]);
                     }
+                }
+                foreach ($managed as $center) {
+                    $this->syncPartnerLinks($actor, $account, (int) $center, in_array('partner_staff', array_values(array_unique($data['grants'][$center] ?? [])), true), array_map('intval', array_filter((array) ($data['partner_links'][$center] ?? []), 'is_numeric')));
                 }
                 foreach ($affected as $center) {
                     $wasManager = isset($before['id']) && DB::table('account_center_capabilities')->where('account_id', $before['id'])->where('center_id', $center)->where('capability', 'accounts.manage')->exists();
@@ -238,9 +247,36 @@ final class AccountManager
         abort(403);
     }
 
+    /** Partner staff are linked to the partners whose lists they work on; any other role keeps no link. */
+    private function syncPartnerLinks(Account $actor, Account $account, int $center, bool $isStaff, array $partners): void
+    {
+        $partners = array_values(array_unique($partners));
+        if ($isStaff) {
+            $valid = DB::table('partners')->where('center_id', $center)->whereNull('deleted_at')->whereIn('id', $partners)->pluck('id')->map(fn ($id) => (int) $id)->all();
+            if ($partners === [] || count($valid) !== count($partners)) {
+                throw ValidationException::withMessages(['partner_links' => __('accounts.partner_links_required')]);
+            }
+        } else {
+            $partners = [];
+        }
+        $old = DB::table('account_partner_links')->where('account_id', $account->id)->where('center_id', $center)->pluck('partner_id')->map(fn ($id) => (int) $id)->all();
+        sort($old);
+        $new = $partners;
+        sort($new);
+        if ($old === $new) {
+            return;
+        }
+        DB::table('account_partner_links')->where('account_id', $account->id)->where('center_id', $center)->whereNotIn('partner_id', $partners ?: [0])->delete();
+        foreach (array_diff($partners, $old) as $partner) {
+            DB::table('account_partner_links')->insert(['account_id' => $account->id, 'center_id' => $center, 'partner_id' => $partner, 'created_by' => $actor->id, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        $this->audit->record($actor->id, 'account.partner_links_changed', 'succeeded', $center, 'account', $account->id,
+            [['field' => 'partners', 'before' => implode(',', $old), 'after' => implode(',', $new)]]);
+    }
+
     private function attributes(): array
     {
-        return collect(['name', 'username', 'email', 'password', 'grants', 'code', 'name_ar', 'name_en', 'is_active'])->mapWithKeys(fn ($key) => [$key => __('accounts.'.$key)])->all();
+        return collect(['name', 'username', 'email', 'password', 'grants', 'partner_links', 'code', 'name_ar', 'name_en', 'is_active'])->mapWithKeys(fn ($key) => [$key => __('accounts.'.$key)])->all();
     }
 
     private function messages(): array

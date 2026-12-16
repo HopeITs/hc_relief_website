@@ -5,6 +5,7 @@ namespace App\Livewire\Distributions;
 use App\Livewire\Concerns\AsksFilters;
 use App\Services\AccountAccess;
 use App\Services\Distributions\ListDirectory;
+use App\Services\Payouts\PartnerScope;
 use App\Support\Filters\Multi;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -48,7 +49,8 @@ class Directory extends Component
 
     public function mount(): void
     {
-        $this->centerId = $this->centerId ?: (int) app(AccountAccess::class)->centers(auth()->user(), 'distributions.view')->first()?->id;
+        $access = app(AccountAccess::class);
+        $this->centerId = $this->centerId ?: (int) ($access->centers(auth()->user(), 'distributions.view')->first()?->id ?? $access->centers(auth()->user(), 'payouts.partner')->first()?->id);
         app(ListDirectory::class)->authorize(auth()->user(), $this->centerId);
     }
 
@@ -100,7 +102,11 @@ class Directory extends Component
     {
         app(ListDirectory::class)->authorize(auth()->user(), $this->centerId);
         $name = fn ($row) => app()->getLocale() === 'ar' ? $row->name_ar : ($row->name_en ?: $row->name_ar);
-        $rows = fn (string $table) => DB::table($table)->where('center_id', $this->centerId)->whereNull('deleted_at');
+        $scope = app(PartnerScope::class);
+        $mine = $scope->restricted(auth()->user(), $this->centerId) ? ($scope->partners(auth()->user(), $this->centerId) ?: [0]) : null;
+        $rows = fn (string $table) => DB::table($table)->where('center_id', $this->centerId)->whereNull('deleted_at')
+            ->when($mine !== null && $table === 'partners', fn ($q) => $q->whereIn('id', $mine))
+            ->when($mine !== null && $table === 'distributions', fn ($q) => $q->whereExists(fn ($e) => $e->from('distribution_partners as x')->join('partner_programs as xp', 'xp.id', '=', 'x.partner_program_id')->whereColumn('x.distribution_id', 'distributions.id')->whereNull('x.deleted_at')->whereIn('xp.partner_id', $mine)));
         $years = $rows('distributions')->selectRaw('DISTINCT YEAR(COALESCE(distributed_on, created_at)) as y')->orderByDesc('y')->pluck('y');
         $month = fn (int $m) => Carbon::create(2000, $m, 1)->locale(app()->getLocale())->translatedFormat('F');
         $field = fn (string $key, string $label, array $options, array $more = []) => ['model' => $key, 'label' => $label, 'options' => $options, 'chosen' => $this->{$key}] + $more;
@@ -127,8 +133,9 @@ class Directory extends Component
             'fields' => $this->askFields(),
             'filtered' => array_filter(array_map(Multi::clean(...), [$this->partner, $this->distribution, $this->year, $this->state, $this->month])) !== [],
             'canExport' => $access->check($user, $this->centerId, 'reports.export'),
-            'centers' => $access->centers($user, 'distributions.view'),
+            'centers' => $access->centers($user, 'distributions.view')->whenEmpty(fn () => $access->centers($user, 'payouts.partner')),
             'canCreate' => $access->check($user, $this->centerId, 'distributions.manage'),
+            'canDistributions' => $access->check($user, $this->centerId, 'distributions.view'),
             'canPartners' => $access->check($user, $this->centerId, 'partners.view'),
             'canBalances' => $access->check($user, $this->centerId, 'balances.view'),
         ])->layout('components.layouts.hc', ['title' => __('distributions.lists_title')]);

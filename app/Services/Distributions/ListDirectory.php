@@ -4,6 +4,7 @@ namespace App\Services\Distributions;
 
 use App\Models\Account;
 use App\Services\AccountAccess;
+use App\Services\Payouts\PartnerScope;
 use App\Support\Filters\Multi;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,8 @@ final class ListDirectory
     public function authorize(Account $actor, int $center): void
     {
         AccountAccess::forget();
-        abort_unless(app(AccountAccess::class)->check($actor, $center, 'distributions.view'), 403);
+        $access = app(AccountAccess::class);
+        abort_unless($access->check($actor, $center, 'distributions.view') || $access->check($actor, $center, 'payouts.partner'), 403);
     }
 
     private function base(int $center): Builder
@@ -37,11 +39,17 @@ final class ListDirectory
         $all = fn (array $values, string $pattern) => preg_grep($pattern, $values) === $values;
         abort_unless($all($month, '/\A(?:[1-9]|1[0-2])\z/') && $all($year, '/\A(?:20|21)\d{2}\z/') && array_diff($state, self::STATES) === []
             && $all($partner, '/\A[1-9]\d*\z/') && $all($distribution, '/\A[1-9]\d*\z/'), 422);
-        $partners = DB::table('partners')->where('center_id', $center)->whereNull('deleted_at')->orderBy('name_ar')->get(['id', 'name_ar', 'name_en', 'is_active']);
-        $distributions = DB::table('distributions')->where('center_id', $center)->whereNull('deleted_at')->orderByDesc('distributed_on')->orderByDesc('id')->get(['id', 'name']);
+        // Partner staff only see the lists of their own partners, and the distributions those lists belong to.
+        $scope = app(PartnerScope::class);
+        $mine = $scope->restricted($actor, $center) ? ($scope->partners($actor, $center) ?: [0]) : null;
+        $partners = DB::table('partners')->where('center_id', $center)->whereNull('deleted_at')->when($mine !== null, fn ($q) => $q->whereIn('id', $mine))->orderBy('name_ar')->get(['id', 'name_ar', 'name_en', 'is_active']);
+        $distributions = DB::table('distributions')->where('center_id', $center)->whereNull('deleted_at')
+            ->when($mine !== null, fn ($q) => $q->whereExists(fn ($e) => $e->from('distribution_partners as x')->join('partner_programs as xp', 'xp.id', '=', 'x.partner_program_id')->whereColumn('x.distribution_id', 'distributions.id')->whereNull('x.deleted_at')->whereIn('xp.partner_id', $mine)))
+            ->orderByDesc('distributed_on')->orderByDesc('id')->get(['id', 'name']);
         abort_if(array_diff($partner, $partners->pluck('id')->map(fn ($id) => (string) $id)->all()) !== [], 404);
         abort_if(array_diff($distribution, $distributions->pluck('id')->map(fn ($id) => (string) $id)->all()) !== [], 404);
         $query = $this->base($center)
+            ->when($mine !== null, fn ($q) => $q->whereIn('pa.id', $mine))
             ->when($partner !== [], fn ($q) => $q->whereIn('pa.id', array_map('intval', $partner)))
             ->when($distribution !== [], fn ($q) => $q->whereIn('d.id', array_map('intval', $distribution)))
             ->when($year !== [], fn ($q) => $q->whereIn(DB::raw('YEAR(COALESCE(d.distributed_on, d.created_at))'), array_map('intval', $year)))
@@ -64,7 +72,7 @@ final class ListDirectory
 
         return [
             'rows' => $rows, 'partners' => $partners, 'distributions' => $distributions,
-            'years' => $this->base($center)->selectRaw('DISTINCT YEAR(COALESCE(d.distributed_on, d.created_at)) as year')->orderByDesc('year')->pluck('year'),
+            'years' => $this->base($center)->when($mine !== null, fn ($q) => $q->whereIn('pa.id', $mine))->selectRaw('DISTINCT YEAR(COALESCE(d.distributed_on, d.created_at)) as year')->orderByDesc('year')->pluck('year'),
             'selectedPartner' => count($partner) === 1 ? $partners->firstWhere('id', (int) $partner[0]) : null,
             'selectedDistribution' => count($distribution) === 1 ? $distributions->firstWhere('id', (int) $distribution[0]) : null,
         ];
