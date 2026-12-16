@@ -139,4 +139,5 @@ return [
     'proxy_relation' => 'صلته بالعائلة',
     'proxy_relation_hint' => 'مثلاً: ابن، أخت، جار.',
     'proxy_by' => 'استلم بالنيابة: :name (:relation)',
+    'receive_mode' => 'وضع الاستلام',
 ];

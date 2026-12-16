@@ -326,7 +326,7 @@ body.is-scrolled .hc-header { border-block-end-color: var(--line); }
 
 /* Distribution steps bar: a read-only guide; every step is also a plain link. */
 .hc-steps ol{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;list-style:none;margin:0 0 16px;padding:0}
-.hc-step a{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 10px;border:1px solid var(--hc-border,rgba(255,255,255,.14));border-radius:10px;color:inherit;text-decoration:none}
+.hc-step a{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none}
 .hc-step-dot{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid currentColor;font-size:.8rem;opacity:.7}
 .hc-step-text{display:flex;flex-direction:column;min-width:0;line-height:1.25;font-size:.85rem}
 .hc-step-text small{opacity:.75}
@@ -336,3 +336,24 @@ body.is-scrolled .hc-header { border-block-end-color: var(--line); }
 .hc-step.is-todo{opacity:.65}
 @media (max-width:1100px){.hc-steps ol{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:560px){.hc-steps ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* App confirm dialog (wire:confirm). */
+.hc-confirm{max-width:min(92vw,420px);padding:20px;margin:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.hc-confirm::backdrop{background:rgba(0,0,0,.6)}
+.hc-confirm p{margin:0 0 18px;line-height:1.7;white-space:pre-line}
+.hc-confirm div{display:flex;gap:10px;justify-content:flex-start}
+.hc-confirm button{min-height:44px;min-width:96px}
+
+/* Receiving mode (tablet, at the table): only the progress, the search and big cards remain. */
+.hc-recvmode .hc-norecv,.hc-recvmode .hc-page-head p,.hc-recvmode .hc-eyebrow,.hc-recvmode .hc-page-head a,.hc-recvmode .hc-page-head button:not([aria-pressed]){display:none!important}
+.hc-recvmode .hc-recv{position:sticky;top:0;z-index:5;background:var(--bg,var(--surface));padding-block:8px}
+.hc-recvmode .hc-toolbar{position:sticky;top:64px;z-index:4;background:var(--surface)}
+.hc-recvmode .hc-table thead{display:none}
+.hc-recvmode .hc-table,.hc-recvmode .hc-table tbody,.hc-recvmode .hc-table tr,.hc-recvmode .hc-table td{display:block}
+.hc-recvmode .hc-table tr{padding:14px;border-bottom:1px solid var(--line)}
+.hc-recvmode .hc-table td{padding:2px 0;border:0}
+.hc-recvmode .hc-table td:first-child{font-size:1.35rem;font-weight:800}
+.hc-recvmode .hc-table td:nth-child(3){display:none}
+.hc-recvmode .hc-table td.full{margin-block-start:10px}
+.hc-recvmode .hc-table td.full .hc-btn{width:100%;min-height:56px;font-size:1.05rem}
+.hc-recvmode #payout-search{min-height:52px;font-size:1.2rem}

@@ -68,3 +68,44 @@ document.addEventListener('alpine:init', () => {
         keep() { localStorage.setItem(store, JSON.stringify({ order: this.order, hidden: this.hidden })); },
     }));
 });
+
+// wire:confirm shows an app dialog instead of the browser's own box. The click is held, the dialog asks, and on "yes"
+// the same click is replayed once with window.confirm answering yes; Livewire's own check then lets it through.
+(() => {
+    const nativeConfirm = window.confirm.bind(window);
+    let replay = false;
+    window.confirm = (message) => { if (replay) { replay = false; return true; } return nativeConfirm(message); };
+    const words = () => (document.documentElement.lang || 'ar').startsWith('ar') ? { ok: 'تأكيد', no: 'إلغاء' } : { ok: 'Confirm', no: 'Cancel' };
+    const ask = (text) => new Promise((resolve) => {
+        const dialog = document.createElement('dialog');
+        dialog.className = 'hc-confirm';
+        dialog.setAttribute('aria-modal', 'true');
+        const p = document.createElement('p');
+        p.textContent = text;
+        const row = document.createElement('div');
+        const no = document.createElement('button');
+        const ok = document.createElement('button');
+        const w = words();
+        no.type = ok.type = 'button';
+        no.className = 'hc-btn hc-btn-secondary';
+        ok.className = 'hc-btn hc-btn-primary';
+        no.textContent = w.no;
+        ok.textContent = w.ok;
+        row.append(no, ok);
+        dialog.append(p, row);
+        document.body.append(dialog);
+        const done = (answer) => { dialog.close(); dialog.remove(); resolve(answer); };
+        no.addEventListener('click', () => done(false));
+        ok.addEventListener('click', () => done(true));
+        dialog.addEventListener('cancel', (e) => { e.preventDefault(); done(false); });
+        dialog.showModal();
+        no.focus();
+    });
+    document.addEventListener('click', (event) => {
+        const el = event.target instanceof Element ? event.target.closest('[wire\\:confirm]') : null;
+        if (!el || el.hasAttribute('disabled') || replay) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        ask(el.getAttribute('wire:confirm')).then((yes) => { if (yes) { replay = true; el.click(); replay = false; } });
+    }, true);
+})();

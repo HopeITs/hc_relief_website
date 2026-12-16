@@ -2,7 +2,7 @@
 @php($ar = app()->getLocale() === 'ar')
 @php($partnerName = $ar ? $h->partner_ar : ($h->partner_en ?: $h->partner_ar))
 @php($isCash = $h->kind === 'cash')
-<div>
+<div x-data="{ rm: localStorage.getItem('hcRecv') === '1' }" :class="{ 'hc-recvmode': rm }">
     @vite('resources/js/signature-pad.js')
     <header class="hc-page-head">
         <div>
@@ -18,6 +18,7 @@
             </p>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px">
+            @if($h->can_receive && $h->state !== 'draft')<button type="button" class="hc-btn hc-btn-secondary" :aria-pressed="rm ? 'true' : 'false'" @click="rm = !rm; localStorage.setItem('hcRecv', rm ? '1' : '0'); if (rm) $nextTick(() => document.getElementById('payout-search')?.focus())">{{ __('payouts.receive_mode') }}</button>@endif
             @php($canSeeAll = app(\App\Services\AccountAccess::class)->check(auth()->user(), $centerId, 'distributions.view'))
             <x-hc.button variant="secondary" icon="wallet" :href="route($canSeeAll ? 'distributions.index' : 'distribution-lists.index', ['locale' => app()->getLocale()])">{{ __($canSeeAll ? 'payouts.back' : 'payouts.back_lists') }}</x-hc.button>
             @if($h->rows > 0)<x-hc.button variant="secondary" icon="printer" :href="route('payouts.print', ['locale' => app()->getLocale(), 'center' => $centerId, 'partner' => $partnerId])" target="_blank" rel="noopener">{{ __('payouts.print') }}</x-hc.button>@endif
@@ -27,7 +28,7 @@
         </div>
     </header>
 
-    @if($canSeeAll)<x-distributions.steps :steps="app(\App\Services\Distributions\DistributionSteps::class)->for($centerId, (int) $h->distribution_id, app()->getLocale())"/>@endif
+    @if($canSeeAll)<div class="hc-norecv"><x-distributions.steps :steps="app(\App\Services\Distributions\DistributionSteps::class)->for($centerId, (int) $h->distribution_id, app()->getLocale())"/></div>@endif
     @if($h->can_reopen ?? false)
     <x-hc.card style="margin-block-end:16px" x-data="{ open: {{ $errors->has('reopen_reason') ? 'true' : 'false' }} }">
         <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
@@ -64,7 +65,7 @@
     <div style="margin-block-end:16px"><x-hc.alert type="warning">{{ __('payouts.open_event_draft') }}</x-hc.alert></div>
     @endif
 
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-block-end:16px">
+    <div class="hc-norecv" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-block-end:16px">
         <x-hc.stat :label="__('payouts.rows')" :value="number_format($h->rows)" />
         <x-hc.stat :label="__('payouts.received_count')" :value="number_format($h->received)" />
         @if($isCash)

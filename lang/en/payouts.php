@@ -139,4 +139,5 @@ return [
     'proxy_relation' => 'Relation to the family',
     'proxy_relation_hint' => 'For example: son, sister, neighbour.',
     'proxy_by' => 'Collected by proxy: :name (:relation)',
+    'receive_mode' => 'Receiving mode',
 ];
