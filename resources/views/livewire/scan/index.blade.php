@@ -10,10 +10,10 @@
                 <div class="hc-field" style="flex:1;min-width:200px"><label class="hc-label" for="scan-code">{{ __('card.code_label') }}</label><input id="scan-code" class="hc-input ltr" wire:model="code" maxlength="300" autocomplete="off" autofocus></div>
                 <x-hc.button type="submit" icon="check" wire:loading.attr="disabled">{{ __('card.scan_button') }}</x-hc.button>
             </form>
-            <div x-data="qrCamera()" x-cloak>
+            <div x-data="qrCamera()" x-cloak data-denied="{{ __('card.camera_denied') }}" data-none="{{ __('card.camera_none') }}" data-failed="{{ __('card.camera_failed') }}">
                 <x-hc.button type="button" variant="secondary" icon="eye" x-show="!on" @click="start()">{{ __('card.camera') }}</x-hc.button>
                 <x-hc.button type="button" variant="secondary" icon="x" x-show="on" @click="stop()">{{ __('card.camera_off') }}</x-hc.button>
-                <p class="hc-hint" x-show="unsupported" data-text="{{ __('card.camera_unsupported') }}" x-text="$el.dataset.text"></p>
+                <p class="hc-hint" role="alert" x-show="error" x-text="error"></p>
                 <video x-ref="video" x-show="on" playsinline muted style="width:100%;max-width:420px;border-radius:8px;margin-block-start:8px"></video>
             </div>
         </div>
@@ -39,5 +39,4 @@
     </x-hc.card>
     @endif
 
-    @vite('resources/js/qr-camera.js')
 </div>
