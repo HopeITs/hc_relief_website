@@ -18,8 +18,8 @@
 .hc-board-grid.is-editing .hc-w { outline: 2px dashed var(--line-strong); outline-offset: 4px; border-radius: var(--radius); }
 .hc-w-tools { position: absolute; inset-block-start: -14px; inset-inline-end: 8px; z-index: 3; display: flex; gap: 2px; padding: 2px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 999px; box-shadow: var(--shadow-sm); }
 .hc-w-tools .hc-btn { min-height: 28px; padding: 0 8px; }
-@media (max-width: 1100px) { .hc-w { grid-column: span 6; } .hc-w-m { grid-column: span 12; } }
-@media (max-width: 560px) { .hc-board-grid { gap: 12px; } .hc-w-s { grid-column: span 6; } }
+@media (max-width: 1100px) { .hc-w, .hc-w-s { grid-column: span 6; } .hc-w-m, .hc-w-l { grid-column: span 12; } }
+@media (max-width: 560px) { .hc-board-grid { gap: 12px; } .hc-w-s { grid-column: span 6; } .hc-w-m, .hc-w-l { grid-column: span 12; } .hc-w-body { padding-inline: 12px; overflow-x: auto; } .hc-w-head { padding-inline: 14px; } }
 
 /* stat tile: one number, one link */
 .hc-stat-w { display: grid; gap: 4px; align-content: start; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); text-decoration: none; color: inherit; transition: border-color .15s, transform .15s; }
@@ -75,7 +75,7 @@
 .hc-task.is-overdue .hc-task-when { color: var(--danger); font-weight: 700; }
 .hc-task-go { padding: 4px 12px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: .82rem; white-space: nowrap; background: var(--surface); }
 .hc-task:hover .hc-task-go { border-color: var(--brand); color: var(--brand); }
-@media (max-width: 560px) { .hc-task { flex-wrap: wrap; padding-inline: 14px; } .hc-task-when { order: 3; } }
+@media (max-width: 560px) { .hc-task { flex-wrap: wrap; padding-inline: 14px; } .hc-task-when { order: 3; } .hc-task-text strong, .hc-task-text small { white-space: normal; } }
 
 .hc-attn { list-style: none; margin: 0; padding: 0 12px 12px; display: grid; gap: 4px; }
 .hc-attn a { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 8px; text-decoration: none; color: inherit; background: var(--warn-soft); }
