@@ -12,7 +12,6 @@
     };
 @endphp
 <div class="hc-list-filters" x-data="{ open: false }" x-on:{{ $id }}-filters.window="open = ! open" wire:key="{{ $id }}-filter-area">
-    <x-filters.ask :done="$this->askDone" :unknown="$this->askUnknown"/>
     <div id="{{ $id }}-filters" class="hc-deck" x-show="open" x-cloak>
         <div class="hc-deck-fields">
             @foreach($table->filters as $key => $item)

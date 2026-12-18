@@ -11,8 +11,11 @@
 @endphp
 <div class="hc-ts hc-table-bar" role="search">
     <label class="sr-only" for="{{ $id }}-search">{{ __('tables.search') }}</label>
-    <input id="{{ $id }}-search" type="search" class="hc-input hc-ts-search" wire:model.live.debounce.400ms="search"
-           maxlength="{{ \App\Support\TableTools\TableSearch::MAX_LENGTH }}" placeholder="{{ $placeholder ?? __('tables.search_placeholder') }}" autocomplete="off">
+    <div class="hc-ts-box">
+        <x-hc.icon name="spark" :size="16"/>
+        <input id="{{ $id }}-search" type="search" class="hc-input hc-ts-search" wire:model.live.debounce.400ms="search" wire:keydown.enter="runSearchBox" dir="auto"
+               maxlength="{{ \App\Support\TableTools\TableSearch::MAX_LENGTH }}" placeholder="{{ ($placeholder ?? __('tables.search_placeholder')).' — '.__('tables.search_or_say') }}" autocomplete="off">
+    </div>
     @if($table->filters !== [])
         <button type="button" class="hc-chip" x-on:click="$dispatch('{{ $id }}-filters')" aria-controls="{{ $id }}-filters">
             <x-hc.icon name="filter" :size="14"/>{{ __('tables.filters') }}@if($table->state->filters !== [])<span class="hc-filter-count num">{{ count($table->state->filters) }}</span>@endif

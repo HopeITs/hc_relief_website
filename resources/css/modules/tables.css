@@ -63,7 +63,10 @@ html[data-density="compact"] .hc-table .hc-col-filters td { padding-block: 2px 6
 .hc-table-bar .hc-column-menu { inset-inline-start: auto; inset-inline-end: 0; min-width: min(300px, calc(100vw - 32px)); }
 .hc-table-bar .hc-export { flex-wrap: wrap; }
 .hc-table-alert { padding: 10px 20px 0; }
-@media (max-width: 720px) { .hc-table-bar .hc-ts-search { flex-basis: 100%; max-width: none; } }
+.hc-ts-box { position: relative; flex: 1 1 320px; min-width: 0; max-width: 640px; }
+.hc-ts-box > svg { position: absolute; inset-block-start: 50%; translate: 0 -50%; inset-inline-start: 12px; color: var(--brand); pointer-events: none; }
+.hc-ts-box .hc-ts-search { width: 100%; max-width: none; padding-inline-start: 36px; }
+@media (max-width: 720px) { .hc-ts-box { flex-basis: 100%; max-width: none; } }
 
 /* Filters of a list: a panel that opens under the toolbar; applied filters stay visible as removable chips. */
 .hc-filter-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 9px; background: var(--brand); color: #fff; font-size: .72rem; }

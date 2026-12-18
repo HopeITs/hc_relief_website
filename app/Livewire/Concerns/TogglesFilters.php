@@ -41,6 +41,21 @@ trait TogglesFilters
         $this->resetPage();
     }
 
+    /**
+     * Enter in the one search box: a sentence that names filters ("الإناث فوق 60 سنة") becomes those filters, and the words left over
+     * stay in the box as the search. Plain names and numbers name no filter and are left exactly as typed.
+     */
+    public function runSearchBox(): void
+    {
+        $text = mb_substr(trim($this->search), 0, self::ASK_LENGTH);
+        if ($text === '' || \App\Support\Filters\FilterAsk::parse($text, $this->askFields())['set'] === []) {
+            return;
+        }
+        $this->ask = $text;
+        $this->runAsk();
+        $this->reset('ask', 'askUnknown', 'askDone');
+    }
+
     /** @return array<string, array<string, mixed>> the list's own filters, described for the sentence box */
     protected function askFields(): array
     {
