@@ -15,6 +15,10 @@
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#be1f24">
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <link rel="apple-touch-icon" href="{{ asset('assets/icons/apple-touch-icon.png') }}">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <title>{{ $title ? $title.' · ' : '' }}{{ __('hc.brand') }}</title>
     <script>try { var t = localStorage.getItem('hc.theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; } catch (e) {}</script>
     <script>try { if (localStorage.getItem('hc-density') === 'compact') document.documentElement.dataset.density = 'compact'; } catch (e) {}</script>
@@ -54,6 +58,7 @@
             <div class="hc-dropdown" x-show="open" x-cloak>
                 <div class="who"><strong class="ltr">{{ $account->username }}</strong>{{ __('hc.signed_in') }}</div>
                 <a href="{{ route('account.password', ['locale' => $locale]) }}"><x-hc.icon name="shield" :size="18"/>{{ __('password.title') }}</a>
+                <div x-data="hcInstall()" x-show="can" x-cloak><button type="button" @click="install()"><x-hc.icon name="plus" :size="18"/>{{ __('hc.install_app') }}</button><p class="hc-hint" x-show="hint" style="padding:4px 12px;max-width:240px">{{ __('hc.install_ios') }}</p></div>
                 <form method="POST" action="{{ route('auth.logout', ['locale' => $locale]) }}">@csrf<button type="submit"><x-hc.icon name="logout" :size="18"/>{{ __('hc.logout') }}</button></form>
             </div>
         </div>

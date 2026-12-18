@@ -9,6 +9,8 @@
     <meta name="referrer" content="no-referrer">
     <meta name="theme-color" content="#be1f24">
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <link rel="apple-touch-icon" href="{{ asset('assets/icons/apple-touch-icon.png') }}">
     <title>{{ $title }} · {{ __('hc.brand') }}</title>
     <script>try { var t = localStorage.getItem('hc.theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; } catch (e) {}</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])

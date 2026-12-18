@@ -110,3 +110,20 @@ document.addEventListener('alpine:init', () => {
         ask(el.getAttribute('wire:confirm')).then((yes) => { if (yes) { replay = true; el.click(); replay = false; } });
     }, true);
 })();
+
+// Installable app: service worker + install button (the account menu shows it when the browser offers installation).
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+window.hcInstall = () => ({
+    prompt: null, ios: false, installed: window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, hint: false,
+    init() {
+        this.ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        if (window.__hcPrompt) this.prompt = window.__hcPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); this.prompt = e; });
+        window.addEventListener('appinstalled', () => { this.installed = true; this.prompt = null; });
+    },
+    get can() { return !this.installed && (this.prompt || this.ios); },
+    async install() {
+        if (this.prompt) { this.prompt.prompt(); await this.prompt.userChoice.catch(() => {}); this.prompt = null; } else { this.hint = !this.hint; }
+    },
+});
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__hcPrompt = e; });

@@ -6,7 +6,7 @@ return [
     'collapse_menu' => 'Collapse menu', 'expand_menu' => 'Expand menu',
     'navigation' => 'Main navigation', 'bottom_navigation' => 'Quick navigation', 'bottom_more' => 'More',
     'theme' => 'Theme', 'theme_light' => 'Light', 'theme_dark' => 'Dark', 'theme_auto' => 'Device setting',
-    'account' => 'Account', 'signed_in' => 'Signed in', 'logout' => 'Sign out', 'yes' => 'Yes', 'no' => 'No',
+    'account' => 'Account', 'install_app' => 'Install the app', 'install_ios' => 'In Safari: tap Share, then Add to Home Screen.', 'signed_in' => 'Signed in', 'logout' => 'Sign out', 'yes' => 'Yes', 'no' => 'No',
     'previous' => 'Previous', 'next' => 'Next', 'page' => 'Page :page of :pages',
     'show_password' => 'Show password', 'hide_password' => 'Hide password', 'caps_lock' => 'Caps Lock is on.',
     'soon' => 'Soon', 'soon_title' => 'Built in phase :task',

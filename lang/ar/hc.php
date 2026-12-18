@@ -6,7 +6,7 @@ return [
     'collapse_menu' => 'طيّ القائمة', 'expand_menu' => 'توسيع القائمة',
     'navigation' => 'التنقل الرئيسي', 'bottom_navigation' => 'التنقل السريع', 'bottom_more' => 'المزيد',
     'theme' => 'المظهر', 'theme_light' => 'فاتح', 'theme_dark' => 'داكن', 'theme_auto' => 'حسب الجهاز',
-    'account' => 'الحساب', 'signed_in' => 'مسجّل الدخول', 'logout' => 'تسجيل الخروج', 'yes' => 'نعم', 'no' => 'لا',
+    'account' => 'الحساب', 'install_app' => 'تثبيت التطبيق', 'install_ios' => 'في سفاري: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».', 'signed_in' => 'مسجّل الدخول', 'logout' => 'تسجيل الخروج', 'yes' => 'نعم', 'no' => 'لا',
     'previous' => 'السابق', 'next' => 'التالي', 'page' => 'صفحة :page من :pages',
     'show_password' => 'إظهار كلمة المرور', 'hide_password' => 'إخفاء كلمة المرور', 'caps_lock' => 'زر الأحرف الكبيرة (Caps Lock) مفعّل.',
     'soon' => 'قريباً', 'soon_title' => 'تُبنى في المرحلة :task',
