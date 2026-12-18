@@ -65,7 +65,7 @@ return new class extends Migration
         DB::table('distributions')->whereNull('city_id')->update(['city_id' => $aleppo]);
 
         foreach ([['team', 'زيارة فريق', 'Team visit'], ['donor', 'زيارة متبرع', 'Donor visit']] as $i => [$code, $ar, $en]) {
-            if (Schema::hasTable('visit_types') && ! DB::table('visit_types')->where('code', $code)->exists()) {
+            if (DB::table('visit_types')->exists() && ! DB::table('visit_types')->where('code', $code)->exists()) {
                 DB::table('visit_types')->insert(['code' => $code, 'name_ar' => $ar, 'name_en' => $en, 'sort_order' => 90 + $i, 'is_active' => true, 'created_at' => $now, 'updated_at' => $now]);
             }
         }

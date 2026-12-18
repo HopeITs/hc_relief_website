@@ -19,7 +19,7 @@ class ReferenceListsSeeder extends Seeder
         $this->lookup('denominations', [['روم أرثوذكس', 'Greek Orthodox'], ['روم كاثوليك', 'Melkite Catholic'], ['أرمن أرثوذكس', 'Armenian Orthodox'], ['سريان كاثوليك', 'Syriac Catholic'], ['لاتين', 'Latin'], ['موارنة', 'Maronite']]);
         $this->lookup('partner_groups', [['المجموعة الأولى', 'Group 1'], ['المجموعة الثانية', 'Group 2']]);
         $this->lookup('person_statuses', [['مقيم مع العائلة', 'Living with the family', true], ['مسافر', 'Travelling', false], ['متوفى', 'Deceased', false], ['مقيم مؤقتاً', 'Temporarily resident', true]], 'is_active_member');
-        $this->lookup('visit_types', [['قصة', 'Story', 'story'], ['فيديو', 'Video', 'video'], ['متابعة وتقييم', 'M&E', 'me'], ['متابعة', 'Follow-up', 'follow_up'], ['مقال الميلاد', 'Christmas article', 'christmas_article'], ['مقال الفصح', 'Easter article', 'easter_article']], 'code');
+        $this->lookup('visit_types', [['قصة', 'Story', 'story'], ['فيديو', 'Video', 'video'], ['متابعة وتقييم', 'M&E', 'me'], ['متابعة', 'Follow-up', 'follow_up'], ['مقال الميلاد', 'Christmas article', 'christmas_article'], ['مقال الفصح', 'Easter article', 'easter_article'], ['زيارة فريق', 'Team visit', 'team'], ['زيارة متبرع', 'Donor visit', 'donor']], 'code');
         $this->lookup('areas', [['العزيزية', 'Azizieh'], ['السليمانية', 'Sulaymaniyah'], ['الميدان', 'Midan'], ['الجميلية', 'Jamiliyah'], ['السريان', 'Syriac quarter']], null, $center);
         $this->lookup('visitors', [['زائر تجريبي 1', 'Test visitor 1'], ['زائر تجريبي 2', 'Test visitor 2'], ['زائر تجريبي 3', 'Test visitor 3']], null, $center);
     }

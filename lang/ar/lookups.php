@@ -47,6 +47,6 @@ return [
         'residences' => 'أماكن الإقامة', 'visit_types' => 'أنواع الزيارات', 'visitors' => 'الزوار',
         'work_kinds' => 'أنواع العمل', 'work_positions' => 'المناصب', 'work_places' => 'أماكن العمل',
         'work_sectors' => 'قطاعات العمل', 'experience_levels' => 'مستويات الخبرة', 'employment_types' => 'أنواع التوظيف',
-        'partner_groups' => 'مجموعات الجهات', 'age_ranges' => 'الفئات العمرية',
+        'partner_groups' => 'مجموعات الجهات', 'age_ranges' => 'الفئات العمرية', 'cities' => 'المدن',
     ],
 ];

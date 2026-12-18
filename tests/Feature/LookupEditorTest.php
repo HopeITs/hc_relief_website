@@ -33,13 +33,13 @@ class LookupEditorTest extends TestCase
         $center = $this->seedBase();
         $actor = $this->account('editor', 'administrator', $center);
         $catalog = app(LookupCatalog::class);
-        $this->assertCount(39, $catalog->tables());
+        $this->assertCount(40, $catalog->tables());
         foreach ($catalog->tables() as $table => $definition) {
             $values = $catalog->defaults($table);
             $values['name_ar'] = 'قيمة تجريبية';
             $values['name_en'] = 'Test value';
             if (array_key_exists('code', $values)) {
-                $values['code'] = 'test_code';
+                $values['code'] = $table === 'cities' ? 'T' : 'test_code';
             }
             $id = app(LookupEditor::class)->save($actor, $center, $table, null, $values + ['logo_path' => '../../forbidden', 'center_id' => 999]);
             $this->assertDatabaseHas($table, ['id' => $id, 'name_en' => 'Test value']);
@@ -48,7 +48,7 @@ class LookupEditorTest extends TestCase
             }
         }
         $this->assertDatabaseHas('programs', ['code' => 'test_code', 'logo_path' => null]);
-        $this->assertDatabaseCount('account_audit_events', 39);
+        $this->assertDatabaseCount('account_audit_events', 40);
     }
 
     public function test_livewire_creates_edits_orders_deactivates_searches_and_deletes(): void

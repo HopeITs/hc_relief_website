@@ -47,6 +47,6 @@ return [
         'residences' => 'Residences', 'visit_types' => 'Visit types', 'visitors' => 'Visitors',
         'work_kinds' => 'Work kinds', 'work_positions' => 'Work positions', 'work_places' => 'Work places',
         'work_sectors' => 'Work sectors', 'experience_levels' => 'Experience levels', 'employment_types' => 'Employment types',
-        'partner_groups' => 'Partner groups', 'age_ranges' => 'Age ranges',
+        'partner_groups' => 'Partner groups', 'age_ranges' => 'Age ranges', 'cities' => 'Cities',
     ],
 ];
