@@ -93,10 +93,22 @@
                     <option value="">{{ __('payouts.all') }}</option><option value="received">{{ __('payouts.received') }}</option><option value="pending">{{ __('payouts.pending') }}</option>
                 </select></div>
         </div>
+        @php($canBulk = $h->can_receive && $h->state !== 'draft')
+        @if($canBulk)
+        <div class="hc-toolbar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 16px 12px">
+            <x-hc.button type="button" variant="secondary" size="sm" icon="check" wire:click="selectAllPending" wire:loading.attr="disabled">{{ __('payouts.select_all') }}</x-hc.button>
+            @if($selected)
+            <span class="hc-hint" role="status">{{ __('payouts.selected_count', ['n' => number_format(count($selected))]) }}</span>
+            <x-hc.button type="button" size="sm" icon="check" wire:click="openBulk" wire:loading.attr="disabled">{{ __('payouts.confirm_selected') }}</x-hc.button>
+            <x-hc.button type="button" variant="ghost" size="sm" icon="x" wire:click="clearSelection">{{ __('payouts.clear_selection') }}</x-hc.button>
+            @endif
+        </div>
+        @endif
         <div class="hc-table-wrap">
             <table class="hc-table stack">
                 <caption class="sr-only">{{ __('payouts.title') }}</caption>
                 <thead><tr>
+                    @if($canBulk)<th scope="col"><span class="sr-only">{{ __('payouts.select') }}</span></th>@endif
                     <th scope="col">{{ __('payouts.family') }}</th><th scope="col">{{ __('payouts.receiver') }}</th><th scope="col">{{ __('payouts.members') }}</th>
                     <th scope="col">{{ __($isCash ? 'payouts.amount' : 'payouts.items') }}</th><th scope="col">{{ __('payouts.status') }}</th>
                     <th scope="col"><span class="sr-only">{{ __('payouts.actions') }}</span></th>
@@ -104,6 +116,7 @@
                 <tbody>
                 @forelse($rows as $row)
                     <tr wire:key="pl-{{ $row->id }}">
+                        @if($canBulk)<td class="full">@if(! $row->is_received && $row->family_id !== null)<input type="checkbox" wire:model.live="selected" value="{{ $row->family_id }}" aria-label="{{ __('payouts.select') }} {{ $row->code }}">@endif</td>@endif
                         <td data-label="{{ __('payouts.family') }}">@if($row->family_id === null || ! app(\App\Services\AccountAccess::class)->check(auth()->user(), $centerId, 'families.view'))<span>{{ $row->code }}</span>@else<a class="ltr" href="{{ route('families.show', ['locale' => app()->getLocale(), 'center' => $centerId, 'family' => $row->family_id]) }}">{{ $row->code }}</a>@endif@if($row->legacy_id) <x-hc.badge>{{ __('payouts.archive_dup') }}</x-hc.badge>@endif</td>
                         <td data-label="{{ __('payouts.receiver') }}" dir="auto">{{ $row->receiver ?: '—' }}</td>
                         <td data-label="{{ __('payouts.members') }}">{{ $row->members_count }}</td>
@@ -128,7 +141,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6"><x-hc.empty :title="__('payouts.empty')" icon="wallet">{{ __('payouts.empty_hint') }}</x-hc.empty></td></tr>
+                    <tr><td colspan="7"><x-hc.empty :title="__('payouts.empty')" icon="wallet">{{ __('payouts.empty_hint') }}</x-hc.empty></td></tr>
                 @endforelse
                 </tbody>
             </table>
@@ -237,6 +250,22 @@
             </div></form>
             <x-hc.button icon="x" type="button" variant="secondary" wire:click="close">{{ __('payouts.cancel') }}</x-hc.button>
         </div>
+    </x-hc.drawer>
+    @endif
+    @if($bulk && $canBulk)
+    <x-hc.drawer id="bulk-receive-drawer" :title="__('payouts.bulk_title', ['n' => number_format(count($selected))])">
+        <p class="hc-hint" style="margin-block-end:12px">{{ __('payouts.receive_hint') }}</p>
+        <form wire:submit="receiveSelected" style="display:grid;gap:16px">
+            <x-hc.field :label="__('payouts.date')" for="bulk-date" :error="$errors->first('date')" required>
+                <input id="bulk-date" type="date" class="hc-input ltr" wire:model="date" min="2000-01-01" max="{{ now()->toDateString() }}" required>
+            </x-hc.field>
+            @error('state')<x-hc.alert type="danger">{{ $message }}</x-hc.alert>@enderror
+            <x-hc.field :label="__('payouts.reason_label')" for="bulk-reason" :error="$errors->first('reason')" :hint="__('payouts.reason_hint')" required>
+                <textarea id="bulk-reason" class="hc-input" dir="auto" rows="3" wire:model="reason" maxlength="255" aria-invalid="{{ $errors->has('reason') ? 'true' : 'false' }}"></textarea>
+            </x-hc.field>
+            <x-hc.button type="submit" icon="check" wire:loading.attr="disabled">{{ __('payouts.save') }}</x-hc.button>
+            <x-hc.button icon="x" type="button" variant="secondary" wire:click="close">{{ __('payouts.cancel') }}</x-hc.button>
+        </form>
     </x-hc.drawer>
     @endif
 </div>

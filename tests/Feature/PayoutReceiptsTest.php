@@ -176,6 +176,20 @@ class PayoutReceiptsTest extends TestCase
         $this->assertTrue((bool) DB::table('distribution_partners')->where('id', $this->partner)->value('receipt_approved'));
     }
 
+    public function test_select_all_pending_and_confirm_selected_manually(): void
+    {
+        $this->actingAs($this->account('fin', 'finance', $this->center));
+        $t = Livewire::test(Lists::class, ['center' => $this->center, 'partner' => $this->partner])->call('generate')->call('approveList');
+        $t->call('openReceive', $this->a)->set('reason', 'الأب مسافر')->call('receive');
+        $t->call('selectAllPending');
+        $this->assertSame([$this->b], array_map('intval', $t->get('selected')));
+        $t->call('openBulk')->set('reason', '')->call('receiveSelected')->assertHasErrors('reason');
+        $t->set('reason', 'قائمة ورقية')->call('receiveSelected')->assertHasNoErrors();
+        $this->assertSame([], $t->get('selected'));
+        $this->assertTrue((bool) DB::table('payout_list_items')->where('family_id', $this->b)->value('is_received'));
+        $this->assertSame('manual', DB::table('payout_list_items')->where('family_id', $this->b)->value('receipt_method'));
+    }
+
     public function test_family_profile_tab_shows_receipt_details(): void
     {
         $this->approved();

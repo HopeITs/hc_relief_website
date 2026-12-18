@@ -112,6 +112,21 @@ final class PayoutReceipts
             ->paginate(50)->through(fn ($r) => $this->decode($r));
     }
 
+    /**
+     * Family ids still waiting for a receipt, under the same search as the page: what "select all" in the manual-confirmation bar picks.
+     *
+     * @return list<int>
+     */
+    public function pendingFamilyIds(Account $actor, int $center, int $partnerId, string $search = ''): array
+    {
+        $this->authorizeList($actor, $center, $partnerId, 'distributions.view');
+        $search = trim($search);
+
+        return $this->rows($center, $partnerId)->join('families as f', 'f.id', '=', 'pl.family_id')->where('pl.is_received', false)
+            ->when($search !== '', fn (Builder $q) => $q->where('f.code', 'like', '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_substr($search, 0, 20)).'%'))
+            ->orderBy('f.code')->pluck('pl.family_id')->map(fn ($id) => (int) $id)->all();
+    }
+
     /** Every row, for the A4 print. */
     public function all(Account $actor, int $center, int $partnerId): Collection
     {

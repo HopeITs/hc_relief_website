@@ -8,6 +8,7 @@ use App\Services\Budgets\PartnerBalances;
 use App\Services\Payouts\PayoutLists;
 use App\Services\Payouts\PayoutReceipts;
 use App\Services\Signatures\PayoutSignatures;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -37,6 +38,11 @@ class Lists extends Component
     public ?int $receivingFamily = null;
 
     public string $date = '';
+
+    /** Family ids ticked for one manual confirmation of many rows. */
+    public array $selected = [];
+
+    public bool $bulk = false;
 
     /** 'registered': the family's receiver came; 'other': someone came instead, this time only. */
     public string $who = 'registered';
@@ -78,6 +84,7 @@ class Lists extends Component
 
     public function updatedSearch(): void
     {
+        $this->selected = [];
         $this->resetPage();
     }
 
@@ -149,8 +156,53 @@ class Lists extends Component
         $this->reset('who', 'proxyMember', 'proxyName', 'proxyRelation');
     }
 
+    public function selectAllPending(): void
+    {
+        abort_unless($this->receipts()->header(auth()->user(), $this->centerId, $this->partnerId)->can_receive, 403);
+        $this->selected = $this->receipts()->pendingFamilyIds(auth()->user(), $this->centerId, $this->partnerId, $this->search);
+    }
+
+    public function clearSelection(): void
+    {
+        $this->selected = [];
+    }
+
+    public function openBulk(): void
+    {
+        abort_unless($this->receipts()->header(auth()->user(), $this->centerId, $this->partnerId)->can_receive, 403);
+        abort_if($this->selected === [], 422);
+        $this->resetValidation();
+        $this->bulk = true;
+        $this->date = now()->toDateString();
+        $this->reason = '';
+    }
+
+    /** One transaction per family (the service's own): a row received meanwhile is skipped, the rest still go through. */
+    public function receiveSelected(): void
+    {
+        abort_unless($this->bulk, 422);
+        $done = 0;
+        $skipped = 0;
+        foreach (array_values(array_unique(array_map('intval', $this->selected))) as $familyId) {
+            try {
+                $this->receipts()->receive(auth()->user(), $this->centerId, $this->partnerId, $familyId, ['method' => 'manual', 'reason' => $this->reason, 'date' => $this->date]);
+                $done++;
+            } catch (ValidationException $e) {
+                // A wrong reason, date or list state fails every row alike: show it instead of skipping them all.
+                if ($done === 0 && array_intersect(['reason', 'date', 'state', 'method'], array_keys($e->errors()))) {
+                    throw $e;
+                }
+                $skipped++;
+            }
+        }
+        $this->selected = [];
+        $this->close();
+        session()->flash('payouts_status', __('payouts.bulk_done', ['done' => $done, 'skipped' => $skipped]));
+    }
+
     public function close(): void
     {
+        $this->bulk = false;
         $this->reset('receivingFamily', 'date', 'reason', 'who', 'proxyMember', 'proxyName', 'proxyRelation');
         $this->resetValidation();
     }
