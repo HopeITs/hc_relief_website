@@ -37,6 +37,7 @@
     <div>
         <h1 dir="auto">{{ $h->name }}</h1>
         <p class="meta" dir="auto">{{ __($titled ? 'payouts.list_title' : 'payouts.partner') }}: {{ $partnerName }} · @if($programName){{ __('payouts.program') }}: {{ $programName }} · @endif {{ __($isCash ? 'payouts.kind_cash' : 'payouts.kind_in_kind') }}@if($h->distributed_on) · <span class="ltr">{{ substr($h->distributed_on, 0, 10) }}</span>@endif</p>
+        @if($h->location)<p class="meta" dir="auto">{{ __('distributions.fields.location') }}: {{ $h->location }}</p>@endif
         @if($h->budget_name)<p class="meta" dir="auto">{{ __('distributions.fields.budget_id') }}: {{ $h->budget_name }} · {{ __('budgets.fields.funder') }}: {{ $h->budget_funder }}</p>@endif
         @if($h->slots->isNotEmpty())<p class="meta">{{ __('payouts.slots') }}: @foreach($h->slots as $slot)<span class="ltr">{{ $slot->slot_date ? substr($slot->slot_date, 0, 10) : '' }}</span> {{ $slot->slot_time }}@if(!$loop->last) · @endif @endforeach</p>@endif
         <p class="meta">{{ __('payouts.state_'.$h->state) }}@if($h->list_approved_at) · {{ __('payouts.approved_at') }} <span class="ltr">{{ substr($h->list_approved_at, 0, 10) }}</span>@endif</p>

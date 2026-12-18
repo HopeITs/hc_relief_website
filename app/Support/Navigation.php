@@ -28,6 +28,7 @@ final class Navigation
             ['key' => 'distributions', 'icon' => 'wallet', 'route' => 'distributions.index', 'capability' => 'distributions.view'],
             ['key' => 'distribution_calendar', 'icon' => 'calendar', 'route' => 'distributions.calendar', 'capability' => 'distributions.view'],
             ['key' => 'distribution_lists', 'icon' => 'clipboard', 'route' => 'distribution-lists.index', 'capability' => 'distributions.view', 'or' => 'payouts.partner'],
+            ['key' => 'scan', 'icon' => 'check', 'route' => 'scan.show', 'capability' => 'payouts.receive', 'or' => 'payouts.partner'],
             ['key' => 'orphans', 'icon' => 'clipboard', 'route' => 'distributions.orphans', 'capability' => 'distributions.view'],
             ['key' => 'catalogue', 'icon' => 'layers', 'route' => 'distributions.catalogue', 'capability' => 'distributions.view'],
             ['key' => 'payout_scales', 'icon' => 'coins', 'route' => 'distributions.scales', 'capability' => 'distributions.view'],

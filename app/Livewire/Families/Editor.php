@@ -37,6 +37,7 @@ class Editor extends Component
         $this->selectedCenter = $this->centerId;
         $this->form = array_fill_keys(FamilyData::FIELDS, '');
         $this->form['lives_with_other_family'] = false;
+        $this->form['city_id'] = (string) (DB::table('cities')->where('is_active', true)->orderBy('id')->value('id') ?? '');
         if ($family !== null) {
             $profile = app(FamilyService::class)->profile(auth()->user(), $this->centerId, $family);
             foreach (FamilyData::FIELDS as $field) {

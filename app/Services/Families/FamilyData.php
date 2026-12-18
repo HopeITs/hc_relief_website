@@ -11,7 +11,7 @@ final class FamilyData
 {
     public const FIELDS = [
         'code', 'booklet_number', 'denomination_id', 'area_id', 'address', 'building_no', 'floor',
-        'latitude', 'longitude', 'landline', 'mobile', 'lives_with_other_family', 'notes', 'partner_notes',
+        'latitude', 'longitude', 'landline', 'mobile', 'lives_with_other_family', 'notes', 'partner_notes', 'city_id', 'visit_suitable',
     ];
 
     public static function clean(array $input): array
@@ -51,6 +51,8 @@ final class FamilyData
             'lives_with_other_family' => ['sometimes', 'required', 'boolean'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:65535'],
             'partner_notes' => ['sometimes', 'nullable', 'string', 'max:65535'],
+            'city_id' => ['sometimes', 'nullable', 'integer', Rule::exists('cities', 'id')],
+            'visit_suitable' => ['sometimes', 'nullable', 'boolean'],
         ];
         $data = self::validate($input, $rules);
         if (array_key_exists('latitude', $data) || array_key_exists('longitude', $data)) {

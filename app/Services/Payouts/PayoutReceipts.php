@@ -60,7 +60,7 @@ final class PayoutReceipts
             ->leftJoin('partners as pa', 'pa.id', '=', 'pp.partner_id')->leftJoin('programs as pr', 'pr.id', '=', DB::raw('COALESCE(pp.program_id, d.program_id)'))
             ->leftJoin('budgets as b', 'b.id', '=', 'd.budget_id')->leftJoin('partners as funder', 'funder.id', '=', 'b.funder_partner_id')
             ->where('dp.id', $partnerId)->where('dp.center_id', $center)->where('d.center_id', $center)->whereNull('dp.deleted_at')->whereNull('d.deleted_at')
-            ->selectRaw('dp.id, dp.partner_program_id, dp.admin_cost, dp.list_approved, dp.list_approved_at, dp.receipt_approved, dp.receipt_approved_at, d.id as distribution_id, d.name, d.kind, d.audience, d.distributed_on, d.notes,
+            ->selectRaw('dp.id, dp.partner_program_id, dp.admin_cost, dp.list_approved, dp.list_approved_at, dp.receipt_approved, dp.receipt_approved_at, d.id as distribution_id, d.name, d.kind, d.audience, d.distributed_on, d.notes, d.location,
                 COALESCE(pa.name_ar, dp.title) as partner_ar, COALESCE(pa.name_en, dp.title) as partner_en, pr.id as program_id, pr.code as program_code, pr.name_ar as program_ar, pr.name_en as program_en, pr.logo_path as program_logo,
                 b.id as budget_id, b.name as budget_name, COALESCE(funder.name_ar, b.funder_name) as budget_funder')
             ->first();
@@ -91,7 +91,7 @@ final class PayoutReceipts
 
         // Left join: an archived desktop row may have no family (schema v6); it still belongs to the list and its totals.
         return $this->rows($center, $partnerId)->leftJoin('families as f', 'f.id', '=', 'pl.family_id')->leftJoin('accounts as a', 'a.id', '=', 'pl.received_by')
-            ->select(['pl.id', 'pl.family_id', 'f.code', 'pl.members_count', 'pl.amount', 'pl.items', 'pl.is_received', 'pl.received_at', 'pl.receipt_method', 'pl.manual_reason', 'pl.proxy_name', 'pl.proxy_relation', 'pl.proxy_outside', 'pl.legacy_id', 'a.name as received_by_name'])
+            ->leftJoin('cities as ci', 'ci.id', '=', 'f.city_id')->select(['pl.id', 'pl.family_id', DB::raw(\App\Support\FamilyCodes::sql('f').' as code'), 'pl.members_count', 'pl.amount', 'pl.items', 'pl.is_received', 'pl.received_at', 'pl.receipt_method', 'pl.manual_reason', 'pl.proxy_name', 'pl.proxy_relation', 'pl.proxy_outside', 'pl.legacy_id', 'a.name as received_by_name'])
             ->selectSub((clone $receiver)->selectRaw("TRIM(CONCAT_WS(' ', p.first_name, p.father_name, p.last_name))"), 'receiver')
             ->orderBy('f.code')->orderBy('pl.id');
     }
@@ -105,7 +105,10 @@ final class PayoutReceipts
         $status = count($statuses) === 1 ? $statuses[0] : '';
 
         return $this->detailed($center, $partnerId)
-            ->when($search !== '', fn (Builder $q) => $q->where('f.code', 'like', '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_substr($search, 0, 20)).'%'))
+            ->when($search !== '', function (Builder $q) use ($search) {
+                $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_substr($search, 0, 20)).'%';
+                $q->where(fn (Builder $w) => $w->where('f.code', 'like', $like)->orWhereRaw(\App\Support\FamilyCodes::sql('f').' like ?', [$like]));
+            })
             ->when(isset($filters['family_id']), fn (Builder $q) => $q->where('pl.family_id', (int) $filters['family_id']))
             ->when($status === 'received', fn (Builder $q) => $q->where('pl.is_received', true))
             ->when($status === 'pending', fn (Builder $q) => $q->where('pl.is_received', false))
@@ -122,8 +125,11 @@ final class PayoutReceipts
         $this->authorizeList($actor, $center, $partnerId, 'distributions.view');
         $search = trim($search);
 
-        return $this->rows($center, $partnerId)->join('families as f', 'f.id', '=', 'pl.family_id')->where('pl.is_received', false)
-            ->when($search !== '', fn (Builder $q) => $q->where('f.code', 'like', '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_substr($search, 0, 20)).'%'))
+        return $this->rows($center, $partnerId)->join('families as f', 'f.id', '=', 'pl.family_id')->leftJoin('cities as ci', 'ci.id', '=', 'f.city_id')->where('pl.is_received', false)
+            ->when($search !== '', function (Builder $q) use ($search) {
+                $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_substr($search, 0, 20)).'%';
+                $q->where(fn (Builder $w) => $w->where('f.code', 'like', $like)->orWhereRaw(\App\Support\FamilyCodes::sql('f').' like ?', [$like]));
+            })
             ->orderBy('f.code')->pluck('pl.family_id')->map(fn ($id) => (int) $id)->all();
     }
 

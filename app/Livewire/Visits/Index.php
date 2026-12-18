@@ -3,6 +3,8 @@
 namespace App\Livewire\Visits;
 
 use App\Livewire\Concerns\WithTable;
+use App\Services\AccountAccess;
+use App\Support\FamilyCodes;
 use App\Tables\VisitsTable;
 use Livewire\Component;
 
@@ -10,13 +12,32 @@ class Index extends Component
 {
     use WithTable;
 
+    /** The code of the family a new visit is for (typed with or without its city letter). */
+    public string $newFamily = '';
+
     protected function tableDefinition(): string
     {
         return VisitsTable::class;
     }
 
+    /** A visit can start from the agenda, not only from a family's file: type the family code and go to the form. */
+    public function startVisit(): void
+    {
+        $this->resetErrorBag('newFamily');
+        foreach (app(AccountAccess::class)->centers(auth()->user(), 'visits.manage') as $center) {
+            $family = FamilyCodes::resolve((int) $center->id, $this->newFamily);
+            if ($family !== null) {
+                $this->redirectRoute('visits.create', ['locale' => app()->getLocale(), 'center' => $center->id, 'family' => $family]);
+
+                return;
+            }
+        }
+        $this->addError('newFamily', __('visits.family_not_found'));
+    }
+
     public function render()
     {
-        return view('livewire.visits.index', $this->table())->layout('components.layouts.hc', ['title' => __('visits.title')]);
+        return view('livewire.visits.index', $this->table() + ['canAdd' => app(AccountAccess::class)->centers(auth()->user(), 'visits.manage')->isNotEmpty()])
+            ->layout('components.layouts.hc', ['title' => __('visits.title')]);
     }
 }

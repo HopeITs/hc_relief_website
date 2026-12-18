@@ -161,6 +161,10 @@
             @include('livewire.distributions.setup.contents')
             @endif
 
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+                <x-hc.field :label="__('distributions.fields.city_id')" for="dist-city" :error="$errors->first('city_id')"><select id="dist-city" class="hc-select" wire:model="form.city_id" @disabled(!$canManage)>@foreach(DB::table('cities')->where('is_active', true)->orderBy('id')->get() as $city)<option value="{{ $city->id }}">{{ app()->getLocale() === 'ar' ? $city->name_ar : ($city->name_en ?: $city->name_ar) }}</option>@endforeach</select></x-hc.field>
+                <x-hc.field :label="__('distributions.fields.location')" for="dist-location" :error="$errors->first('location')"><input id="dist-location" class="hc-input" dir="auto" maxlength="150" wire:model="form.location" @disabled(!$canManage)></x-hc.field>
+            </div>
             <x-hc.field :label="__('distributions.fields.notes')" for="dist-notes" :error="$errors->first('notes')">
                 <textarea id="dist-notes" class="hc-input" rows="3" dir="auto" wire:model="form.notes" maxlength="5000" @disabled(!$canManage)></textarea>
             </x-hc.field>

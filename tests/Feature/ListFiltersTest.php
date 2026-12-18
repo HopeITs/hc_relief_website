@@ -23,8 +23,8 @@ class ListFiltersTest extends TestCase
         }
         $codes = fn (array $filters) => app(TableQuery::class)->prepare($admin, TableRegistry::get('families'), ['filters' => $filters])->query()->get()->pluck('code')->all();
 
-        $this->assertSame(['FL001'], $codes(['area' => (string) $areas[0]]));
-        $this->assertSame(['FL001', 'FL002'], $codes(['area' => [(string) $areas[0], (string) $areas[1], '999999']]));
+        $this->assertSame(['AFL001'], $codes(['area' => (string) $areas[0]]));
+        $this->assertSame(['AFL001', 'AFL002'], $codes(['area' => [(string) $areas[0], (string) $areas[1], '999999']]));
         $this->assertCount(3, $codes(['area' => ['999999']]));
         $this->assertCount(3, $codes(['created_between' => ['from' => now()->toDateString(), 'to' => '']]));
         $this->assertSame([], $codes(['created_between' => ['from' => '', 'to' => '2000-01-01']]));

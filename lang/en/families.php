@@ -8,7 +8,7 @@ return [
     'flags' => ['evaluation' => 'Under evaluation', 'approval' => 'Approved', 'pdm' => 'PDM', 'pvm' => 'PVM'],
     'fields' => [
         'code' => 'Family code', 'booklet_number' => 'Family booklet number', 'denomination_id' => 'Denomination',
-        'area_id' => 'Area', 'address' => 'Address', 'building_no' => 'Building number', 'floor' => 'Floor',
+        'city_id' => 'City', 'visit_suitable' => 'Suitable for a visit', 'area_id' => 'Area', 'address' => 'Address', 'building_no' => 'Building number', 'floor' => 'Floor',
         'latitude' => 'Latitude', 'longitude' => 'Longitude', 'landline' => 'Landline', 'mobile' => 'Mobile',
         'lives_with_other_family' => 'Lives with another family', 'notes' => 'Notes', 'partner_notes' => 'Partner notes',
         'flag' => 'Flag', 'is_on' => 'Enabled', 'note' => 'Note', 'other_family_id' => 'Other family',

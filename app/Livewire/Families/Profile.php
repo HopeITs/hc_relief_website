@@ -118,10 +118,11 @@ class Profile extends Component
         $actors = $history ? DB::table('accounts')->whereIn('id', collect($history->items())->pluck('account_id')->filter())->pluck('name', 'id')->all() : [];
 
         $attachmentCount = app(AttachmentStore::class)->counts(auth()->user(), $this->centerId, 'family', [$this->familyId])[$this->familyId] ?? 0;
+        $canCard = app(\App\Services\FamilyCards\FamilyCards::class)->eligible($this->centerId, $this->familyId);
 
-        return view('livewire.families.profile', compact('profile', 'tabs', 'canManage', 'rows', 'history', 'candidates', 'labels', 'actors', 'attachmentCount') + ['canAddPerson' => $this->tab === 'people' && app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'people.manage'),
+        return view('livewire.families.profile', compact('profile', 'tabs', 'canManage', 'rows', 'history', 'candidates', 'labels', 'actors', 'attachmentCount', 'canCard') + ['canAddPerson' => $this->tab === 'people' && app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'people.manage'),
             'canAddVisit' => $this->tab === 'visits' && app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'visits.manage'),
             'canAddComplaint' => $this->tab === 'complaints' && app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'complaints.manage')])
-            ->layout('components.layouts.hc', ['title' => __('family-ui.file').' · '.$profile['family']['code']]);
+            ->layout('components.layouts.hc', ['title' => __('family-ui.file').' · '.($profile['family']['full_code'] ?? $profile['family']['code'])]);
     }
 }

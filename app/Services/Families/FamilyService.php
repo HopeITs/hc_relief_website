@@ -2,6 +2,7 @@
 
 namespace App\Services\Families;
 
+use App\Support\FamilyCodes;
 use App\Models\Account;
 use App\Services\AccountAuditTrail;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -28,6 +29,8 @@ final class FamilyService
             ->where(fn ($query) => $query->where('link.family_id', $id)->orWhere('link.other_family_id', $id))
             ->orderBy('other.code')->get(['link.id', 'other.id as family_id', 'other.code', 'link.note'])->map(fn ($link) => (array) $link)->all();
 
+        $row['full_code'] = FamilyCodes::show($row['code'] ?? null, $row['city_id'] ?? null);
+
         return ['family' => $row, 'can_view_contacts' => $contacts,
             'flags' => DB::table('family_status_flags')->where('center_id', $center)->where('family_id', $id)->whereNull('deleted_at')->orderBy('flag')->get()->map(fn ($flag) => (array) $flag)->all(),
             'cohabitations' => $links];
@@ -47,6 +50,8 @@ final class FamilyService
             $lists[$table] = $query->where(fn ($q) => $q->where('is_active', true)->when($family?->$column !== null, fn ($q) => $q->orWhere('id', $family->$column)))
                 ->orderBy('sort_order')->orderBy('id')->get(['id', 'name_ar', 'name_en', 'is_active'])->map(fn ($row) => (array) $row)->all();
         }
+
+        $lists['cities'] = DB::table('cities')->where(fn ($q) => $q->where('is_active', true)->when($family?->city_id !== null, fn ($q) => $q->orWhere('id', $family->city_id)))->orderBy('id')->get(['id', 'name_ar', 'name_en', 'is_active'])->map(fn ($row) => (array) $row)->all();
 
         return $lists;
     }
@@ -77,6 +82,7 @@ final class FamilyService
                 // Audit readers need to know that contacts changed, without receiving the phone numbers.
                 $changes = $changes === null ? null : array_map(fn (array $change) => in_array($change['field'], ['mobile', 'landline'], true) ? ['field' => $change['field'], 'hidden' => true] : $change, $changes);
                 if ($id === null) {
+                    $data['city_id'] = $data['city_id'] ?? ((int) DB::table('cities')->where('is_active', true)->orderBy('id')->value('id') ?: null);
                     $data += ['center_id' => $center, 'lives_with_other_family' => false, 'created_by' => $actor->id, 'created_at' => now()];
                     $id = (int) DB::table('families')->insertGetId($data + ['updated_by' => $actor->id, 'updated_at' => now()]);
                 } else {

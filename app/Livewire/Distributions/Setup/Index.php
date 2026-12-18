@@ -205,7 +205,7 @@ class Index extends Component
         $this->close();
         $default = $this->service()->scales($this->centerId)->firstWhere('is_default', true);
         $this->form = ['name' => '', 'kind' => 'cash', 'program_id' => (string) DB::table('programs')->where('is_active', true)->orderBy('sort_order')->orderBy('id')->value('id'),
-            'distributed_on' => '', 'exchange_rate' => '', 'payout_scale_id' => $default ? (string) $default->id : '', 'notes' => '', 'items' => [], 'kits' => [],
+            'distributed_on' => '', 'exchange_rate' => '', 'payout_scale_id' => $default ? (string) $default->id : '', 'notes' => '', 'city_id' => (string) DB::table('cities')->where('is_active', true)->orderBy('id')->value('id'), 'location' => '', 'items' => [], 'kits' => [],
             'audience' => 'program_partners', 'budget_id' => '', 'in_kind_cost' => '', 'cost_currency' => null, 'links' => []];
         $this->pickLinks();
         $this->open = true;
@@ -217,7 +217,7 @@ class Index extends Component
         $row = $this->service()->find(auth()->user(), $this->centerId, $id);
         $this->close();
         $this->form = ['name' => $row->name, 'kind' => $row->kind, 'program_id' => (string) $row->program_id, 'distributed_on' => (string) ($row->distributed_on ? substr($row->distributed_on, 0, 10) : ''),
-            'exchange_rate' => $row->exchange_rate === null ? '' : rtrim(rtrim((string) $row->exchange_rate, '0'), '.'), 'payout_scale_id' => (string) $row->payout_scale_id, 'notes' => (string) $row->notes,
+            'exchange_rate' => $row->exchange_rate === null ? '' : rtrim(rtrim((string) $row->exchange_rate, '0'), '.'), 'payout_scale_id' => (string) $row->payout_scale_id, 'notes' => (string) $row->notes, 'city_id' => (string) $row->city_id, 'location' => (string) $row->location,
             'items' => $row->items->whereNull('distribution_kit_id')->values()->map(fn ($i) => ['id' => $i->id, 'item_name' => $i->item_name, 'unit' => $i->unit, 'category_id' => (string) $i->category_id,
                 'quantity' => $i->basis === 'tiers' ? '' : Entitlement::trim($i->quantity), 'basis' => $i->basis, 'tiers' => $this->formTiers($i->rule)])->all(),
             'kits' => $row->kits->map(fn ($k) => ['id' => $k->id, 'kit_id' => $k->kit_id, 'name' => $k->name, 'basis' => $k->basis, 'quantity' => $k->basis === 'tiers' ? '' : Entitlement::trim($k->quantity), 'tiers' => $this->formTiers($k->rule),

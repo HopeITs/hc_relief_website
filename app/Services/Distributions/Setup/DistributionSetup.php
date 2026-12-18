@@ -325,6 +325,13 @@ final class DistributionSetup
             $errors['kind'] = __('distributions.errors.kind_mix');
         }
         $notes = is_string($input['notes'] ?? null) ? trim($input['notes']) : '';
+        $location = \App\Support\Text::line($input['location'] ?? null);
+        if (mb_strlen($location) > 150) {
+            $errors['location'] = __('distributions.errors.location');
+        }
+        if (filled($input['city_id'] ?? null) && ! DB::table('cities')->where('id', (int) $input['city_id'])->exists()) {
+            $errors['city_id'] = __('distributions.errors.city');
+        }
         if (strlen($notes) > 65000) {
             $errors['notes'] = __('distributions.errors.notes');
         }
@@ -334,6 +341,7 @@ final class DistributionSetup
         return ['errors' => $errors, 'items' => is_array($input['items'] ?? null) ? array_values($input['items']) : [], 'kits' => is_array($input['kits'] ?? null) ? array_values($input['kits']) : [], 'values' => [
             'name' => $name, 'kind' => $kind, 'program_id' => $program, 'distributed_on' => $date === '' ? null : $date, 'exchange_rate' => $rate,
             'payout_scale_id' => $scale, 'notes' => $notes === '' ? null : $notes,
+            'city_id' => filled($input['city_id'] ?? null) && is_numeric($input['city_id']) ? (int) $input['city_id'] : null, 'location' => $location === '' ? null : $location,
         ]];
     }
 

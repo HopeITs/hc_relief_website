@@ -97,6 +97,8 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
         Route::get('/distributions/scales', Scales::class)->name('distributions.scales');
         Route::get('/distributions/catalogue', Catalogue::class)->name('distributions.catalogue');
         Route::get('/distributions/orphans', OrphanRows::class)->name('distributions.orphans');
+        Route::get('/scan/{token?}', App\Livewire\Scan\Index::class)->where('token', '[A-Za-z0-9]{24}')->name('scan.show');
+        Route::get('/families/{center}/{family}/card', App\Http\Controllers\FamilyCardController::class)->whereNumber('center')->whereNumber('family')->name('families.card');
         Route::get('/distributions/orphans/csv', function (Request $request) {
             $center = (int) $request->query('center');
             $body = app(App\Services\Payouts\OrphanRows::class)->csv($request->user(), $center);

@@ -41,6 +41,7 @@ final class DeskCards
         }
         if ($can('visits.view')) {
             $cards[] = ['visits_due', DB::table('visits')->where('center_id', $center)->whereNull('deleted_at')->where('state', 'scheduled')->where('scheduled_on', '<=', $today)->count(), 'visits.index', 'warn'];
+            $cards[] = ['visits_upcoming', DB::table('visits')->where('center_id', $center)->whereNull('deleted_at')->where('state', 'scheduled')->whereBetween('scheduled_on', [$today, now()->addDays(7)->toDateString()])->count(), 'visits.index', 'brand'];
         }
         if ($can('distributions.view')) {
             $cards[] = ['lists_pending', DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->where('dp.center_id', $center)
@@ -55,6 +56,8 @@ final class DeskCards
         }
         if ($can('families.view')) {
             $cards[] = ['active_families', DB::table('family_enrollments')->where('center_id', $center)->where('is_active', true)->whereNull('deleted_at')->distinct()->count('family_id'), 'families.active', 'neutral'];
+            $cards[] = ['suitable_unvisited', DB::table('families as fa')->where('fa.center_id', $center)->whereNull('fa.deleted_at')->where('fa.visit_suitable', true)
+                ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('visits as v')->whereColumn('v.family_id', 'fa.id')->whereNull('v.deleted_at')->where('v.state', 'done')->where('v.visited_on', '>=', now()->subYear()->toDateString()))->count(), 'families.index', 'warn'];
             $cards[] = ['new_families', DB::table('families')->where('center_id', $center)->whereNull('deleted_at')->where('created_at', '>=', $month.' 00:00:00')->count(), 'families.index', 'neutral'];
         }
         if ($can('audit.view')) {

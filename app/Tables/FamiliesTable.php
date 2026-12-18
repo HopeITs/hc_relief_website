@@ -69,6 +69,7 @@ final class FamiliesTable extends TableDefinition
             ->leftJoin('partner_programs as pp', fn ($j) => $j->on('pp.id', '=', 'e.partner_program_id')->on('pp.center_id', '=', 'e.center_id'))
             ->leftJoin('partners as pa', fn ($j) => $j->on('pa.id', '=', 'pp.partner_id')->on('pa.center_id', '=', 'pp.center_id'))
             ->leftJoin('programs as pr', 'pr.id', '=', 'pp.program_id')
+            ->leftJoin('cities as ci', 'ci.id', '=', 'f.city_id')
             ->leftJoin('denominations as d', 'd.id', '=', 'f.denomination_id')->whereNull('f.deleted_at')->select('f.id', 'f.center_id');
     }
 
@@ -77,7 +78,7 @@ final class FamiliesTable extends TableDefinition
         $name = app()->getLocale() === 'ar' ? 'name_ar' : 'name_en';
 
         return [
-            new Column('code', 'families.fields.code', 'f.code', sortable: true, searchable: true),
+            new Column('code', 'families.fields.code', \App\Support\FamilyCodes::sql('f'), sortable: true, searchable: true),
             new Column('active', 'family-ui.active_filter', 'e.id IS NOT NULL', sortable: true, value: fn ($r) => __($r->active ? 'family-ui.active_yes' : 'family-ui.active_no')),
             new Column('receiver', 'desk.cols.receiver', self::RECEIVER, searchable: true, visible: false),
             new Column('program', 'desk.cols.program', 'pr.code', sortable: true, searchable: true, visible: false),
@@ -127,6 +128,9 @@ final class FamiliesTable extends TableDefinition
                     default => $q->whereIn('f.id', array_keys($this->matched(), (int) substr((string) $v, 1), true) ?: [0]),
                 }),
             Filter::dates('created_between', 'family-ui.created', 'f.created_at'),
+            new Filter('visit_suitable', 'families.fields.visit_suitable', fn ($ids) => ['yes' => __('tables.yes'), 'no' => __('tables.no'), 'unknown' => __('family-ui.unknown')],
+                fn ($q, $v) => match ($v) { 'yes' => $q->where('f.visit_suitable', true), 'no' => $q->where('f.visit_suitable', false), default => $q->whereNull('f.visit_suitable') }),
+            new Filter('city', 'families.fields.city_id', fn ($ids) => DB::table('cities')->orderBy('id')->pluck($name, 'id')->all(), fn ($q, $v) => $q->where('f.city_id', (int) $v)),
             new Filter('shared', 'families.fields.lives_with_other_family', fn ($ids) => ['yes' => __('tables.yes'), 'no' => __('tables.no')], fn ($q, $v) => $q->where('f.lives_with_other_family', $v === 'yes')),
         ];
     }

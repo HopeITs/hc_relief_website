@@ -51,7 +51,7 @@ return [
     'fields' => [
         'audience' => 'Who receives', 'budget_id' => 'Budget', 'in_kind_cost' => 'Cost of the goods',
         'name' => 'Distribution name', 'kind' => 'Kind', 'program_id' => 'Program', 'distributed_on' => 'Distribution date', 'payout_scale_id' => 'Payout scale',
-        'exchange_rate' => 'Exchange rate', 'notes' => 'Notes', 'item_name' => 'Item', 'unit' => 'Unit', 'quantity' => 'Quantity', 'basis' => 'Basis',
+        'exchange_rate' => 'Exchange rate', 'city_id' => 'City', 'location' => 'Place of the distribution', 'notes' => 'Notes', 'item_name' => 'Item', 'unit' => 'Unit', 'quantity' => 'Quantity', 'basis' => 'Basis',
     ],
     'no_program' => 'No specific program', 'choose_scale' => 'Choose a scale', 'no_scales' => 'No scales yet; create one under "Payout scales".',
     'rate_hint' => 'Optional; Syrian pounds per unit of the grant currency.',
@@ -85,7 +85,7 @@ return [
         'kind_mix' => 'An in-kind distribution has no payout scale or exchange rate.',
         'date' => 'Invalid date (between 2000 and 2100).',
         'rate' => 'The exchange rate is a positive number with at most four decimals.',
-        'notes' => 'The notes are too long.',
+        'notes' => 'The notes are too long.', 'location' => 'The place is too long.', 'city' => 'The city does not exist.',
         'program' => 'Choose an active program.',
         'scale_required' => 'Choose the payout scale for a cash distribution.',
         'items_on_cash' => 'A cash distribution has no items. Change the kind to in kind.',
