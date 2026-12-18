@@ -52,7 +52,7 @@ class Index extends Component
 
     private function blankForm(): array
     {
-        return ['name_ar' => '', 'name_en' => '', 'year' => (string) now()->year, 'program_id' => '', 'sort_order' => '0', 'is_active' => true];
+        return ['name_ar' => '', 'name_en' => '', 'valid_from' => now()->startOfYear()->toDateString(), 'valid_to' => now()->endOfYear()->toDateString(), 'program_id' => '', 'sort_order' => '0', 'is_active' => true];
     }
 
     private function blankCondition(): array
@@ -76,7 +76,7 @@ class Index extends Component
         abort_if($criterion === null, 404);
         $this->resetValidation();
         $this->editing = $id;
-        $this->form = ['name_ar' => $criterion->name_ar, 'name_en' => (string) $criterion->name_en, 'year' => (string) $criterion->year, 'program_id' => (string) ($criterion->program_id ?? ''),
+        $this->form = ['name_ar' => $criterion->name_ar, 'name_en' => (string) $criterion->name_en, 'valid_from' => (string) ($criterion->valid_from ?? $criterion->year.'-01-01'), 'valid_to' => (string) ($criterion->valid_to ?? $criterion->year.'-12-31'), 'program_id' => (string) ($criterion->program_id ?? ''),
             'sort_order' => (string) $criterion->sort_order, 'is_active' => (bool) $criterion->is_active];
         $this->conditions = $criterion->conditions->map(fn ($k) => ['field' => $k->field, 'operator' => $k->operator, 'value' => $k->value ?? '', 'is_exclusion' => (bool) $k->is_exclusion, 'note' => (string) $k->note])->all();
         $this->open = true;

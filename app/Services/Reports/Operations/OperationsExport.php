@@ -64,6 +64,9 @@ final class OperationsExport
 
                 return [[__('operations.account'), __('operations.cols.families'), __('operations.cols.people'), __('operations.cols.visits'), __('operations.cols.complaints'), __('operations.cols.closed'), __('operations.cols.receipts'), __('operations.cols.events')], $rows];
             })(),
+            'received_families' => [[__('operations.family'), __('operations.receiver'), __('operations.times_received'), __('operations.received_dates')],
+                $r->receivedFamilies($actor, $center, (string) ($p['from'] ?? now()->startOfMonth()->toDateString()), (string) ($p['to'] ?? now()->toDateString()), $p['partner'] ?? null, $p['distribution'] ?? null)
+                    ->map(fn ($x) => [$x->code, $x->receiver, $x->times, $x->dates])->all()],
             default => abort(404),
         };
     }

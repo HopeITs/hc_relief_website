@@ -5,6 +5,7 @@ return [
     'families_matching' => 'families meet the criteria now.', 'show_families' => 'Show the families', 'in_use' => 'In use', 'older_year' => 'Earlier year — not used', 'families_count' => 'Families: :count',
     'title' => 'Eligibility criteria', 'intro' => 'The fields are fixed in the system; you edit the conditions and their values. The result is guidance for search and complaints and never changes a family or a payout list.',
     'create' => 'New criterion', 'edit' => 'Edit', 'delete' => 'Delete', 'delete_confirm' => 'Permanently delete this criterion and its conditions?', 'save' => 'Save criterion', 'cancel' => 'Cancel', 'saved' => 'Criterion saved.', 'deleted' => 'Criterion deleted.',
+    'valid_from' => 'Starts on', 'valid_to' => 'Ends on', 'error_period' => 'Enter a valid start and end date (the end is not before the start).',
     'name_ar' => 'Arabic name', 'name_en' => 'English name', 'year' => 'Year', 'program' => 'Program', 'all_programs' => 'All programs', 'sort_order' => 'Order', 'active' => 'Active', 'inactive' => 'Inactive', 'activate' => 'Activate', 'deactivate' => 'Deactivate',
     'conditions' => 'Conditions', 'conditions_hint' => 'A criterion matches a family when every normal condition holds and no exclusion condition holds.', 'add_condition' => 'Add condition', 'remove_condition' => 'Remove condition',
     'field' => 'Field', 'operator' => 'Operator', 'value' => 'Value', 'from' => 'From', 'to' => 'To', 'choose' => 'Choose…', 'exclusion' => 'Exclusion', 'note' => 'Note',

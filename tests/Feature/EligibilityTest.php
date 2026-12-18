@@ -97,6 +97,16 @@ class EligibilityTest extends TestCase
         $this->assertFalse($this->verdict($man)['eligible']);
     }
 
+    public function test_a_criterion_is_in_force_only_inside_its_period(): void
+    {
+        $evaluator = app(EligibilityEvaluator::class);
+        $this->assertNotNull($evaluator->currentYear());
+        DB::table('eligibility_criteria')->update(['valid_from' => now()->subYears(2)->toDateString(), 'valid_to' => now()->subYear()->toDateString()]);
+        $this->assertNull($evaluator->currentYear());
+        $this->assertCount(0, $evaluator->criteria());
+        DB::table('eligibility_criteria')->update(['valid_from' => now()->subDay()->toDateString(), 'valid_to' => now()->addMonth()->toDateString()]);
+        $this->assertCount(4, $evaluator->criteria());
+    }
     public function test_a_lone_elder_between_68_and_74(): void
     {
         $this->assertTrue($this->verdict($this->family('C1', $this->age(70)))['eligible']);
@@ -189,7 +199,7 @@ class EligibilityTest extends TestCase
     {
         $admin = $this->account('editor', 'administrator', $this->center);
         $editor = app(CriteriaEditor::class);
-        $id = $editor->save($admin, null, ['name_ar' => 'معيار', 'year' => 2027, 'is_active' => true], [
+        $id = $editor->save($admin, null, ['name_ar' => 'معيار', 'valid_from' => '2027-01-01', 'valid_to' => '2027-12-31', 'is_active' => true], [
             ['field' => 'head_age', 'operator' => 'between', 'value' => ['60', '70']],
             ['field' => 'has_small_project', 'operator' => 'is_true', 'value' => 'ignored', 'is_exclusion' => true, 'note' => 'ملاحظة'],
         ]);
@@ -199,7 +209,7 @@ class EligibilityTest extends TestCase
         $this->assertTrue((bool) $conditions[1]->is_exclusion);
         $this->assertTrue(DB::table('account_audit_events')->where('event_type', 'criteria.created')->where('subject_id', $id)->exists());
 
-        $editor->save($admin, $id, ['name_ar' => 'معيار معدل', 'year' => 2027], [['field' => 'head_age', 'operator' => 'gte', 'value' => 80]]);
+        $editor->save($admin, $id, ['name_ar' => 'معيار معدل', 'valid_from' => '2027-01-01', 'valid_to' => '2027-12-31'], [['field' => 'head_age', 'operator' => 'gte', 'value' => 80]]);
         $this->assertSame(1, DB::table('eligibility_conditions')->where('criterion_id', $id)->count(), 'the conditions are replaced');
         $editor->delete($admin, $id);
         $this->assertFalse(DB::table('eligibility_criteria')->where('id', $id)->exists());
@@ -210,7 +220,7 @@ class EligibilityTest extends TestCase
     public function test_the_editor_rejects_values_that_do_not_fit(array $condition): void
     {
         $this->expectException(ValidationException::class);
-        app(CriteriaEditor::class)->save($this->account('bad', 'administrator', $this->center), null, ['name_ar' => 'س', 'year' => 2027], [$condition]);
+        app(CriteriaEditor::class)->save($this->account('bad', 'administrator', $this->center), null, ['name_ar' => 'س', 'valid_from' => '2027-01-01', 'valid_to' => '2027-12-31'], [$condition]);
     }
 
     public static function badConditions(): array
@@ -231,7 +241,7 @@ class EligibilityTest extends TestCase
         $viewer = $this->account('viewer', 'viewer', $this->center);
         $this->actingAs($viewer)->get('/ar/criteria')->assertForbidden();
         $this->expectException(HttpException::class);
-        app(CriteriaEditor::class)->save($viewer, null, ['name_ar' => 'س', 'year' => 2027], [['field' => 'head_age', 'operator' => 'gte', 'value' => 1]]);
+        app(CriteriaEditor::class)->save($viewer, null, ['name_ar' => 'س', 'valid_from' => '2027-01-01', 'valid_to' => '2027-12-31'], [['field' => 'head_age', 'operator' => 'gte', 'value' => 1]]);
     }
 
     public function test_the_screen_shows_the_criteria_in_use_and_links_to_their_families(): void
@@ -253,7 +263,7 @@ class EligibilityTest extends TestCase
 
         Livewire::actingAs($admin)->test(Index::class)
             ->call('create')
-            ->set('form.name_ar', 'من الشاشة')->set('form.year', '2025')
+            ->set('form.name_ar', 'من الشاشة')->set('form.valid_from', '2025-01-01')->set('form.valid_to', '2025-12-31')
             ->set('conditions.0.field', 'head_age')->set('conditions.0.operator', 'between')
             ->set('conditions.0.value.0', '10')->set('conditions.0.value.1', '20')
             ->call('save')->assertHasNoErrors()->assertSee('من الشاشة');

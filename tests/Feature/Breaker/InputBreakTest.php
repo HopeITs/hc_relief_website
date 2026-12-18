@@ -121,7 +121,8 @@ class InputBreakTest extends BreakerCase
     {
         $this->approved();
         $out = $this->outcome(fn () => $this->receipts()->receive($this->admin, $this->center, $this->partner, $this->a, ['method' => 'manual', 'reason' => "\u{200F}\u{200F}\u{200F}", 'date' => '2026-12-09']));
-        $this->assertSame('validation:reason', $out, 'three invisible RTL marks accepted as a "reason"');
+        $this->assertSame('ok', $out, 'invisible marks are cleaned away, so the reason is simply empty');
+        $this->assertNull(DB::table('payout_list_items')->where('family_id', $this->a)->value('manual_reason'));
     }
 
     public function test_proxy_names(): void

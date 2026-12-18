@@ -158,7 +158,7 @@ final class PayoutReceipts
             $errors['method'] = __('payouts.errors.method');
         }
         $reason = Text::line($how['reason'] ?? null);
-        if ($method === 'manual' && (mb_strlen($reason) < 3 || mb_strlen($reason) > 255)) {
+        if ($method === 'manual' && mb_strlen($reason) > 255) {
             $errors['reason'] = __('payouts.errors.reason');
         }
         $path = $how['signature_path'] ?? null;
@@ -192,7 +192,7 @@ final class PayoutReceipts
             $proxy = $this->proxy($center, $familyId, $how['proxy'] ?? null);
             DB::table('payout_list_items')->where('id', $row->id)->update($proxy + [
                 'is_received' => true, 'received_at' => $date.' '.now()->format('H:i:s'), 'received_by' => $actor->id, 'receipt_method' => $method,
-                'manual_reason' => $method === 'manual' ? $reason : null, 'signature_path' => $method === 'signature' ? $path : null, 'updated_at' => now(), 'updated_by' => $actor->id,
+                'manual_reason' => $method === 'manual' && $reason !== '' ? $reason : null, 'signature_path' => $method === 'signature' ? $path : null, 'updated_at' => now(), 'updated_by' => $actor->id,
             ]);
             if ($partner->partner_program_id !== null) {
                 $this->funding->noteReceipt($center, $familyId, (int) $partner->partner_program_id, $date);

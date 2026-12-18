@@ -22,7 +22,8 @@
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
                 <x-hc.field :label="__('eligibility.name_ar')" for="name_ar" :required="true"><input id="name_ar" class="hc-input" dir="auto" wire:model="form.name_ar" maxlength="255"></x-hc.field>
                 <x-hc.field :label="__('eligibility.name_en')" for="name_en"><input id="name_en" class="hc-input" dir="ltr" wire:model="form.name_en" maxlength="255"></x-hc.field>
-                <x-hc.field :label="__('eligibility.year')" for="year" :required="true"><input id="year" class="hc-input" type="number" min="2000" max="2100" wire:model="form.year"></x-hc.field>
+                <x-hc.field :label="__('eligibility.valid_from')" for="valid_from" :required="true"><input id="valid_from" class="hc-input" type="date" wire:model="form.valid_from"></x-hc.field>
+                <x-hc.field :label="__('eligibility.valid_to')" for="valid_to" :required="true"><input id="valid_to" class="hc-input" type="date" wire:model="form.valid_to"></x-hc.field>
                 <x-hc.field :label="__('eligibility.program')" for="program_id"><select id="program_id" class="hc-select" wire:model="form.program_id"><option value="">{{ __('eligibility.all_programs') }}</option>@foreach($programs as $p)<option value="{{ $p->id }}">{{ $p->code }} — {{ $ar ? $p->name_ar : ($p->name_en ?: $p->name_ar) }}</option>@endforeach</select></x-hc.field>
                 <x-hc.field :label="__('eligibility.sort_order')" for="sort_order"><input id="sort_order" class="hc-input" type="number" wire:model="form.sort_order"></x-hc.field>
                 <label style="display:flex;gap:8px;align-items:center;padding-block-start:24px"><input type="checkbox" wire:model="form.is_active"> {{ __('eligibility.active') }}</label>
@@ -81,7 +82,8 @@
     <x-hc.card style="margin-block-end:10px" wire:key="crit-{{ $c->id }}">
         <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center">
             <div><strong dir="auto">{{ $label($c) }}</strong>
-                @php($inUse = $c->is_active && (int) $c->year === $currentYear)
+                <span class="muted num">{{ $c->valid_from }} → {{ $c->valid_to }}</span>
+                @php($inUse = app(\App\Services\Eligibility\EligibilityEvaluator::class)->isInForce($c))
                 <x-hc.badge :tone="$inUse ? 'ok' : null">{{ __($inUse ? 'eligibility.in_use' : ($c->is_active ? 'eligibility.older_year' : 'eligibility.inactive')) }}</x-hc.badge>
                 @if($inUse && $canFamilies)<a class="row-link" href="{{ route('families.index', ['locale' => app()->getLocale(), 'filters' => ['eligibility' => 'c'.$c->id]]) }}">{{ __('eligibility.families_count', ['count' => $matches[$c->id] ?? 0]) }}</a>@endif
                 @if($c->program_code)<x-hc.badge>{{ $c->program_code }}</x-hc.badge>@endif</div>

@@ -56,7 +56,7 @@ final class CriteriaEditor
     }
 
     /**
-     * @param  array{name_ar?: string, name_en?: ?string, year?: mixed, program_id?: mixed, sort_order?: mixed, is_active?: mixed}  $data
+     * @param  array{name_ar?: string, name_en?: ?string, valid_from?: mixed, valid_to?: mixed, program_id?: mixed, sort_order?: mixed, is_active?: mixed}  $data
      * @param  list<array{field?: string, operator?: string, value?: mixed, is_exclusion?: mixed, note?: ?string}>  $conditions
      */
     public function save(Account $actor, ?int $id, array $data, array $conditions): int
@@ -65,15 +65,22 @@ final class CriteriaEditor
         $errors = [];
         $name = trim((string) ($data['name_ar'] ?? ''));
         $nameEn = trim((string) ($data['name_en'] ?? ''));
-        $year = $data['year'] ?? null;
+        $from = trim((string) ($data['valid_from'] ?? ''));
+        $to = trim((string) ($data['valid_to'] ?? ''));
         if ($name === '' || mb_strlen($name) > 255) {
             $errors['name_ar'] = __('eligibility.error_name');
         }
         if (mb_strlen($nameEn) > 255) {
             $errors['name_en'] = __('eligibility.error_name');
         }
-        if (! is_numeric($year) || (int) $year < 2000 || (int) $year > 2100) {
-            $errors['year'] = __('eligibility.error_year');
+        $parse = fn (string $v) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) === 1 && checkdate((int) substr($v, 5, 2), (int) substr($v, 8, 2), (int) substr($v, 0, 4)) ? \Carbon\Carbon::parse($v) : null;
+        $fromDate = $parse($from);
+        $toDate = $parse($to);
+        if ($fromDate === null || $fromDate->year < 2000 || $fromDate->year > 2100) {
+            $errors['valid_from'] = __('eligibility.error_period');
+        }
+        if ($toDate === null || ($fromDate !== null && $toDate < $fromDate)) {
+            $errors['valid_to'] = __('eligibility.error_period');
         }
         $program = filled($data['program_id'] ?? null) ? (int) $data['program_id'] : null;
         if ($program !== null && ! DB::table('programs')->where('id', $program)->exists()) {
@@ -101,7 +108,7 @@ final class CriteriaEditor
             throw ValidationException::withMessages($errors);
         }
 
-        $row = ['name_ar' => $name, 'name_en' => $nameEn === '' ? null : $nameEn, 'year' => (int) $year, 'program_id' => $program,
+        $row = ['name_ar' => $name, 'name_en' => $nameEn === '' ? null : $nameEn, 'year' => $fromDate ? $fromDate->year : 0, 'valid_from' => $from, 'valid_to' => $to, 'program_id' => $program,
             'sort_order' => (int) ($data['sort_order'] ?? 0), 'is_active' => filter_var($data['is_active'] ?? true, FILTER_VALIDATE_BOOLEAN)];
 
         return DB::transaction(function () use ($actor, $center, $id, $row, $clean) {

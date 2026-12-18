@@ -96,6 +96,7 @@
         @php($canBulk = $h->can_receive && $h->state !== 'draft')
         @if($canBulk)
         <div class="hc-toolbar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 16px 12px">
+            <x-hc.button type="button" size="sm" icon="check" wire:click="deliverAll" wire:loading.attr="disabled">{{ __('payouts.deliver_all') }}</x-hc.button>
             <x-hc.button type="button" variant="secondary" size="sm" icon="check" wire:click="selectAllPending" wire:loading.attr="disabled">{{ __('payouts.select_all') }}</x-hc.button>
             @if($selected)
             <span class="hc-hint" role="status">{{ __('payouts.selected_count', ['n' => number_format(count($selected))]) }}</span>
@@ -190,7 +191,7 @@
     @if($receiving)
     <x-hc.drawer id="receive-drawer" :title="__('payouts.receive_title').' — '.$receiving->code">
         <p class="hc-hint" style="margin-block-end:12px">{{ __('payouts.receive_hint') }}</p>
-        <div x-data="{ mode: 'signature' }" style="display:grid;gap:16px">
+        <div x-data="{ mode: 'manual' }" style="display:grid;gap:16px">
             <x-hc.field :label="__('payouts.date')" for="receive-date" :error="$errors->first('date')" required>
                 <input id="receive-date" type="date" class="hc-input ltr" wire:model="date" min="2000-01-01" max="{{ now()->toDateString() }}" required>
             </x-hc.field>
@@ -241,9 +242,6 @@
             </div></div>
 
             <form x-show="mode === 'manual'" x-cloak wire:submit="receive"><div style="display:grid;gap:16px">
-                <x-hc.field :label="__('payouts.reason_label')" for="receive-reason" :error="$errors->first('reason')" :hint="__('payouts.reason_hint')" required>
-                    <textarea id="receive-reason" class="hc-input" dir="auto" rows="3" wire:model="reason" maxlength="255" aria-invalid="{{ $errors->has('reason') ? 'true' : 'false' }}"></textarea>
-                </x-hc.field>
                 <div style="display:flex;gap:8px">
                     <x-hc.button type="submit" icon="check" wire:loading.attr="disabled">{{ __('payouts.save') }}</x-hc.button>
                 </div>
@@ -260,9 +258,6 @@
                 <input id="bulk-date" type="date" class="hc-input ltr" wire:model="date" min="2000-01-01" max="{{ now()->toDateString() }}" required>
             </x-hc.field>
             @error('state')<x-hc.alert type="danger">{{ $message }}</x-hc.alert>@enderror
-            <x-hc.field :label="__('payouts.reason_label')" for="bulk-reason" :error="$errors->first('reason')" :hint="__('payouts.reason_hint')" required>
-                <textarea id="bulk-reason" class="hc-input" dir="auto" rows="3" wire:model="reason" maxlength="255" aria-invalid="{{ $errors->has('reason') ? 'true' : 'false' }}"></textarea>
-            </x-hc.field>
             <x-hc.button type="submit" icon="check" wire:loading.attr="disabled">{{ __('payouts.save') }}</x-hc.button>
             <x-hc.button icon="x" type="button" variant="secondary" wire:click="close">{{ __('payouts.cancel') }}</x-hc.button>
         </form>

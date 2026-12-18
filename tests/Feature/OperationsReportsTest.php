@@ -130,6 +130,23 @@ class OperationsReportsTest extends TestCase
         $this->assertSame(2, $first['new']->count());
     }
 
+    public function test_received_families_are_grouped_with_counts_and_dates_in_the_period(): void
+    {
+        [$a, $b] = [$this->family('R1', [[40, 'male']]), $this->family('R2', [[40, 'male']])];
+        $this->distribution('نيسان', '2026-04-01', [$a, $b]);
+        $this->distribution('أيار', '2026-05-01', [$a]);
+        DB::table('payout_list_items')->update(['received_at' => null]);
+        DB::table('payout_list_items')->where('family_id', $b)->update(['is_received' => false]);
+
+        $all = $this->service()->receivedFamilies($this->admin, $this->center, '2026-01-01', '2026-12-31');
+        $this->assertSame(['R1'], $all->pluck('code')->all());
+        $this->assertSame(2, (int) $all[0]->times);
+        $this->assertSame('2026-04-01, 2026-05-01', $all[0]->dates);
+        $this->assertNotSame('', $all[0]->receiver);
+        $this->assertSame(1, (int) $this->service()->receivedFamilies($this->admin, $this->center, '2026-04-15', '2026-12-31')[0]->times);
+        $this->assertCount(0, $this->service()->receivedFamilies($this->admin, $this->center, '2027-01-01', '2027-12-31'));
+    }
+
     public function test_schedule_matrix_has_the_first_slot_of_each_partner_and_distribution(): void
     {
         $d1 = $this->distribution('كانون', '2026-01-10', []);

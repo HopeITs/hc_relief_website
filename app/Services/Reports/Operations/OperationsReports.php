@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class OperationsReports
 {
-    public const REPORTS = ['age_gender', 'distribution_age_gender', 'compare', 'schedule', 'indicators', 'productivity'];
+    public const REPORTS = ['age_gender', 'distribution_age_gender', 'compare', 'schedule', 'indicators', 'productivity', 'received_families'];
 
     public const INDICATORS = [
         'families' => ['families_total', 'families_active', 'families_inactive', 'families_shared_housing', 'families_visited', 'families_never_visited', 'families_inside_criteria'],
@@ -250,6 +250,38 @@ final class OperationsReports
                 'cash_delivered' => number_format(((int) round(((float) (clone $items)->where('d.kind', 'cash')->sum('pli.amount')) * 100)) / 100, 2, '.', '')],
             'complaints' => ['complaints_total' => $complaints(), 'complaints_open' => $complaints('open'), 'complaints_closed' => $complaints('closed')],
         ];
+    }
+
+    // ---- families that received, by date ---------------------------------------------------------------------------------
+
+    /**
+     * Families that received in a period, one row each: how many lists they received on and on which dates. The date of a receipt is the day it
+     * was confirmed, or the distribution date for old rows without one. Filters: partner(s), distribution(s).
+     *
+     * @return Collection<int, object{code: string, receiver: string, times: int, dates: string}>
+     */
+    public function receivedFamilies(Account $actor, int $center, string $from, string $to, int|array|string|null $partner = null, int|array|string|null $distribution = null): Collection
+    {
+        $this->authorize($actor, $center);
+        $partners = Multi::ids($partner);
+        $distributions = Multi::ids($distribution);
+        $day = 'COALESCE(DATE(pli.received_at), d.distributed_on)';
+        $rows = DB::table('payout_list_items as pli')->join('distribution_partners as dp', 'dp.id', '=', 'pli.distribution_partner_id')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')
+            ->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->join('families as fa', 'fa.id', '=', 'pli.family_id')
+            ->where('pli.center_id', $center)->where('pli.is_received', true)->whereNull('pli.deleted_at')->whereNull('dp.deleted_at')->whereNull('d.deleted_at')->whereNull('fa.deleted_at')
+            ->whereRaw($day.' BETWEEN ? AND ?', [$from, $to])
+            ->when($partners !== [], fn ($q) => $q->whereIn('pp.partner_id', $partners))->when($distributions !== [], fn ($q) => $q->whereIn('dp.distribution_id', $distributions))
+            ->groupBy('fa.id', 'fa.code')->orderBy('fa.code')->limit(50001)
+            ->selectRaw('fa.id, fa.code, COUNT(*) as times, GROUP_CONCAT(DISTINCT '.$day.' ORDER BY '.$day." SEPARATOR ', ') as dates")->get();
+        $names = DB::table('family_members as fm')->join('people as p', 'p.id', '=', 'fm.person_id')->whereIn('fm.family_id', $rows->pluck('id'))->where('fm.is_receiver', true)
+            ->whereNull('fm.deleted_at')->whereNull('fm.left_on')->get(['fm.family_id', 'p.first_name', 'p.father_name', 'p.last_name'])->keyBy('family_id');
+
+        return $rows->map(function ($r) use ($names) {
+            $n = $names[$r->id] ?? null;
+            $r->receiver = $n === null ? '' : trim(implode(' ', array_filter([$n->first_name, $n->father_name, $n->last_name])));
+
+            return $r;
+        });
     }
 
     // ---- productivity ---------------------------------------------------------------------------------------------------

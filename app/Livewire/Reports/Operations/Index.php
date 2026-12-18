@@ -96,9 +96,9 @@ class Index extends Component
             'scope' => ['model' => 'scope', 'label' => __('operations.scope'), 'options' => ['active' => __('operations.scope_active')], 'single' => true, 'words' => ['active' => ['الفعالة', 'فعالة', 'النشطة', 'active']]],
             'program' => ['model' => 'program', 'label' => __('operations.program'), 'chosen' => $this->program, 'hidden' => $uses('age_gender', 'schedule'),
                 'options' => DB::table('programs')->orderBy('sort_order')->get(['id', 'code', 'name_ar', 'name_en'])->mapWithKeys(fn ($p) => [$p->id => $p->code.' — '.$name($p)])->all()],
-            'distribution' => ['model' => 'distribution', 'label' => __('operations.distribution'), 'chosen' => $this->distribution, 'hidden' => $uses('distribution_age_gender'),
+            'distribution' => ['model' => 'distribution', 'label' => __('operations.distribution'), 'chosen' => $this->distribution, 'hidden' => $uses('distribution_age_gender', 'received_families'),
                 'options' => $this->service()->distributions($user, $this->centerId)->mapWithKeys(fn ($d) => [$d->id => $d->name])->all()],
-            'partner' => ['model' => 'partner', 'label' => __('operations.partner'), 'chosen' => $this->partner, 'hidden' => $uses('distribution_age_gender', 'compare'),
+            'partner' => ['model' => 'partner', 'label' => __('operations.partner'), 'chosen' => $this->partner, 'hidden' => $uses('distribution_age_gender', 'compare', 'received_families'),
                 'options' => DB::table('partners')->where('center_id', $this->centerId)->whereNull('deleted_at')->orderBy('name_ar')->get(['id', 'name_ar', 'name_en'])->mapWithKeys(fn ($p) => [$p->id => $name($p)])->all()],
             'year' => ['model' => 'year', 'label' => __('operations.year'), 'chosen' => $this->year, 'hidden' => $uses('schedule', 'indicators'),
                 'options' => array_combine($years = array_map('strval', range((int) now()->year + 1, 2012)), $years)],
@@ -137,6 +137,7 @@ class Index extends Component
             'schedule' => $s->schedule($user, $c, $this->year, $this->program),
             'indicators' => $s->indicators($user, $c, $this->year),
             'productivity' => $s->productivity($user, $c, $this->from, $this->to),
+            'received_families' => $s->receivedFamilies($user, $c, $this->from, $this->to, $this->partner, $this->distribution),
         };
     }
 

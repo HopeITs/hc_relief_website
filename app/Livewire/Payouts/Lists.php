@@ -162,6 +162,14 @@ class Lists extends Component
         $this->selected = $this->receipts()->pendingFamilyIds(auth()->user(), $this->centerId, $this->partnerId, $this->search);
     }
 
+    /** One click: every family still waiting under the current search, and the confirmation drawer. */
+    public function deliverAll(): void
+    {
+        $this->selectAllPending();
+        abort_if($this->selected === [], 422);
+        $this->openBulk();
+    }
+
     public function clearSelection(): void
     {
         $this->selected = [];

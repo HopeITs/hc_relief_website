@@ -4,6 +4,7 @@ namespace App\Services\Eligibility;
 
 use App\Models\Account;
 use App\Services\AccountAccess;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -25,22 +26,41 @@ final class EligibilityEvaluator
         abort_unless($this->access->check($actor, $center, 'families.view'), 403);
     }
 
-    /** The year the evaluation uses when none is given. */
+    /** Active criteria whose period covers today (a criterion without dates is always in force). */
+    private function inForce(): Builder
+    {
+        $day = now()->toDateString();
+
+        return DB::table('eligibility_criteria')->where('is_active', true)
+            ->where(fn ($q) => $q->whereNull('valid_from')->orWhere('valid_from', '<=', $day))
+            ->where(fn ($q) => $q->whereNull('valid_to')->orWhere('valid_to', '>=', $day));
+    }
+
+    /** The year of the newest criterion in force today; null when none is in force. */
     public function currentYear(): ?int
     {
-        $year = DB::table('eligibility_criteria')->where('is_active', true)->max('year');
+        $year = $this->inForce()->max('year');
 
         return $year === null ? null : (int) $year;
+    }
+
+    /** Whether a criterion row is in force today. */
+    public function isInForce(object $criterion): bool
+    {
+        $day = now()->toDateString();
+
+        return (bool) $criterion->is_active
+            && ($criterion->valid_from === null || (string) $criterion->valid_from <= $day)
+            && ($criterion->valid_to === null || (string) $criterion->valid_to >= $day);
     }
 
     /** @return Collection<int, object> active criteria of the year with their `conditions`, in sort order */
     public function criteria(?int $year = null, ?int $program = null): Collection
     {
-        $year ??= $this->currentYear();
-        if ($year === null) {
+        if ($year === null && $this->currentYear() === null) {
             return collect();
         }
-        $criteria = DB::table('eligibility_criteria')->where('is_active', true)->where('year', $year)
+        $criteria = ($year === null ? $this->inForce() : DB::table('eligibility_criteria')->where('is_active', true)->where('year', $year))
             ->when($program !== null, fn ($q) => $q->where(fn ($w) => $w->whereNull('program_id')->orWhere('program_id', $program)))
             ->orderBy('sort_order')->orderBy('id')->get();
         $conditions = DB::table('eligibility_conditions')->whereIn('criterion_id', $criteria->pluck('id'))->orderBy('id')->get()->groupBy('criterion_id');

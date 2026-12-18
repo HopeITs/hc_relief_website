@@ -105,7 +105,7 @@ return [
     'receipt_done' => 'The receipt is approved.',
     'received_done' => 'Receipt recorded.',
     'select' => 'Select',
-    'select_all' => 'Select all not received',
+    'select_all' => 'Select all not received', 'deliver_all' => 'Deliver to all',
     'selected_count' => ':n selected',
     'confirm_selected' => 'Confirm selected manually',
     'clear_selection' => 'Clear selection',

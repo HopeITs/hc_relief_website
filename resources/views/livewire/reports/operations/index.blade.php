@@ -23,7 +23,7 @@
         @if($report === 'compare')
             <div class="hc-field"><label class="hc-label" for="op-dist">{{ __('operations.distribution') }}</label><select id="op-dist" class="hc-select" wire:model.live="distribution.0"><option value="">{{ __('operations.choose') }}</option>@foreach($distributions as $d)<option value="{{ $d->id }}">{{ $d->name }}@if($d->distributed_on) — {{ $d->distributed_on }}@endif</option>@endforeach</select></div>
         @endif
-        @if($report === 'productivity')
+        @if(in_array($report, ['productivity', 'received_families'], true))
             <div class="hc-field"><label class="hc-label" for="op-from">{{ __('operations.from') }}</label><input id="op-from" class="hc-input" type="date" wire:model.live="from"></div>
             <div class="hc-field"><label class="hc-label" for="op-to">{{ __('operations.to') }}</label><input id="op-to" class="hc-input" type="date" wire:model.live="to"></div>
         @endif
@@ -94,5 +94,11 @@
         <x-hc.card flush><div class="hc-table-wrap"><table class="hc-table stack"><caption class="sr-only">{{ __('operations.reports.productivity') }}</caption>
             <thead><tr><th scope="col">{{ __('operations.account') }}</th>@foreach(['families', 'people', 'visits', 'complaints', 'closed', 'receipts', 'events'] as $k)<th scope="col" class="num">{{ __('operations.cols.'.$k) }}</th>@endforeach</tr></thead>
             <tbody>@forelse($data as $row)<tr wire:key="pr-{{ $row->account_id }}"><td data-label="{{ __('operations.account') }}"><strong>{{ $row->name }}</strong></td>@foreach(['families', 'people', 'visits', 'complaints', 'closed', 'receipts', 'events'] as $k)<td class="num" data-label="{{ __('operations.cols.'.$k) }}">{{ number_format($row->{$k}) }}</td>@endforeach</tr>@empty<tr><td colspan="8"><x-hc.empty :title="__('operations.empty')" icon="user"/></td></tr>@endforelse</tbody></table></div></x-hc.card>
+    @elseif($report === 'received_families')
+        <div class="hc-tiles"><div class="hc-tile"><span>{{ __('operations.families_covered') }}</span><strong class="num ltr">{{ number_format($data->count()) }}</strong></div></div>
+        <p class="muted" style="margin-block:8px">{{ __('operations.received_note') }}@if($data->count() > 500) {{ __('operations.first_500') }}@endif</p>
+        <x-hc.card flush><div class="hc-table-wrap"><table class="hc-table"><caption class="sr-only">{{ __('operations.reports.received_families') }}</caption>
+            <thead><tr><th scope="col">{{ __('operations.family') }}</th><th scope="col">{{ __('operations.receiver') }}</th><th scope="col" class="num">{{ __('operations.times_received') }}</th><th scope="col">{{ __('operations.received_dates') }}</th></tr></thead>
+            <tbody>@forelse($data->take(500) as $row)<tr wire:key="rf-{{ $row->id }}"><td class="ltr"><strong>{{ $row->code }}</strong></td><td dir="auto">{{ $row->receiver ?: '—' }}</td><td class="num">{{ number_format($row->times) }}</td><td class="num ltr">{{ $row->dates }}</td></tr>@empty<tr><td colspan="4"><x-hc.empty :title="__('operations.empty')" icon="user"/></td></tr>@endforelse</tbody></table></div></x-hc.card>
     @endif
 </div>

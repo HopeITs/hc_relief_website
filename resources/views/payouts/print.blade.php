@@ -16,7 +16,7 @@
     <style>
         @font-face { font-family: 'Somar Sans'; src: url('/assets/fonts/SomarSans-Regular.otf') format('opentype'); font-weight: 400; }
         @font-face { font-family: 'Somar Sans'; src: url('/assets/fonts/SOMARSANS-BOLD.OTF') format('opentype'); font-weight: 700; }
-        @page { size: A4; margin: 12mm; }
+        @page { size: A4 portrait; margin: 12mm; }
         * { box-sizing: border-box; }
         body { margin: 0; font: 12px/1.5 'Somar Sans', 'Segoe UI', Tahoma, Arial, sans-serif; color: #111; }
         header.sheet { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-block-end: 2px solid #be1f24; padding-block-end: 8px; margin-block-end: 8px; }

@@ -105,7 +105,7 @@ return [
     'receipt_done' => 'اعتُمد الاستلام.',
     'received_done' => 'سُجّل الاستلام.',
     'select' => 'تحديد',
-    'select_all' => 'تحديد كل غير المستلمين',
+    'select_all' => 'تحديد كل غير المستلمين', 'deliver_all' => 'تسليم الكل',
     'selected_count' => 'المحدد: :n',
     'confirm_selected' => 'تأكيد المحدد يدويًا',
     'clear_selection' => 'إلغاء التحديد',

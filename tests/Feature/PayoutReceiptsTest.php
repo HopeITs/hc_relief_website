@@ -82,14 +82,14 @@ class PayoutReceiptsTest extends TestCase
         $this->fail('Expected an HTTP error.');
     }
 
-    public function test_manual_receipt_needs_an_approved_list_a_reason_and_a_valid_date(): void
+    public function test_manual_receipt_needs_an_approved_list_and_a_valid_date_and_the_reason_is_optional(): void
     {
         $svc = app(PayoutReceipts::class);
         $clerk = $this->account('clerk', 'data_entry', $this->center);
         app(PayoutLists::class)->generate($this->admin, $this->center, $this->partner);
         $this->assertArrayHasKey('state', $this->errors(fn () => $svc->receive($clerk, $this->center, $this->partner, $this->a, ['method' => 'manual', 'reason' => 'وكيل'])));
         app(PayoutLists::class)->approve($this->admin, $this->center, $this->partner);
-        $this->assertArrayHasKey('reason', $this->errors(fn () => $svc->receive($clerk, $this->center, $this->partner, $this->a, ['method' => 'manual', 'reason' => ' '])));
+        $this->assertArrayHasKey('reason', $this->errors(fn () => $svc->receive($clerk, $this->center, $this->partner, $this->a, ['method' => 'manual', 'reason' => str_repeat('ا', 256)])));
         $this->assertArrayHasKey('date', $this->errors(fn () => $svc->receive($clerk, $this->center, $this->partner, $this->a, ['method' => 'manual', 'reason' => 'وكيل', 'date' => now()->addDay()->toDateString()])));
         $this->assertArrayHasKey('date', $this->errors(fn () => $svc->receive($clerk, $this->center, $this->partner, $this->a, ['method' => 'manual', 'reason' => 'وكيل', 'date' => '2026-02-30'])));
         $this->assertArrayHasKey('signature_path', $this->errors(fn () => $svc->receive($clerk, $this->center, $this->partner, $this->a, ['method' => 'signature'])));
@@ -169,7 +169,7 @@ class PayoutReceiptsTest extends TestCase
         $this->actingAs($finance);
         $t = Livewire::test(Lists::class, ['center' => $this->center, 'partner' => $this->partner])->call('generate')->assertSee('A')->assertSee('B');
         $t->call('approveList')->assertSee('معتمدة');
-        $t->call('openReceive', $this->a)->set('reason', '')->call('receive')->assertHasErrors('reason');
+        $t->call('openReceive', $this->a)->set('reason', str_repeat('ا', 256))->call('receive')->assertHasErrors('reason');
         $t->set('reason', 'الأب مسافر')->call('receive')->assertHasNoErrors()->assertSee('الأب مسافر');
         $this->assertTrue((bool) DB::table('payout_list_items')->where('family_id', $this->a)->value('is_received'));
         $t->call('approveReceipt')->assertSee('الاستلام معتمد');
@@ -183,11 +183,23 @@ class PayoutReceiptsTest extends TestCase
         $t->call('openReceive', $this->a)->set('reason', 'الأب مسافر')->call('receive');
         $t->call('selectAllPending');
         $this->assertSame([$this->b], array_map('intval', $t->get('selected')));
-        $t->call('openBulk')->set('reason', '')->call('receiveSelected')->assertHasErrors('reason');
+        $t->call('openBulk')->set('reason', str_repeat('ا', 256))->call('receiveSelected')->assertHasErrors('reason');
         $t->set('reason', 'قائمة ورقية')->call('receiveSelected')->assertHasNoErrors();
         $this->assertSame([], $t->get('selected'));
         $this->assertTrue((bool) DB::table('payout_list_items')->where('family_id', $this->b)->value('is_received'));
         $this->assertSame('manual', DB::table('payout_list_items')->where('family_id', $this->b)->value('receipt_method'));
+    }
+
+    public function test_deliver_all_selects_every_pending_family_and_confirms_without_a_reason(): void
+    {
+        $this->actingAs($this->account('fin', 'finance', $this->center));
+        $t = Livewire::test(Lists::class, ['center' => $this->center, 'partner' => $this->partner])->call('generate')->call('approveList');
+        $t->call('openReceive', $this->a)->set('reason', 'الأب مسافر')->call('receive');
+        $t->call('deliverAll')->assertSet('bulk', true);
+        $this->assertSame([$this->b], array_map('intval', $t->get('selected')));
+        $t->call('receiveSelected')->assertHasNoErrors();
+        $this->assertTrue((bool) DB::table('payout_list_items')->where('family_id', $this->b)->value('is_received'));
+        $this->assertNull(DB::table('payout_list_items')->where('family_id', $this->b)->value('manual_reason'));
     }
 
     public function test_family_profile_tab_shows_receipt_details(): void
