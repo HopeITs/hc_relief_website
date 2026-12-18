@@ -541,6 +541,7 @@ h3 { font-size: 1rem; font-weight: 700; }
 @import './modules/motion.css';
 @import './modules/filters.css';
 @import './modules/reports.css';
+@import './modules/desk.css';
 
 /* My desk: card arranging and the waiting list. */
 .hc-desk-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block-end: 8px; }

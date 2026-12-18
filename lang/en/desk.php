@@ -1,6 +1,6 @@
 <?php
 
-return [
+return array_merge([
     'customize' => 'Arrange cards', 'done' => 'Done', 'earlier' => 'Earlier', 'later' => 'Later', 'hide' => 'Hide', 'show' => 'Show',
     'waiting' => 'Waiting for you', 'waiting_note' => 'Oldest first: visits due and open complaints.', 'types' => ['visit' => 'Visit', 'complaint' => 'Complaint'], 'today' => 'Today', 'days' => ':count days',
     'title' => 'My desk', 'search' => 'Search',
@@ -15,4 +15,4 @@ return [
     'cols' => ['receiver' => 'Receiver', 'program' => 'Program', 'partner' => 'Partner', 'activated' => 'Activated on', 'month' => 'Activation month', 'first_aid' => 'First aid', 'last_aid' => 'Last aid', 'aid_count' => 'Receipts', 'aid_total' => 'Total received',
         'aid_state' => 'Aid', 'received_on' => 'Received on', 'distribution' => 'Distribution', 'kind' => 'Type', 'members' => 'Members', 'amount' => 'Amount', 'year' => 'Year'],
     'aid_received' => 'Has received aid', 'aid_none' => 'No aid yet',
-];
+], require __DIR__.'/desk_board.php');

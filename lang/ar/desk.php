@@ -1,6 +1,6 @@
 <?php
 
-return [
+return array_merge([
     'customize' => 'ترتيب البطاقات', 'done' => 'تم', 'earlier' => 'قبل', 'later' => 'بعد', 'hide' => 'إخفاء', 'show' => 'إظهار',
     'waiting' => 'بانتظارك', 'waiting_note' => 'الأقدم أولاً: زيارات مستحقة وشكاوى مفتوحة.', 'types' => ['visit' => 'زيارة', 'complaint' => 'شكوى'], 'today' => 'اليوم', 'days' => 'منذ :count يوم',
     'title' => 'مكتبي', 'search' => 'بحث',
@@ -15,4 +15,4 @@ return [
     'cols' => ['receiver' => 'المستلم', 'program' => 'البرنامج', 'partner' => 'الشريك', 'activated' => 'تاريخ التفعيل', 'month' => 'شهر التفعيل', 'first_aid' => 'أول مساعدة', 'last_aid' => 'آخر مساعدة', 'aid_count' => 'عدد المرات', 'aid_total' => 'مجموع المستلم',
         'aid_state' => 'المساعدة', 'received_on' => 'تاريخ الاستلام', 'distribution' => 'التوزيع', 'kind' => 'النوع', 'members' => 'الأفراد', 'amount' => 'المبلغ', 'year' => 'السنة'],
     'aid_received' => 'استلمت مساعدة', 'aid_none' => 'لم تستلم بعد',
-];
+], require __DIR__.'/desk_board.php');

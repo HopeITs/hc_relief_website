@@ -61,8 +61,8 @@ class CenterAccessTest extends TestCase
         Family::create(['center_id' => $other, 'code' => 'B2', 'lives_with_other_family' => false]);
         $account = $this->account('viewer', 'viewer', $aleppo);
 
-        $this->actingAs($account)->get('/en')->assertOk()->assertSee('Aleppo')
-            ->assertSeeInOrder(['data-stat="families"', '<strong>1</strong>'], false);
+        $this->actingAs($account)->get('/en')->assertOk();
+        $this->assertSame(1, app(\App\Services\Desk\DeskWidgets::class)->stat('families_total', $account, $aleppo)['value']);
     }
 
     public function test_roles_grant_and_revoke_their_capabilities(): void

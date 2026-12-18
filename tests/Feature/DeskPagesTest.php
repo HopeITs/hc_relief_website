@@ -184,7 +184,7 @@ class DeskPagesTest extends TestCase
         $waiting = app(DeskCards::class)->waiting($this->admin, $this->center);
         $this->assertSame(['complaint', 'complaint'], array_column($waiting, 'type'));
         $this->assertSame('Q-F1', $waiting[0]['code']);
-        $this->actingAs($this->admin)->get('/ar')->assertSee(__('desk.waiting'));
+        $this->actingAs($this->admin)->get('/ar')->assertOk()->assertSee(__('desk.w.tasks'))->assertSee('Q-F1');
     }
 
     public function test_home_shows_only_cards_the_role_may_open(): void
@@ -195,6 +195,6 @@ class DeskPagesTest extends TestCase
         $this->assertNotContains('denied_today', $keys);
         $this->assertNotContains('unassigned_complaints', $keys);
 
-        $this->actingAs($this->admin)->get('/ar')->assertSee('data-desk="active_families"', false)->assertSee('/ar/families/active', false);
+        $this->actingAs($this->admin)->get('/ar')->assertSee(__('desk.w.active_families'))->assertSee('/ar/families/active', false);
     }
 }

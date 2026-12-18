@@ -166,7 +166,7 @@ class DistributionCalendarTest extends TestCase
 
         $this->actingAs($viewer)->get('/ar/distributions/calendar')->assertOk()->assertSee('كنيسة')->assertSee('تقويم التوزيع');
         $this->actingAs($viewer)->get('/en/distributions/calendar?view=agenda')->assertOk()->assertSee('كنيسة');
-        $this->actingAs($viewer)->get('/ar')->assertOk()->assertSee('مواعيد التوزيع القادمة');
+        $this->actingAs($viewer)->get('/ar')->assertOk()->assertSee(__('desk.w.week'));
 
         try {
             app(Calendar::class)->move($viewer, $this->center, $id, '2026-12-20');

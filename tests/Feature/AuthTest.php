@@ -31,7 +31,7 @@ class AuthTest extends TestCase
 
         $this->post('/ar/login', ['login' => 'rAMI', 'password' => 'correct-horse-battery'])->assertRedirect('/ar');
         $this->assertAuthenticatedAs($account);
-        $this->get('/ar')->assertOk()->assertSee('أهلاً Rami');
+        $this->get('/ar')->assertOk()->assertSee('يا Rami');
         $this->assertDatabaseHas('account_audit_events', ['account_id' => $account->id, 'event_type' => 'login.succeeded']);
         $this->assertNotNull($account->fresh()->last_login_at);
     }
