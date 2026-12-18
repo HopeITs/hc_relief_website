@@ -149,4 +149,13 @@ class AuditScreenTest extends TestCase
     {
         $this->actingAs($this->admin)->get('/ar')->assertSee('/ar/admin/audit', false);
     }
+
+    public function test_the_one_search_box_reads_a_sentence_on_enter_and_leaves_plain_text_alone(): void
+    {
+        $c = Livewire::actingAs($this->admin)->test(Index::class)->set('q', 'zzz-plain')->call('runSearchBox');
+        $c->assertSet('q', 'zzz-plain')->assertSet('outcome', []);
+
+        $c->set('q', 'فشلت login')->call('runSearchBox');
+        $c->assertSet('outcome', ['failed'])->assertSet('q', 'login');
+    }
 }

@@ -13,9 +13,8 @@
     </nav>
     @if($legacy)<div style="margin-block-end:12px"><x-hc.alert type="info">{{ __('audit.legacy_note') }}</x-hc.alert></div>@endif
 
-    <x-filters.deck :fields="$fields" :done="$askDone" :unknown="$askUnknown">
+    <x-filters.deck :fields="$fields" :done="$askDone" :unknown="$askUnknown" search="q">
         @if($centers->count() > 1)<div class="hc-field"><label class="hc-label" for="au-center">{{ __('audit.center') }}</label><select id="au-center" class="hc-select" wire:model.live="centerId">@foreach($centers as $c)<option value="{{ $c->id }}">{{ $name($c) }}</option>@endforeach</select></div>@endif
-        <div class="hc-field"><label class="hc-label" for="au-q">{{ __('audit.search') }}</label><input id="au-q" class="hc-input" maxlength="100" wire:model.live.debounce.400ms="q"></div>
         <div class="hc-field"><label class="hc-label" for="au-from">{{ __('audit.from') }}</label><input id="au-from" class="hc-input" type="date" wire:model.live="from"></div>
         <div class="hc-field"><label class="hc-label" for="au-to">{{ __('audit.to') }}</label><input id="au-to" class="hc-input" type="date" wire:model.live="to"></div>
         <x-hc.button icon="x" variant="secondary" wire:click="clear">{{ __('audit.clear') }}</x-hc.button>

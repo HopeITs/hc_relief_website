@@ -62,9 +62,8 @@
         </x-hc.card>
     </div>
     @endif
-    <x-filters.deck :fields="$fields" :done="$askDone" :unknown="$askUnknown"/>
+    <x-filters.deck :fields="$fields" :done="$askDone" :unknown="$askUnknown" search="search"/>
     <div class="accounts-filters">
-        <x-hc.field :label="__('accounts.search')" for="accounts-search"><input id="accounts-search" type="search" class="hc-input" wire:model.live.debounce.300ms="search" maxlength="100"></x-hc.field>
         <x-hc.field :label="__('accounts.status')" for="accounts-status"><select id="accounts-status" class="hc-select" wire:model.live="status"><option value="all">{{ __('accounts.all_statuses') }}</option><option value="active">{{ __('accounts.active') }}</option><option value="inactive">{{ __('accounts.inactive') }}</option></select></x-hc.field>
     </div>
     <p class="accounts-summary" role="status">{{ number_format($accounts->total()) }} {{ __('accounts.results') }}</p>

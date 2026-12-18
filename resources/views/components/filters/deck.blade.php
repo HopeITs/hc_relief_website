@@ -1,5 +1,5 @@
 {{-- The filters of a report screen: the sentence box, one multi-choice list per field, what is applied, and any other inputs (slot). --}}
-@props(['fields', 'done' => false, 'unknown' => [], 'example' => null])
+@props(['fields', 'done' => false, 'unknown' => [], 'example' => null, 'search' => null, 'placeholder' => null, 'max' => 100])
 @php
     $shown = array_filter($fields, fn ($f) => ! ($f['single'] ?? false) && ! isset($f['bound']) && ! ($f['range'] ?? false) && ! ($f['hidden'] ?? false));
     $chips = [];
@@ -10,7 +10,7 @@
     }
 @endphp
 <section class="hc-deck" aria-label="{{ __('tables.filters') }}">
-    <x-filters.ask :done="$done" :unknown="$unknown" :example="$example"/>
+    <x-filters.ask :done="$done" :unknown="$unknown" :example="$example" :search="$search" :placeholder="$placeholder" :max="$max"/>
     <div class="hc-deck-fields">
         @foreach($shown as $field)
             <x-filters.multi :label="$field['label']" :model="$field['model']" :options="$field['options']" :chosen="$field['chosen'] ?? []"/>

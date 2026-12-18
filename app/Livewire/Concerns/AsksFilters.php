@@ -80,6 +80,22 @@ trait AsksFilters
         $this->askDone = true;
     }
 
+    /**
+     * Enter in the one search box: a sentence that names filters ("الإناث فوق 60 سنة") becomes those filters, and the words left over
+     * stay in the box as the search. Plain names and numbers name no filter and are left exactly as typed.
+     */
+    public function runSearchBox(): void
+    {
+        $box = $this->searchProperty();
+        $text = $box === null ? '' : mb_substr(trim((string) data_get($this, $box)), 0, self::ASK_LENGTH);
+        if ($text === '' || FilterAsk::parse($text, $this->askFields())['set'] === []) {
+            return;
+        }
+        $this->ask = $text;
+        $this->runAsk();
+        $this->reset('ask', 'askUnknown', 'askDone');
+    }
+
     private function putFilter(string $model, mixed $value): void
     {
         [$property, $key] = array_pad(explode('.', $model, 2), 2, null);

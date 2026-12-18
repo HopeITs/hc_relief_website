@@ -20,7 +20,7 @@
     @error('record')<div style="margin-block-end:16px"><x-hc.alert type="danger">{{ $message }}</x-hc.alert></div>@enderror
 
     @if(!$open)
-    <x-filters.deck :fields="$fields" :done="$askDone" :unknown="$askUnknown"/>
+    <x-filters.deck :fields="$fields" :done="$askDone" :unknown="$askUnknown" search="search" :placeholder="__('distributions.search_hint')" :max="60"/>
     <x-hc.card flush>
         <div class="hc-toolbar">
             @if($centers->count() > 1)
@@ -29,8 +29,6 @@
                     @foreach($centers as $center)<option value="{{ $center->id }}">{{ $ar ? $center->name_ar : $center->name_en }}</option>@endforeach
                 </select></div>
             @endif
-            <div class="hc-field grow"><label class="hc-label" for="dist-search">{{ __('distributions.search') }}</label>
-                <input id="dist-search" type="search" class="hc-input" wire:model.live.debounce.300ms="search" maxlength="60" placeholder="{{ __('distributions.search_hint') }}"></div>
         </div>
         <div class="hc-table-wrap">
             <table class="hc-table stack">

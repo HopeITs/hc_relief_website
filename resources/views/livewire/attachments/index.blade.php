@@ -8,7 +8,7 @@
         @endif
     </header>
 
-    <x-filters.deck :fields="$fields" :done="$askDone" :unknown="$askUnknown"/>
+    <x-filters.deck :fields="$fields" :done="$askDone" :unknown="$askUnknown" search="search"/>
     <x-hc.card flush>
         <div class="hc-toolbar">
             @if($centers->count() > 1)
@@ -17,8 +17,6 @@
                         @foreach($centers as $center)<option value="{{ $center->id }}">{{ $ar ? $center->name_ar : $center->name_en }}</option>@endforeach
                     </select></div>
             @endif
-            <div class="hc-field grow"><label class="hc-label" for="att-search">{{ __('attachments.search') }}</label>
-                <input id="att-search" type="search" class="hc-input" wire:model.live.debounce.300ms="search" maxlength="100"></div>
             <div class="hc-field"><label class="hc-label" for="att-from">{{ __('attachments.from') }}</label>
                 <input id="att-from" type="date" class="hc-input" wire:model.live="from"></div>
             <div class="hc-field"><label class="hc-label" for="att-to">{{ __('attachments.to') }}</label>
