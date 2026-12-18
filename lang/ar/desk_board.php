@@ -22,7 +22,7 @@ return [
     'attn_orphan_payouts' => 'صرفيات بلا عائلة', 'attn_slots_overdue' => 'اعتماد استلام متأخر', 'attn_slots_unapproved' => 'مواعيد قريبة بقوائم غير معتمدة', 'attn_unassigned_complaints' => 'شكاوى بلا مسؤول', 'attn_denied_today' => 'محاولات مرفوضة اليوم',
     'w' => [
         'tasks' => 'مهامي', 'stage' => 'التوزيعة الجارية', 'attention' => 'يحتاج انتباه', 'week' => 'الأسبوع القادم', 'activity' => 'آخر النشاطات', 'partner_lists' => 'قوائم جهتي',
-        'visits_due' => 'زيارات مستحقة', 'visits_week' => 'زيارات هذا الأسبوع', 'visits_month' => 'زيارات الشهر', 'my_complaints' => 'شكاواي المفتوحة', 'unassigned_complaints' => 'شكاوى بلا مسؤول', 'open_complaints' => 'الشكاوى المفتوحة',
+        'suitable_unvisited' => 'عائلات مناسبة للزيارة لم تُزر', 'visits_due' => 'زيارات مستحقة', 'visits_week' => 'زيارات هذا الأسبوع', 'visits_month' => 'زيارات الشهر', 'my_complaints' => 'شكاواي المفتوحة', 'unassigned_complaints' => 'شكاوى بلا مسؤول', 'open_complaints' => 'الشكاوى المفتوحة',
         'active_families' => 'عائلات فعّالة', 'new_families' => 'عائلات جديدة هذا الشهر', 'families_total' => 'كل العائلات', 'people_total' => 'الأفراد',
         'lists_pending' => 'قوائم بانتظار الاعتماد', 'receipts_month' => 'استلامات الشهر', 'slots_upcoming' => 'مواعيد توزيع قادمة', 'slots_unapproved' => 'مواعيد بقوائم غير معتمدة', 'slots_overdue' => 'اعتماد استلام متأخر',
         'orphan_payouts' => 'صرفيات بلا عائلة', 'distributions_year' => 'توزيعات هذه السنة', 'denied_today' => 'محاولات مرفوضة اليوم',
@@ -30,7 +30,7 @@ return [
     'wd' => [
         'tasks' => 'زيارات وشكاوى واعتمادات ومواعيد، الأكثر إلحاحًا أولًا.', 'stage' => 'أين وصلت التوزيعة وكم استلمت.', 'attention' => 'أشياء تبدو ناقصة أو متأخرة ولها صفحة لإصلاحها.', 'week' => 'مواعيد التوزيع في الأيام السبعة القادمة.',
         'activity' => 'آخر ما سُجّل في سجل الأحداث.', 'partner_lists' => 'قوائم الصرف لجهتك ونسبة الاستلام.',
-        'visits_due' => 'مجدولة لليوم أو قبله', 'visits_week' => 'مجدولة خلال 7 أيام', 'visits_month' => 'المنجزة منذ بداية الشهر', 'my_complaints' => 'المسندة إليك', 'unassigned_complaints' => 'جديدة أو قيد الدراسة', 'open_complaints' => 'جديدة أو قيد الدراسة',
+        'suitable_unvisited' => 'بلا زيارة منجزة خلال سنة', 'visits_due' => 'مجدولة لليوم أو قبله', 'visits_week' => 'مجدولة خلال 7 أيام', 'visits_month' => 'المنجزة منذ بداية الشهر', 'my_complaints' => 'المسندة إليك', 'unassigned_complaints' => 'جديدة أو قيد الدراسة', 'open_complaints' => 'جديدة أو قيد الدراسة',
         'active_families' => 'مرتبطة ببرنامج', 'new_families' => 'منذ بداية الشهر', 'families_total' => 'كل المسجَّلة', 'people_total' => 'كل المسجَّلين',
         'lists_pending' => 'قوائم صرف لم تُعتمد', 'receipts_month' => 'مسجَّلة منذ بداية الشهر', 'slots_upcoming' => 'خلال 7 أيام', 'slots_unapproved' => 'خلال 3 أيام', 'slots_overdue' => 'مضى موعدها خلال 60 يومًا',
         'orphan_payouts' => 'صفوف صرف تنتظر رمز عائلة', 'distributions_year' => 'منذ بداية السنة', 'denied_today' => 'مسجَّلة في سجل الأحداث',

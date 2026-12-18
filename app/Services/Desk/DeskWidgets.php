@@ -36,6 +36,7 @@ final class DeskWidgets
         'open_complaints' => ['complaints', 'stat', 's', 'complaints.view', 'clipboard', 'complaints.index'],
         'active_families' => ['families', 'stat', 's', 'families.view', 'home-heart', 'families.active'],
         'new_families' => ['families', 'stat', 's', 'families.view', 'plus', 'families.index'],
+        'suitable_unvisited' => ['visits', 'stat', 's', 'families.view', 'home-heart', 'families.index'],
         'families_total' => ['families', 'stat', 's', 'families.view', 'home-heart', 'families.index'],
         'people_total' => ['families', 'stat', 's', 'people.view', 'user', 'people.index'],
         'lists_pending' => ['distributions', 'stat', 's', 'distributions.view', 'clipboard', 'distribution-lists.index'],
@@ -154,6 +155,10 @@ final class DeskWidgets
 
                 return ['value' => $n, 'note' => $n === 0 ? trans('desk.all_closed') : null, 'tone' => $warn($n)];
             case 'active_families':
+            case 'suitable_unvisited':
+                $n = $families()->where('visit_suitable', true)->whereNotExists(fn ($q) => $q->selectRaw('1')->from('visits as v')->whereColumn('v.family_id', 'families.id')->whereNull('v.deleted_at')->where('v.state', 'done')->where('v.visited_on', '>=', now()->subYear()->toDateString()))->count();
+
+                return ['value' => $n, 'note' => null, 'tone' => $n > 0 ? 'warn' : 'ok'];
                 return ['value' => DB::table('family_enrollments')->where('center_id', $center)->where('is_active', true)->whereNull('deleted_at')->distinct()->count('family_id'), 'note' => null, 'tone' => 'neutral'];
             case 'new_families':
                 $n = $families()->where('created_at', '>=', $month.' 00:00:00')->count();

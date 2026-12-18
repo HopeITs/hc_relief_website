@@ -75,4 +75,15 @@ class DeskBoardTest extends TestCase
 
         $this->assertSame(['families_total', 'tasks'], app(DeskWidgets::class)->layout($admin, $this->center));
     }
+
+    public function test_every_stat_widget_computes_for_an_administrator(): void
+    {
+        $admin = $this->account('boss', 'administrator', $this->center);
+        $w = app(DeskWidgets::class);
+        foreach ($w->available($admin, $this->center) as $key => $meta) {
+            if (($meta['kind'] ?? null) === 'stat') {
+                $this->assertIsInt($w->stat($key, $admin, $this->center)['value'], $key);
+            }
+        }
+    }
 }

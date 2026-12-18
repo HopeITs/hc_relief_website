@@ -22,7 +22,7 @@ return [
     'attn_orphan_payouts' => 'Payouts without a family', 'attn_slots_overdue' => 'Receipt approval overdue', 'attn_slots_unapproved' => 'Near appointments, lists not approved', 'attn_unassigned_complaints' => 'Complaints with no assignee', 'attn_denied_today' => 'Refused attempts today',
     'w' => [
         'tasks' => 'My tasks', 'stage' => 'Current distribution', 'attention' => 'Needs attention', 'week' => 'The week ahead', 'activity' => 'Latest activity', 'partner_lists' => 'My partner lists',
-        'visits_due' => 'Visits due', 'visits_week' => 'Visits this week', 'visits_month' => 'Visits this month', 'my_complaints' => 'My open complaints', 'unassigned_complaints' => 'Complaints with no assignee', 'open_complaints' => 'Open complaints',
+        'suitable_unvisited' => 'Visit-suitable families not visited', 'visits_due' => 'Visits due', 'visits_week' => 'Visits this week', 'visits_month' => 'Visits this month', 'my_complaints' => 'My open complaints', 'unassigned_complaints' => 'Complaints with no assignee', 'open_complaints' => 'Open complaints',
         'active_families' => 'Active families', 'new_families' => 'New families this month', 'families_total' => 'All families', 'people_total' => 'People',
         'lists_pending' => 'Lists awaiting approval', 'receipts_month' => 'Receipts this month', 'slots_upcoming' => 'Upcoming distribution dates', 'slots_unapproved' => 'Dates with unapproved lists', 'slots_overdue' => 'Receipt approval overdue',
         'orphan_payouts' => 'Payouts without a family', 'distributions_year' => 'Distributions this year', 'denied_today' => 'Refused attempts today',
@@ -30,7 +30,7 @@ return [
     'wd' => [
         'tasks' => 'Visits, complaints, approvals and appointments, most urgent first.', 'stage' => 'Where the distribution stands and how much is received.', 'attention' => 'Things that look missing or late, each with a page to fix it.', 'week' => 'Distribution appointments in the next seven days.',
         'activity' => 'The latest entries of the event log.', 'partner_lists' => 'The payout lists of your partner and their receipt progress.',
-        'visits_due' => 'Scheduled for today or earlier', 'visits_week' => 'Scheduled within 7 days', 'visits_month' => 'Completed since the start of the month', 'my_complaints' => 'Assigned to you', 'unassigned_complaints' => 'New or under review', 'open_complaints' => 'New or under review',
+        'suitable_unvisited' => 'No completed visit in a year', 'visits_due' => 'Scheduled for today or earlier', 'visits_week' => 'Scheduled within 7 days', 'visits_month' => 'Completed since the start of the month', 'my_complaints' => 'Assigned to you', 'unassigned_complaints' => 'New or under review', 'open_complaints' => 'New or under review',
         'active_families' => 'Linked to a program', 'new_families' => 'Since the start of the month', 'families_total' => 'All registered', 'people_total' => 'All registered',
         'lists_pending' => 'Payout lists not yet approved', 'receipts_month' => 'Recorded since the start of the month', 'slots_upcoming' => 'Within 7 days', 'slots_unapproved' => 'Within 3 days', 'slots_overdue' => 'Date passed within the last 60 days',
         'orphan_payouts' => 'Payout rows waiting for a family code', 'distributions_year' => 'Since the start of the year', 'denied_today' => 'Recorded in the event log',
