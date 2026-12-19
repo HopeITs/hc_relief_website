@@ -19,7 +19,8 @@
 <body>
 <div class="hc-auth">
     <section class="hc-auth-art">
-        <img class="hc-auth-logo" src="{{ asset('assets/brand/hope-center.svg') }}" alt="{{ __('hc.organization') }}" width="172" height="59">
+        {{-- One logo per screen (brand rule): the Hope Relief logo sits above the form, so this panel carries words only. --}}
+        <span aria-hidden="true"></span>
         <div>
             <h1>{{ __('hc.login_heading') }}</h1>
             <p>{{ __('hc.login_intro') }}</p>

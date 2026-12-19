@@ -1,8 +1,5 @@
 /* Report screens (x-reports.*): rows of cards of equal height, number tiles, bar lists and rings.
- * Series colours pass the palette check in light and dark (red, blue, amber, aqua, violet). */
-:root { --series-1: #be1f24; --series-2: #2a78d6; --series-3: #eda100; --series-4: #1baf7a; --series-5: #4a3aa7; }
-:root[data-theme="dark"] { --series-1: #e0474c; --series-2: #3987e5; --series-3: #c98500; --series-4: #199e70; --series-5: #9085e9; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --series-1: #e0474c; --series-2: #3987e5; --series-3: #c98500; --series-4: #199e70; --series-5: #9085e9; } }
+ * Series colours (red, then neutrals) are tokens in ../app.css; from the third series on a hatch pattern is added, so colour is never the only cue. */
 
 .hc-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-block-end: 16px; padding: 4px; width: fit-content; max-width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .hc-tabs button { border: 0; background: none; padding: 7px 14px; border-radius: var(--radius-sm); cursor: pointer; font-weight: 500; color: var(--ink-2); }
@@ -43,8 +40,14 @@
 .hc-bar.s1, .hc-legend i.s1, .hc-donut-legend i.s1 { background: var(--series-1); }
 .hc-bar.s2, .hc-legend i.s2, .hc-donut-legend i.s2 { background: var(--series-2); }
 .hc-bar.s3, .hc-legend i.s3, .hc-donut-legend i.s3 { background: var(--series-3); }
-.hc-donut-legend i.s4 { background: var(--series-4); }
-.hc-donut-legend i.s5 { background: var(--series-5); }
+.hc-legend i.s4, .hc-donut-legend i.s4 { background-color: var(--series-4); }
+.hc-legend i.s5, .hc-donut-legend i.s5 { background-color: var(--series-5); }
+/* patterns: series 3 diagonal, 4 reverse diagonal, 5 dots; they use theme colours so they read in light and dark */
+.hc-bar.s3, .hc-legend i.s3, .hc-donut-legend i.s3 { background-image: repeating-linear-gradient(45deg, var(--surface) 0 2px, transparent 2px 6px); }
+.hc-bar.s4, .hc-legend i.s4, .hc-donut-legend i.s4 { background-image: repeating-linear-gradient(-45deg, var(--ink) 0 2px, transparent 2px 6px); }
+.hc-bar.s5, .hc-legend i.s5, .hc-donut-legend i.s5 { background-image: radial-gradient(circle, var(--surface) 1.2px, transparent 1.6px); background-size: 5px 5px; }
+.hc-bar.s4, .hc-legend i.s4 { background-color: var(--series-4); } .hc-bar.s5, .hc-legend i.s5 { background-color: var(--series-5); }
+.hc-bar.s2, .hc-legend i.s2, .hc-donut-legend i.s2 { box-shadow: none; }
 .hc-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; padding: 0; list-style: none; font-size: .82rem; color: var(--ink-2); }
 .hc-legend li { display: flex; align-items: center; gap: 6px; }
 .hc-legend i, .hc-donut-legend i { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 3px; }

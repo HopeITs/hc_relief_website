@@ -10,7 +10,7 @@
 .visit-screen .visit-links{display:grid;gap:6px;margin:0;padding:0;list-style:none}.visit-screen .visit-links a{overflow-wrap:anywhere}
 @media (max-width:640px){.visit-screen .visit-grid,.visit-screen .visit-details{grid-template-columns:1fr}}
 .visit-screen .survey-summary{display:grid;gap:6px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface)}.visit-screen .survey-count{margin:0;font-weight:700}
-.visit-screen .survey-bar{block-size:6px;border-radius:3px;background:var(--line);overflow:hidden}.visit-screen .survey-bar span{display:block;block-size:100%;background:var(--brand);transition:inline-size .2s}
+.visit-screen .survey-bar{block-size:6px;border-radius:3px;background:var(--line);overflow:hidden}.visit-screen .survey-bar span{display:block;block-size:100%;background:var(--brand-fill);transition:inline-size .2s}
 .visit-screen .survey-save{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:10px}
 .visit-screen .survey-slot,.visit-screen .survey-grid{border-block-start:1px solid var(--line);padding-block-start:14px;display:grid;gap:12px}
 .visit-screen .survey-slot h3,.visit-screen .survey-grid h3{margin:0;font-size:.95rem}.visit-screen .survey-3{grid-template-columns:repeat(3,minmax(0,1fr))}

@@ -25,7 +25,7 @@
 /* A thin line under the header while the next page is on its way. */
 html.is-navigating::before {
     content: ''; position: fixed; z-index: 1000; inset-block-start: 0; inset-inline-start: 0; height: 3px; width: 92%;
-    background: var(--brand); animation: hc-progress 8s cubic-bezier(.1, .7, .2, 1) both; pointer-events: none;
+    background: var(--brand-fill); animation: hc-progress 8s cubic-bezier(.1, .7, .2, 1) both; pointer-events: none;
 }
 @keyframes hc-progress { from { width: 0; } }
 

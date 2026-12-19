@@ -7,7 +7,9 @@
     $stops = [];
     foreach ($rows as $i => $row) {
         $end = $total > 0 ? $start + $row[1] * 100 / $total : $start;
-        $stops[] = 'var(--series-'.($i + 1).') '.round($start, 2).'% '.round($end, 2).'%';
+        $gap = count($rows) > 1 ? min(0.6, ($end - $start) / 2) : 0;
+        $stops[] = 'var(--series-'.($i + 1).') '.round($start, 2).'% '.round($end - $gap, 2).'%';
+        if ($gap > 0) { $stops[] = 'var(--surface) '.round($end - $gap, 2).'% '.round($end, 2).'%'; }
         $start = $end;
     }
 @endphp

@@ -26,7 +26,7 @@
     .hc-bottombar > :is(a, button) > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .hc-bottombar > [aria-current="page"] { color: var(--brand); font-weight: 700; }
     .hc-bottombar-icon { display: grid; place-items: center; height: 24px; }
-    .hc-bottombar > .is-add .hc-bottombar-icon { width: 42px; height: 42px; margin-block-start: -22px; border-radius: 50%; background: var(--brand); color: var(--brand-ink); box-shadow: var(--shadow-lg); }
+    .hc-bottombar > .is-add .hc-bottombar-icon { width: 42px; height: 42px; margin-block-start: -22px; border-radius: 50%; background: var(--brand-fill); color: var(--brand-ink); box-shadow: var(--shadow-lg); }
     .hc-main { padding-block-end: calc(var(--bottombar-h) + 32px); }
     /* what sticks to the bottom of a page stands above the bar */
     .hc-action-bar { inset-block-end: calc(var(--bottombar-h) + 16px); }
@@ -82,7 +82,7 @@
 .hc-stage-bars a { display: grid; grid-template-columns: minmax(0, 7.5em) minmax(0, 1fr) 3.5em; align-items: center; gap: 10px; min-height: 34px; padding-inline: 6px; border-radius: 8px; color: var(--ink); font-size: .9rem; }
 .hc-stage-bars a:hover { background: var(--surface-2); }
 .hc-stage-bars i { display: block; height: 10px; }
-.hc-stage-bars b { display: block; height: 100%; min-width: 2px; border-radius: 6px; background: var(--chart-8); }
+.hc-stage-bars b { display: block; height: 100%; min-width: 2px; border-radius: 6px; background: var(--series-3); }
 .hc-stage-bars b.is-warn { background: var(--warn); }
 .hc-stage-bars b.is-info { background: var(--info); }
 .hc-stage-bars b.is-ok { background: var(--ok); }

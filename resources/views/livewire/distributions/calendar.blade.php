@@ -17,11 +17,11 @@
     .cal-day{min-width:0;min-height:112px;padding:4px;display:flex;flex-direction:column;gap:3px;border-block-end:1px solid var(--line);border-inline-end:1px solid var(--line)}
     .cal-day.is-outside{background:var(--surface-2)}
     .cal-date{display:flex;justify-content:space-between;align-items:center;gap:4px;border:0;background:none;color:inherit;cursor:pointer;padding:2px 4px;border-radius:6px;font-weight:700;font-variant-numeric:tabular-nums}
-    .cal-date:hover{background:var(--brand-soft)}.cal-day.is-today .cal-date{background:var(--brand);color:var(--brand-ink)}
+    .cal-date:hover{background:var(--brand-soft)}.cal-day.is-today .cal-date{background:var(--brand-fill);color:var(--brand-ink)}
     .cal-count{display:none;font-size:.7rem;border-radius:999px;padding:0 6px;background:var(--brand-soft);color:var(--brand)}
     .cal-chip,.cal-more{border:0;border-inline-start:3px solid var(--line-strong);background:var(--surface-2);color:inherit;border-radius:4px;padding:2px 6px;font-size:.74rem;text-align:start;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .cal-more{border:0;background:none;color:var(--muted)}
-    .cal-screen .cal-f2f,.cal-f2f{border-inline-start-color:var(--brand)}.cal-screen .cal-mpc,.cal-mpc{border-inline-start-color:#2563a8}
+    .cal-screen .cal-f2f,.cal-f2f{border-inline-start-color:var(--brand)}.cal-screen .cal-mpc,.cal-mpc{border-inline-start-color:var(--ink-2)}
     .cal-screen .is-cancelled{opacity:.55;text-decoration:line-through}
     .cal-flag{display:inline-block;font-weight:700;color:var(--warn,#b7791f);margin-inline-end:4px}
     .cal-agenda section{padding:12px 16px;border-block-start:1px solid var(--line)}.cal-agenda h2{font-weight:700;margin-block-end:8px}

@@ -1,17 +1,11 @@
 /* X7 T4 (docs/planning/x7-guided-work): the compact style guide. Imported last by ../app.css, so it refines the tokens above it.
  * Type scale of five steps, corners by layer, and the dark-mode contrast of the brand red:
- * - red text and lines in dark mode use a lighter red (#ef5f64, 5.2:1 on the dark surface; #e0474c was 4.2:1);
- * - every red fill that carries white text keeps the light-mode red (#be1f24, white text 6.3:1; #e0474c gave 4:1).
+ * - the brand colour tokens (including the dark-mode rules) live in ../app.css.
  */
 :root {
     --t-xs: .75rem; --t-sm: .875rem; --t-md: 1rem; --t-lg: 1.25rem; --t-xl: 1.75rem;
     --r-field: 8px; --r-section: 12px; --r-layer: 14px;
-    --brand-fill: #be1f24; --brand-fill-hover: #9c171b;
 }
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --brand: #ef5f64; --brand-hover: #f47a7e; }
-}
-:root[data-theme="dark"] { --brand: #ef5f64; --brand-hover: #f47a7e; }
 
 .hc-btn-primary, .skip-link, .hc-auth-art, .hc-icon-btn .dot, .hc-view-chip.is-active, .hc-count-dot { background: var(--brand-fill); }
 .hc-view-chip.is-active { border-color: var(--brand-fill); }
@@ -101,7 +95,7 @@
 .hc-mini-path { display: inline-flex; align-items: center; gap: 3px; margin-inline-start: 8px; vertical-align: middle; white-space: nowrap; }
 .hc-mini-path i { box-sizing: border-box; flex: none; inline-size: 8px; block-size: 8px; border-radius: 50%; border: 1.5px solid var(--line-strong); background: transparent; }
 .hc-mini-path i.is-done { background: var(--ink-2); border-color: var(--ink-2); }
-.hc-mini-path i.is-here { inline-size: 10px; block-size: 10px; background: var(--brand); border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-soft); }
+.hc-mini-path i.is-here { inline-size: 10px; block-size: 10px; background: var(--brand-fill); border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-soft); }
 .hc-mini-path.is-paused i.is-here { background: var(--warn); border-color: var(--warn); box-shadow: 0 0 0 2px var(--warn-soft); }
 .hc-mini-path.is-stopped i.is-here { background: var(--danger); border-color: var(--danger); box-shadow: none; }
 .hc-mini-path.is-withdrawn i { border-color: var(--muted); }
