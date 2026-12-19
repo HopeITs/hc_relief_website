@@ -24,7 +24,7 @@
 .hc-guided-step .n { flex: none; inline-size: 24px; block-size: 24px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--line-strong); font-size: var(--t-xs); font-weight: 700; color: var(--muted); background: var(--surface); }
 .hc-guided-step .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hc-guided-step .c { flex: none; font-size: var(--t-xs); color: var(--muted); }
-.hc-guided-step.is-done .n { border-color: var(--ok); background: var(--ok); color: #fff; }
+.hc-guided-step.is-done .n { border-color: var(--ok); background: var(--ok); color: var(--surface); }
 .hc-guided-step.is-missing .n { border-color: var(--warn); color: var(--warn); }
 .hc-guided-step.has-error .n { border-color: var(--danger); background: var(--danger); color: #fff; }
 .hc-guided-review { order: 3; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-section); background: var(--surface); font-size: var(--t-sm); }
