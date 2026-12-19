@@ -126,5 +126,5 @@ const tmp = process.env.ICON_TMP || path.join(root, 'storage', 'app', 'tmp-icons
 fs.mkdirSync(tmp, { recursive: true });
 const only = process.argv[2];
 if (!only || only === 'relief') build('relief', path.join(root, 'public', 'assets', 'icons'), tmp, { webIcons: true });
-if (!only || only === 'micro') build('micro', path.join(root, 'docs', 'brand', 'micro-icons'), tmp, { webIcons: false });
+if (!only || only === 'micro') build('micro', process.env.MICRO_OUT || path.join(root, 'storage', 'app', 'brand', 'micro-icons'), tmp, { webIcons: false });
 console.log('done');
