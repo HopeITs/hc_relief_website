@@ -1018,7 +1018,7 @@
 
 ## فحص الرقم الوطني في المشاريع الصغيرة (2026-12-21)
 
-- صفحة «فحص في المايكرو» (`/micro-check`) لمن عنده `contacts.view`: صاحب مشروع أو فرد من عائلة أو مسجل فقط.
+- صفحة «فحص الرقم الوطني» (`/micro-check`) لمن عنده `contacts.view`: صاحب مشروع أو فرد من عائلة أو مسجل فقط.
 - `app/Support/Lookup/MicroLookup.php` و`components/hc/person-match.blade.php` منقولان من مشروع Micro Projects؛ أي تعديل عليهما يُنقل إليه.
 - الربط: `MICRO_DB_*` في `.env` (يكفي مستخدم SELECT). بلا ترحيلات.
 - الفحص: `php artisan test --filter=MicroCheckTest`.

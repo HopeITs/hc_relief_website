@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Check in Micro Projects',
+    'title' => 'National number check',
     'number' => 'National number',
     'check' => 'Check',
     'clear' => 'Clear',
