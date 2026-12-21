@@ -36,4 +36,7 @@ return [
     'error_404_title' => 'Page not found', 'error_404_message' => 'We could not find the page you requested. Check the address or go to the home page.',
     'error_419_title' => 'Your session has expired', 'error_419_message' => 'Open the page again, signing in if asked, then retry your request.',
     'error_429_title' => 'Please try again later', 'error_429_message' => 'There have been too many requests. Wait a little before trying again.',
+    'nav_micro_check' => 'Check in Micro',
+    'stage_preliminary' => 'Preliminary',
+    'stage_full' => 'Full',
 ];

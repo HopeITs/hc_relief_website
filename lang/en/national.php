@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'title' => 'Check in Micro Projects',
+    'number' => 'National number',
+    'check' => 'Check',
+    'clear' => 'Clear',
+    'hint' => 'Leading zeros, spaces and dashes are ignored. The number is not written to the log.',
+    'micro' => 'Micro Projects (all cities)',
+    'found_title' => 'Number registered (:count)',
+    'found' => 'This number is known in Micro Projects.',
+    'none_title' => 'Nothing found for this number',
+    'none' => 'The number is not in Micro Projects.',
+    'unavailable' => 'Could not connect',
+    'unavailable_hint' => 'The Micro Projects database could not be reached. Try again later.',
+    'off' => 'Not enabled',
+    'off_hint' => 'The connection to Micro Projects is not set up yet.',
+    'beneficiary' => 'Beneficiary',
+    'project_owner' => 'Project owner',
+    'family_member' => 'Family member',
+    'member_of_beneficiary' => 'Member of a beneficiary\'s family',
+    'registered_only' => 'Registered only',
+    'head_is' => 'Beneficiary: :name',
+    'family_code' => 'Family :code',
+    'errors' => ['number' => 'Enter a national number (5 to 14 digits).', 'too_many' => 'Too many checks in one minute. Try again in :seconds seconds.'],
+];

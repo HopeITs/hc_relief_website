@@ -32,6 +32,21 @@ return [
 
     'connections' => [
 
+        // Micro Projects, read by the national number check (config/micro.php). A SELECT-only user is enough.
+        'micro' => [
+            'driver' => 'mysql',
+            'host' => env('MICRO_DB_HOST') ?: '127.0.0.1',
+            'port' => env('MICRO_DB_PORT') ?: '3306',
+            'database' => '',
+            'username' => env('MICRO_DB_USERNAME'),
+            'password' => env('MICRO_DB_PASSWORD', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'strict' => true,
+            'options' => [PDO::ATTR_TIMEOUT => 3],
+        ],
+
         'sqlite' => [
             'driver' => 'sqlite',
             'url' => env('DB_URL'),

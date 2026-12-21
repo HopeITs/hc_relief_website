@@ -4,6 +4,7 @@ use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\AuditExportController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BudgetExportController;
+use App\Http\Controllers\FamilyCardController;
 use App\Http\Controllers\FinanceExportController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\HomeController;
@@ -36,6 +37,7 @@ use App\Livewire\LegacyScoring\VisitScore;
 use App\Livewire\Lookups\Index;
 use App\Livewire\Partners\Index as PartnersIndex;
 use App\Livewire\Payouts\Lists;
+use App\Livewire\Search\MicroCheck;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -80,6 +82,7 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
         Route::get('/complaints/create/{center}/{family}', App\Livewire\Complaints\Editor::class)->whereNumber('center')->whereNumber('family')->name('complaints.create');
         Route::get('/complaints/{center}/{complaint}', Show::class)->whereNumber('center')->whereNumber('complaint')->name('complaints.show');
         Route::get('/search', App\Livewire\Search\Index::class)->name('search.index');
+        Route::get('/micro-check', MicroCheck::class)->name('micro.check');
         Route::get('/families/active', App\Livewire\Families\Index::class)->name('families.active');
         Route::get('/families/aid-history', AidHistory::class)->name('families.aid');
         Route::get('/criteria', App\Livewire\Criteria\Index::class)->name('criteria.index');
@@ -98,7 +101,7 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
         Route::get('/distributions/catalogue', Catalogue::class)->name('distributions.catalogue');
         Route::get('/distributions/orphans', OrphanRows::class)->name('distributions.orphans');
         Route::get('/scan/{token?}', App\Livewire\Scan\Index::class)->where('token', '[A-Za-z0-9]{24}')->name('scan.show');
-        Route::get('/families/{center}/{family}/card', App\Http\Controllers\FamilyCardController::class)->whereNumber('center')->whereNumber('family')->name('families.card');
+        Route::get('/families/{center}/{family}/card', FamilyCardController::class)->whereNumber('center')->whereNumber('family')->name('families.card');
         Route::get('/distributions/orphans/csv', function (Request $request) {
             $center = (int) $request->query('center');
             $body = app(App\Services\Payouts\OrphanRows::class)->csv($request->user(), $center);
