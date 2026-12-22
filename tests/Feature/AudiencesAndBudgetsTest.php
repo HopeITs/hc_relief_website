@@ -49,7 +49,7 @@ class AudiencesAndBudgetsTest extends TestCase
 
     private function program(): int
     {
-        return (int) DB::table('programs')->where('code', 'F2F')->value('id');
+        return (int) DB::table('programs')->where('code', 'CP')->value('id');
     }
 
     private function link(string $name): int

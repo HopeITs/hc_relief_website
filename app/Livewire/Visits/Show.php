@@ -49,11 +49,12 @@ class Show extends Component
         $survey = app(FamilySurvey::class);
         $hasSurvey = ($profile['type']['code'] ?? null) === 'me' || $survey->answered($survey->load(auth()->user(), $this->centerId, $this->visitId))
             || DB::table('person_visit_records')->where('center_id', $this->centerId)->where('visit_id', $this->visitId)->whereNull('deleted_at')->exists();
+        $answers = $this->tab === 'details' && $hasSurvey ? $survey->summary($survey->load(auth()->user(), $this->centerId, $this->visitId)) : [];
         if (! $hasSurvey) {
             $this->tab = 'details';
         }
 
-        return view('livewire.visits.show', ['profile' => $profile, 'hasSurvey' => $hasSurvey,
+        return view('livewire.visits.show', ['profile' => $profile, 'hasSurvey' => $hasSurvey, 'answers' => $answers,
             'canManage' => $access->check(auth()->user(), $this->centerId, 'visits.manage'),
             'canDelete' => $access->check(auth()->user(), $this->centerId, 'visits.delete'),
             'canFamily' => $access->check(auth()->user(), $this->centerId, 'families.view'),

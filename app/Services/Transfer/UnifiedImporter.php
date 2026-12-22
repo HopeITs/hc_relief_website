@@ -408,9 +408,11 @@ final class UnifiedImporter
     private function programs(): void
     {
         foreach ($this->source->table('donor')->where('id', '<>', 0)->orderBy('id')->get() as $r) {
-            $code = trim($r->name);
-            $id = $this->insert('programs', ['code' => $code, 'name_ar' => ['F2F' => 'عائلة لعائلة', 'MPC' => 'المساعدات النقدية متعددة الأغراض'][$code] ?? $code,
-                'name_en' => $code, 'funder_name' => trim((string) $r->name_en) ?: null, 'sort_order' => $r->id, 'is_active' => true]);
+            // The desktop calls the donors F2F and MPC; the site calls them by their funders.
+            $old = trim($r->name);
+            $code = ['F2F' => 'CP', 'MPC' => 'MCC'][$old] ?? $old;
+            $id = $this->insert('programs', ['code' => $code, 'name_ar' => ['CP' => 'Caritas Poland', 'MCC' => 'المساعدات النقدية متعددة الأغراض'][$code] ?? $code,
+                'name_en' => ['CP' => 'Caritas Poland'][$code] ?? $code, 'funder_name' => trim((string) $r->name_en) ?: null, 'sort_order' => $r->id, 'is_active' => true]);
             $this->mapLookup('donor', $r->id, 'programs', $id);
         }
     }

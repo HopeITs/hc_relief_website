@@ -39,7 +39,7 @@ class UnifiedFamiliesTest extends TestCase
         parent::setUp();
         $this->center = $this->seedBase();
         $this->admin = $this->account('unified-admin', 'administrator', $this->center);
-        $this->program = (int) DB::table('programs')->where('code', 'F2F')->value('id');
+        $this->program = (int) DB::table('programs')->where('code', 'CP')->value('id');
         $this->partner = (int) DB::table('partners')->insertGetId($this->base() + ['name_ar' => 'جهة حالية', 'name_en' => 'Current partner', 'is_active' => true]);
         $this->link = $this->link($this->program);
         $this->active = $this->family('UF-A');
@@ -105,7 +105,7 @@ class UnifiedFamiliesTest extends TestCase
         $rows = $table->query()->get()->keyBy('id');
         $this->assertCount(4, $rows);
         $this->assertFalse($rows->has($foreign));
-        $this->assertSame('F2F', $rows[$this->active]->program);
+        $this->assertSame('CP', $rows[$this->active]->program);
         $this->assertSame('سامر موحد', $rows[$this->active]->receiver);
         $this->assertSame('2026-03', $rows[$this->active]->month);
         $this->assertSame('2026-03-20', $rows[$this->active]->first_aid);

@@ -9,6 +9,8 @@ use App\Services\Families\FamilyFlags;
 use App\Services\Families\FamilyService;
 use App\Services\FamilyCards\FamilyCards;
 use App\Services\FamilyScreens\Workspace;
+use App\Services\Visits\FamilySurvey;
+use App\Services\Visits\VisitService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
@@ -70,6 +72,27 @@ class Profile extends Component
         $this->resetPage();
     }
 
+    /** Opens the family questionnaire on today's M&E visit, recording the visit first when there is none. */
+    public function startSurvey(): void
+    {
+        $this->profile();
+        $visits = app(VisitService::class);
+        $visits->authorize(auth()->user(), $this->centerId, 'visits.manage');
+        $me = collect($visits->lookups(auth()->user(), $this->centerId)['types'])->firstWhere('code', 'me');
+        abort_if($me === null, 409);
+        $mine = DB::table('visits')->where('center_id', $this->centerId)->where('family_id', $this->familyId)->where('visit_type_id', $me['id'])->whereNull('deleted_at');
+        $today = now()->format('Y-m-d');
+        $id = (clone $mine)->where('state', 'done')->where('visited_on', $today)->max('id');
+        if ($id === null) {
+            $round = (clone $mine)->max('me_round');
+            $id = $visits->save(auth()->user(), $this->centerId, null, ['family_id' => $this->familyId, 'visit_type_id' => (string) $me['id'], 'name' => '',
+                'me_round' => (string) min(max(VisitService::ME_ROUNDS), $round === null ? 0 : $round + 1), 'state' => 'done',
+                'scheduled_on' => $today, 'scheduled_time' => '', 'visited_on' => $today, 'cancel_reason' => '', 'story' => '',
+                'visitor_1' => '', 'visitor_2' => '', 'other_visitors' => '', 'link_1' => '', 'link_2' => '', 'link_3' => '']);
+        }
+        $this->redirectRoute('visits.show', ['locale' => app()->getLocale(), 'center' => $this->centerId, 'visit' => $id, 'tab' => 'family']);
+    }
+
     public function saveFlag(string $flag): void
     {
         $this->profile();
@@ -120,8 +143,13 @@ class Profile extends Component
 
         $attachmentCount = app(AttachmentStore::class)->counts(auth()->user(), $this->centerId, 'family', [$this->familyId])[$this->familyId] ?? 0;
         $canCard = app(FamilyCards::class)->eligible($this->centerId, $this->familyId);
+        $access = app(AccountAccess::class);
+        $canSurveys = $this->tab === 'overview' && $access->check(auth()->user(), $this->centerId, 'visits.view');
+        $survey = $canSurveys ? app(FamilySurvey::class)->latest(auth()->user(), $this->centerId, $this->familyId) : null;
+        $canFill = $canSurveys && $access->check(auth()->user(), $this->centerId, 'visits.manage');
+        $canAddMember = $this->tab === 'overview' && $access->check(auth()->user(), $this->centerId, 'people.manage');
 
-        return view('livewire.families.profile', compact('profile', 'tabs', 'canManage', 'rows', 'history', 'candidates', 'labels', 'actors', 'attachmentCount', 'canCard') + ['canAddPerson' => $this->tab === 'people' && app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'people.manage'),
+        return view('livewire.families.profile', compact('profile', 'tabs', 'canManage', 'rows', 'history', 'candidates', 'labels', 'actors', 'attachmentCount', 'canCard', 'canSurveys', 'survey', 'canFill', 'canAddMember') + ['canAddPerson' => $this->tab === 'people' && app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'people.manage'),
             'canAddVisit' => $this->tab === 'visits' && app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'visits.manage'),
             'canAddComplaint' => $this->tab === 'complaints' && app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'complaints.manage')])
             ->layout('components.layouts.hc', ['title' => __('family-ui.file').' · '.($profile['family']['full_code'] ?? $profile['family']['code'])]);

@@ -31,7 +31,7 @@ class PartnerBalancesTest extends TestCase
         $this->center = $this->seedBase();
         $this->admin = $this->account('boss', 'administrator', $this->center);
         $this->partner = (int) DB::table('partners')->insertGetId(['center_id' => $this->center, 'name_ar' => 'كنيسة الأمل', 'partner_group_id' => DB::table('partner_groups')->value('id'), 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
-        $this->link = (int) DB::table('partner_programs')->insertGetId(['center_id' => $this->center, 'partner_id' => $this->partner, 'program_id' => DB::table('programs')->where('code', 'F2F')->value('id'), 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $this->link = (int) DB::table('partner_programs')->insertGetId(['center_id' => $this->center, 'partner_id' => $this->partner, 'program_id' => DB::table('programs')->where('code', 'CP')->value('id'), 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
     }
 
     /** A distribution on the partner with its money; delivered = approved cash rows marked received. */

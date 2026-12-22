@@ -41,7 +41,7 @@ abstract class BreakerCase extends TestCase
         parent::setUp();
         $this->center = $this->seedBase();
         $this->admin = $this->account('boss', 'administrator', $this->center);
-        $this->program = (int) DB::table('programs')->where('code', 'F2F')->value('id');
+        $this->program = (int) DB::table('programs')->where('code', 'CP')->value('id');
         $this->link = $this->newLink('كنيسة الأمل');
         $this->scale = app(PayoutScales::class)->save($this->admin, $this->center, null, ['name' => 'سلّم', 'steps' => [['members_count' => 2, 'amount' => '10']]]);
         $this->dist = $this->newDistribution('نقدي');

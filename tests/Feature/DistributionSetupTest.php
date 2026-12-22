@@ -18,14 +18,14 @@ class DistributionSetupTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function program(string $code = 'F2F'): int
+    private function program(string $code = 'CP'): int
     {
         $id = DB::table('programs')->where('code', $code)->value('id');
 
         return (int) ($id ?? DB::table('programs')->insertGetId(['code' => $code, 'name_ar' => 'برنامج '.$code, 'sort_order' => 9, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]));
     }
 
-    private function link(int $center, string $name = 'كنيسة الأمل', string $program = 'F2F'): int
+    private function link(int $center, string $name = 'كنيسة الأمل', string $program = 'CP'): int
     {
         $partner = (int) DB::table('partners')->insertGetId(['center_id' => $center, 'name_ar' => $name, 'partner_group_id' => DB::table('partner_groups')->value('id'), 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
 

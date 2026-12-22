@@ -15,8 +15,8 @@ class CentersSeeder extends Seeder
             ['code' => 'ALP', 'name_ar' => 'حلب', 'name_en' => 'Aleppo', 'legacy_database' => 'hcsyria_f2f_ajudy', 'is_active' => true, 'created_at' => $now, 'updated_at' => $now],
         ], ['code'], ['name_ar', 'name_en', 'legacy_database', 'updated_at']);
         DB::table('programs')->upsert([
-            ['code' => 'F2F', 'name_ar' => 'عائلة لعائلة', 'name_en' => 'Family To Family', 'funder_name' => 'Caritas Poland', 'sort_order' => 1, 'is_active' => true, 'created_at' => $now, 'updated_at' => $now],
-            ['code' => 'MPC', 'name_ar' => 'المساعدات النقدية متعددة الأغراض', 'name_en' => 'Multi-Purpose Cash', 'funder_name' => 'MCC', 'sort_order' => 2, 'is_active' => true, 'created_at' => $now, 'updated_at' => $now],
+            ['code' => 'CP', 'name_ar' => 'Caritas Poland', 'name_en' => 'Caritas Poland', 'funder_name' => 'Caritas Poland', 'sort_order' => 1, 'is_active' => true, 'created_at' => $now, 'updated_at' => $now],
+            ['code' => 'MCC', 'name_ar' => 'المساعدات النقدية متعددة الأغراض', 'name_en' => 'Multi-Purpose Cash', 'funder_name' => 'MCC', 'sort_order' => 2, 'is_active' => true, 'created_at' => $now, 'updated_at' => $now],
         ], ['code'], ['name_ar', 'name_en', 'funder_name', 'updated_at']);
     }
 }

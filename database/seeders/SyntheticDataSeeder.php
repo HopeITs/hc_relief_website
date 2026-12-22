@@ -43,8 +43,8 @@ class SyntheticDataSeeder extends Seeder
         $denominations = $ids('denominations');
         $statuses = DB::table('person_statuses')->orderBy('id')->get(['id', 'is_active_member']);
         $visitTypes = DB::table('visit_types')->pluck('id', 'code');
-        $f2f = (int) DB::table('programs')->where('code', 'F2F')->value('id');
-        $mpc = (int) DB::table('programs')->where('code', 'MPC')->value('id');
+        $f2f = (int) DB::table('programs')->where('code', 'CP')->value('id');
+        $mpc = (int) DB::table('programs')->where('code', 'MCC')->value('id');
 
         $partners = [];
         foreach (['كنيسة تجريبية أ', 'كنيسة تجريبية ب', 'كنيسة تجريبية ج'] as $i => $name) {

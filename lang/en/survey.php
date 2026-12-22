@@ -73,4 +73,5 @@ return [
         ],
         'severity' => ['mild' => 'Mild', 'moderate' => 'Moderate', 'severe' => 'Severe', 'complete' => 'Complete'],
     ],
+    'latest' => 'Latest questionnaire', 'latest_on' => 'From the visit of :date', 'latest_none' => 'No questionnaire yet for this family. Fill it first, then add the members.', 'fill_today' => 'Fill questionnaire (visit today)', 'add_person' => 'Add member', 'open_visit' => 'Open visit', 'answers' => 'Questionnaire answers',
 ];

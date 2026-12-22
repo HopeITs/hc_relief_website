@@ -26,6 +26,7 @@
     <livewire:visits.person-survey-form :center="$centerId" :visit="$visitId" :key="'people-'.$visitId" />
     @else
     <div class="visit-sections">
+        @if($answers !== [])<x-hc.card :title="__('survey.answers')">@include('livewire.visits.survey.summary', ['sections' => $answers, 'grid' => 'visit-details'])</x-hc.card>@endif
         <x-hc.card :title="__('visits.details')"><dl class="visit-details">
             <div><dt>{{ __('visits.fields.scheduled_on') }}</dt><dd>{{ $v['scheduled_on'] ?: '—' }}@if($v['scheduled_time']) <span class="ltr">· {{ $v['scheduled_time'] }}</span>@endif</dd></div>
             <div><dt>{{ __('visits.fields.visited_on') }}</dt><dd>{{ $v['visited_on'] ?: '—' }}</dd></div>

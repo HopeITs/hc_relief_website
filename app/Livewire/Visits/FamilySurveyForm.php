@@ -57,13 +57,48 @@ class FamilySurveyForm extends Component
     }
 
     /** Every change is kept as a draft for this account (7 days) until it is saved or discarded. */
-    public function updatedForm(): void
+    public function updatedForm(mixed $value = null, ?string $key = null): void
     {
         if (! $this->editable()) {
             return;
         }
+        if ($key !== null && filled($value)) {
+            $this->clearForHomeType($key, (string) $value);
+        }
         $this->dirty = true;
         Cache::put($this->draftKey(), ['form' => $this->form, 'copied_from' => $this->copiedFrom, 'at' => now()->format('Y-m-d H:i')], now()->addDays(7));
+    }
+
+    /** As on the desktop: choosing a home type empties the questions that do not apply to it. */
+    private function clearForHomeType(string $key, string $type): void
+    {
+        $house = $key === 'h.home_type_id';
+        if (! $house && ! preg_match('/\Agrids\.assets\.(\d+)\.home_type_id\z/', $key, $m)) {
+            return;
+        }
+        $rules = app(FamilySurvey::class)->housingRules($this->centerId);
+        if ($rules === null) {
+            return;
+        }
+        if (! in_array($type, $rules['rent'], true)) {
+            if ($house) {
+                $this->form['h']['home_description'] = $this->form['h']['home_denomination_id'] = '';
+                foreach (['exp_6_home2', 'exp_6_12_home', 'aid_5_3_home'] as $slot) {
+                    foreach (FamilySurvey::SLOTS[$slot][5] as $field) {
+                        $this->form['s'][$slot][$field] = '';
+                    }
+                }
+            } else {
+                $this->form['grids']['assets'][(int) $m[1]]['rent_cost'] = $this->form['grids']['assets'][(int) $m[1]]['installment_cost'] = '';
+            }
+        }
+        if (! in_array($type, $rules['heirs'], true)) {
+            if ($house) {
+                $this->form['h']['heirs_count'] = '';
+            } else {
+                $this->form['grids']['assets'][(int) $m[1]]['heirs_count'] = '';
+            }
+        }
     }
 
     public function discardDraft(): void
@@ -146,7 +181,7 @@ class FamilySurveyForm extends Component
             $lists[$table] = DB::table($table)->orderBy('sort_order')->orderBy('id')->get(['id', 'name_ar', 'name_en', 'is_active'])->map(fn ($r) => (array) $r)->keyBy('id')->all();
         }
 
-        return view('livewire.visits.family-survey', ['data' => $data, 'editable' => $editable, 'compare' => $compare, 'previous' => $previous, 'lists' => $lists,
+        return view('livewire.visits.family-survey', ['data' => $data, 'editable' => $editable, 'compare' => $compare, 'previous' => $previous, 'lists' => $lists, 'rules' => $survey->housingRules($this->centerId),
             'working' => $editable ? $survey->workingMembers($this->centerId, $this->visitId) : 0]);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Families\Profile;
 use App\Livewire\Visits\FamilySurveyForm;
 use App\Livewire\Visits\Show;
 use App\Services\Visits\FamilySurvey;
@@ -47,6 +48,28 @@ class FamilySurveyTest extends TestCase
         $s = app(FamilySurvey::class);
 
         return $s->form($s->load($actor, $this->center, $visit));
+    }
+
+    public function test_an_owned_home_asks_nothing_about_rent_and_the_profile_shows_the_answers(): void
+    {
+        $actor = $this->account('admin', 'administrator', $this->center);
+        $this->actingAs($actor);
+        $visit = $this->visit();
+        $rent = (string) $this->list('home_types', 'hometype', 2);
+        $owned = (string) $this->list('home_types', 'hometype', 1);
+
+        $form = Livewire::test(FamilySurveyForm::class, ['center' => $this->center, 'visit' => $visit])
+            ->assertDontSee(__('survey.slots.exp_6_home2'))
+            ->set('form.h.home_type_id', $rent)->assertSee(__('survey.slots.exp_6_home2'))
+            ->set('form.s.exp_6_home2.amount', '250000')
+            ->set('form.h.home_type_id', $owned)->assertDontSee(__('survey.slots.exp_6_home2'))
+            ->assertSet('form.s.exp_6_home2.amount', '');
+        $form->set('form.h.rooms_count', '3')->call('save')->assertHasNoErrors();
+
+        Livewire::test(Profile::class, ['center' => $this->center, 'family' => $this->family])
+            ->assertSee(__('survey.fields.rooms_count'))
+            ->call('startSurvey')->assertRedirect();
+        $this->assertDatabaseHas('visits', ['family_id' => $this->family, 'state' => 'done', 'me_round' => 2, 'visited_on' => now()->format('Y-m-d')]);
     }
 
     public function test_answers_save_into_the_imported_slots_and_only_changes_are_written(): void

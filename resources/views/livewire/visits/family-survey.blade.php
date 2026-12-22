@@ -56,6 +56,13 @@
         return array_filter($vals, fn ($v) => $v !== '' && $v !== null) !== [];
     };
     $common = ['compare' => $compare, 'editable' => $editable];
+    // home-type questions: asked when the type calls for them, and never hiding an answer that is already there
+    $homeType = (string) ($this->form['h']['home_type_id'] ?? '');
+    $answered = fn (array $values) => array_filter($values, fn ($v) => $v !== null && $v !== '') !== [];
+    $renting = $rules === null || in_array($homeType, $rules['rent'], true);
+    $rentShown = $renting || $answered([$this->form['h']['home_description'], $this->form['h']['home_denomination_id'],
+        ...array_values($this->form['s']['exp_6_home2']), ...array_values($this->form['s']['exp_6_12_home']), ...array_values($this->form['s']['aid_5_3_home'])]);
+    $heirsShown = $rules === null || in_array($homeType, $rules['heirs'], true) || $answered([$this->form['h']['heirs_count']]);
 @endphp
 
     @if(session('survey_status'))<div class="visit-notice" role="status"><x-hc.alert type="success">{{ session('survey_status') }}</x-hc.alert></div>@endif
@@ -78,7 +85,10 @@
         @case('housing')
             @include('livewire.visits.survey.select', $common + ['path' => 'h.home_type_id', 'label' => __('survey.fields.home_type_id'), 'options' => $opts('home_types', $this->form['h']['home_type_id'])])
             @include('livewire.visits.survey.input', $common + ['path' => 'h.rooms_count', 'label' => __('survey.fields.rooms_count'), 'type' => 'number', 'max' => 3])
+            @if($heirsShown)
             @include('livewire.visits.survey.input', $common + ['path' => 'h.heirs_count', 'label' => __('survey.fields.heirs_count'), 'type' => 'number', 'max' => 3])
+            @endif
+            @if($rentShown)
             @foreach(['exp_6_home2', 'exp_6_12_home'] as $slot)
             <div class="survey-slot visit-wide"><h3>{{ __('survey.slots.'.$slot) }}</h3><div class="visit-grid">
                 @include('livewire.visits.survey.input', $common + ['path' => "s.$slot.amount", 'label' => __('survey.fields.amount'), 'type' => 'decimal', 'max' => 18])
@@ -92,6 +102,7 @@
                 @include('livewire.visits.survey.input', $common + ['path' => 's.aid_5_3_home.amount', 'label' => __('survey.fields.amount'), 'type' => 'decimal', 'max' => 18])
                 @include('livewire.visits.survey.select', $common + ['path' => 's.aid_5_3_home.aid_period_id', 'label' => __('survey.fields.aid_period_id'), 'options' => $opts('aid_periods', $this->form['s']['aid_5_3_home']['aid_period_id'])])
             </div></div>
+            @endif
             @break
         @case('devices')
             <dl class="visit-details visit-wide">@foreach(S::DEVICES as $d)@if(isset($data['devices'][$d]))<div><dt>{{ __('survey.options.devices.'.$d) }}</dt><dd>{{ __('survey.options.device_state.'.$data['devices'][$d]) }}</dd></div>@endif @endforeach</dl>
@@ -130,7 +141,7 @@
             @foreach(['assets' => 'has_other_assets', 'vehicles' => 'has_car'] as $grid => $flag)
             @include('livewire.visits.survey.yesno', $common + ['path' => 'h.'.$flag, 'label' => __('survey.fields.'.$flag), 'wide' => true])
             @if($this->form['h'][$flag] === '1' || $this->form['grids'][$grid])
-            @include('livewire.visits.survey.grid', $common + ['grid' => $grid, 'opts' => $opts, 'rows' => $data['grids'][$grid], 'yn' => $yn])
+            @include('livewire.visits.survey.grid', $common + ['grid' => $grid, 'opts' => $opts, 'rows' => $data['grids'][$grid], 'yn' => $yn, 'rules' => $rules])
             @endif
             @endforeach
             @break

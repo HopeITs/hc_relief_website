@@ -31,7 +31,7 @@ class FinanceReportTest extends TestCase
         parent::setUp();
         $this->center = $this->seedBase();
         $group = DB::table('partner_groups')->value('id');
-        $program1 = (int) DB::table('programs')->where('code', 'F2F')->value('id');
+        $program1 = (int) DB::table('programs')->where('code', 'CP')->value('id');
         $this->program2 = (int) DB::table('programs')->insertGetId(['code' => 'X2', 'name_ar' => 'برنامج ثانٍ', 'sort_order' => 9, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
         $this->partnerA = (int) DB::table('partners')->insertGetId(['center_id' => $this->center, 'name_ar' => 'أ كنيسة', 'partner_group_id' => $group, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
         $this->partnerB = (int) DB::table('partners')->insertGetId(['center_id' => $this->center, 'name_ar' => 'ب جمعية', 'partner_group_id' => $group, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);

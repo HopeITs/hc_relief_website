@@ -31,7 +31,7 @@ class FamilyCardTest extends TestCase
         $admin = $this->account('card', 'administrator', $this->center);
         $this->actingAs($admin);
         $now = ['created_at' => now(), 'updated_at' => now()];
-        $program = (int) DB::table('programs')->where('code', 'F2F')->value('id');
+        $program = (int) DB::table('programs')->where('code', 'CP')->value('id');
         $partner = (int) DB::table('partners')->insertGetId(['center_id' => $this->center, 'name_ar' => 'جهة', 'partner_group_id' => DB::table('partner_groups')->value('id'), 'is_active' => true] + $now);
         $link = (int) DB::table('partner_programs')->insertGetId(['center_id' => $this->center, 'partner_id' => $partner, 'program_id' => $program, 'is_active' => true] + $now);
         $aleppo = (int) DB::table('cities')->where('code', 'A')->value('id');

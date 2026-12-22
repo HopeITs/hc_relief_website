@@ -14,6 +14,17 @@
         @if($profile['can_view_contacts'])@foreach(['mobile','mobile_2','landline'] as $field)<div><dt>{{ __('families.fields.'.$field) }}</dt><dd class="ltr">{{ $family[$field] ?: '—' }}</dd></div>@endforeach @endif
         @foreach(['notes','partner_notes'] as $field)<div class="family-wide"><dt>{{ __('families.fields.'.$field) }}</dt><dd>{{ $family[$field] ?: '—' }}</dd></div>@endforeach
         </dl></x-hc.card>
+        @if($canSurveys)
+        <x-hc.card :title="__('survey.latest')">
+            <p class="hc-hint" style="margin-block-end:12px">@if($survey){{ __('survey.latest_on', ['date' => $survey['date']]) }}@else{{ __('survey.latest_none') }}@endif</p>
+            @if($survey)@include('livewire.visits.survey.summary', ['sections' => $survey['sections'], 'grid' => 'family-details'])@endif
+            <div class="family-actions" style="margin-block-start:14px">
+                @if($canFill)<x-hc.button icon="edit" size="sm" wire:click="startSurvey" wire:loading.attr="disabled">{{ __('survey.fill_today') }}</x-hc.button>@endif
+                @if($canAddMember)<x-hc.button icon="plus" size="sm" variant="secondary" :href="route('people.create', ['locale' => app()->getLocale(), 'family' => $familyId])">{{ __('survey.add_person') }}</x-hc.button>@endif
+                @if($survey)<x-hc.button size="sm" variant="secondary" :href="route('visits.show', ['locale' => app()->getLocale(), 'center' => $centerId, 'visit' => $survey['id']])">{{ __('survey.open_visit') }}</x-hc.button>@endif
+            </div>
+        </x-hc.card>
+        @endif
         <x-hc.card :title="__('family-ui.location')"><dl class="family-details"><div><dt>{{ __('families.fields.latitude') }}</dt><dd class="ltr">{{ $family['latitude'] ?? '—' }}</dd></div><div><dt>{{ __('families.fields.longitude') }}</dt><dd class="ltr">{{ $family['longitude'] ?? '—' }}</dd></div></dl>
             @if($family['latitude']!==null && $family['longitude']!==null)@include('livewire.families.map',['latitude'=>$family['latitude'],'longitude'=>$family['longitude'],'editable'=>false])@endif
         </x-hc.card>

@@ -28,7 +28,7 @@ class OperationsReportsTest extends TestCase
         parent::setUp();
         $this->center = $this->seedBase();
         $this->admin = $this->account('ops', 'administrator', $this->center);
-        $this->program = (int) DB::table('programs')->where('code', 'F2F')->value('id');
+        $this->program = (int) DB::table('programs')->where('code', 'CP')->value('id');
         $partner = (int) DB::table('partners')->insertGetId(['center_id' => $this->center, 'name_ar' => 'كنيسة س', 'partner_group_id' => DB::table('partner_groups')->value('id'), 'is_active' => true] + $this->now());
         $this->link = (int) DB::table('partner_programs')->insertGetId(['center_id' => $this->center, 'partner_id' => $partner, 'program_id' => $this->program, 'is_active' => true] + $this->now());
         foreach ([[0, 17, 'قاصر'], [18, 64, 'بالغ'], [65, 120, 'مسن']] as $i => [$min, $max, $name]) {

@@ -35,7 +35,7 @@ class PayoutSignaturesTest extends TestCase
         Storage::fake('local');
         $this->center = $this->seedBase();
         $this->admin = $this->account('boss', 'administrator', $this->center);
-        $program = (int) DB::table('programs')->where('code', 'F2F')->value('id');
+        $program = (int) DB::table('programs')->where('code', 'CP')->value('id');
         $pid = (int) DB::table('partners')->insertGetId(['center_id' => $this->center, 'name_ar' => 'كنيسة الأمل', 'partner_group_id' => DB::table('partner_groups')->value('id'), 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
         $link = (int) DB::table('partner_programs')->insertGetId(['center_id' => $this->center, 'partner_id' => $pid, 'program_id' => $program, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
         $scale = app(PayoutScales::class)->save($this->admin, $this->center, null, ['name' => 'سلّم', 'steps' => [['members_count' => 2, 'amount' => '10']]]);

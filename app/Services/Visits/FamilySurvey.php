@@ -81,6 +81,20 @@ final class FamilySurvey
 
     public const DEVICES = ['fridge', 'washing_machine', 'oven', 'electric_heater', 'fan', 'diesel_heater', 'air_conditioner'];
 
+    /** Desktop home types that pay rent, a loan or a mortgage, and the one that has heirs. Only these open the matching questions. */
+    public const RENTING = [2, 4, 5, 6, 7, 11];
+
+    public const INHERITED = [8];
+
+    /** @return ?array{rent: list<string>, heirs: list<string>} this site's ids for those types; null when the lists are not mapped, so all is asked */
+    public function housingRules(int $center): ?array
+    {
+        $ids = fn (array $types) => array_values(array_filter(array_map(fn ($t) => (string) $this->legacyType($center, 'hometype', $t, 'home_types'), $types)));
+        $rent = $ids(self::RENTING);
+
+        return $rent === [] ? null : ['rent' => $rent, 'heirs' => $ids(self::INHERITED)];
+    }
+
     public function __construct(private VisitService $visits, private AccountAuditTrail $audit) {}
 
     /** The list id of a question slot: from the desktop id, or (solar allowance) from an imported answer, else by its English name. */
@@ -132,6 +146,95 @@ final class FamilySurvey
     public function answered(array $data): bool
     {
         return $data['household'] !== null || array_filter($data['slots']) !== [] || array_filter($data['grids']) !== [];
+    }
+
+    /** @return array<string, array<string, string>> the answered questions as text, section => label => value */
+    public function summary(array $data): array
+    {
+        $ar = app()->getLocale() === 'ar';
+        $lists = [];
+        $name = function (string $table, mixed $id) use (&$lists, $ar): string {
+            $lists[$table] ??= DB::table($table)->get(['id', 'name_ar', 'name_en'])->keyBy('id')->all();
+            $r = $lists[$table][$id] ?? null;
+
+            return $r === null ? '—' : ($ar ? $r->name_ar : ($r->name_en ?: $r->name_ar));
+        };
+        $text = function (string $column, string $kind, mixed $v) use ($name): ?string {
+            if ($v === null || $v === '') {
+                return null;
+            }
+
+            return match (true) {
+                $kind === 'bool' => __((bool) $v ? 'survey.yes' : 'survey.no'),
+                str_starts_with($kind, 'list:') => $name(substr($kind, 5), $v),
+                in_array($kind, ['ownership', 'usage', 'frequency'], true) => __('survey.options.'.$kind.'.'.$v),
+                $kind === 'enum' => __('survey.options.'.$column.'.'.$v),
+                $kind === 'money', $kind === 'amps' => rtrim(rtrim(number_format((float) $v, 2), '0'), '.'),
+                default => (string) $v,
+            };
+        };
+        $out = [];
+        foreach (self::SECTIONS as $section) {
+            $rows = [];
+            foreach ([...(self::FIELDS[$section] ?? []), ...(self::RETIRED[$section] ?? [])] as $column => $kind) {
+                if (($value = $text($column, $kind, $data['household'][$column] ?? null)) !== null) {
+                    $rows[__('survey.fields.'.$column)] = $value;
+                }
+            }
+            foreach (self::SLOTS as $key => [, , , , $of, $fields]) {
+                if ($of !== $section || empty($data['slots'][$key])) {
+                    continue;
+                }
+                $parts = array_filter(array_map(fn ($f) => $text($f, $this->slotKind($f), $data['slots'][$key][$f] ?? null), $fields), fn ($p) => $p !== null);
+                if ($parts !== []) {
+                    $rows[__('survey.slots.'.$key)] = implode(' · ', $parts);
+                }
+            }
+            foreach (self::GRIDS as $grid => [, $columns]) {
+                if ($section !== ($grid === 'incomes' ? 'income' : 'assets')) {
+                    continue;
+                }
+                foreach ($data['grids'][$grid] as $i => $row) {
+                    $parts = [];
+                    foreach ($columns as $column => $kind) {
+                        if (($value = $text($column, $kind, $row[$column] ?? null)) !== null) {
+                            $parts[] = __('survey.fields.'.$column).': '.$value;
+                        }
+                    }
+                    $rows[__('survey.grids.'.$grid).' '.($i + 1)] = implode(' · ', $parts) ?: '—';
+                }
+            }
+            if ($section === 'devices') {
+                foreach ($data['devices'] as $device => $state) {
+                    $rows[__('survey.options.devices.'.$device)] = __('survey.options.device_state.'.$state);
+                }
+            }
+            if ($section === 'building') {
+                foreach ($data['building'] as $b) {
+                    $rows[$ar ? $b['condition_ar'] : ($b['condition_en'] ?: $b['condition_ar'])] = $ar ? ($b['state_ar'] ?? $b['raw_value']) : ($b['state_en'] ?: ($b['state_ar'] ?? $b['raw_value']));
+                }
+            }
+            if ($rows !== []) {
+                $out[$section] = $rows;
+            }
+        }
+
+        return $out;
+    }
+
+    /** The newest done visit of a family that has family answers: [visit id, date, summary]. */
+    public function latest(Account $actor, int $center, int $familyId): ?array
+    {
+        $visits = DB::table('visits')->where('center_id', $center)->where('family_id', $familyId)->where('state', 'done')->whereNull('deleted_at')
+            ->orderByDesc('visited_on')->orderByDesc('id')->limit(5)->get(['id', 'visited_on']);
+        foreach ($visits as $visit) {
+            $data = $this->load($actor, $center, (int) $visit->id);
+            if ($this->answered($data)) {
+                return ['id' => (int) $visit->id, 'date' => (string) $visit->visited_on, 'sections' => $this->summary($data)];
+            }
+        }
+
+        return null;
     }
 
     /** The form shape of stored answers: asked questions only, every value as a string. */

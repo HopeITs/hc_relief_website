@@ -30,7 +30,7 @@ class StatisticsTest extends TestCase
         parent::setUp();
         $this->center = $this->seedBase();
         $this->admin = $this->account('stats', 'administrator', $this->center);
-        $this->program = (int) DB::table('programs')->where('code', 'F2F')->value('id');
+        $this->program = (int) DB::table('programs')->where('code', 'CP')->value('id');
         $partner = $this->add('partners', ['center_id' => $this->center, 'name_ar' => 'جهة', 'partner_group_id' => DB::table('partner_groups')->value('id'), 'is_active' => true]);
         $this->ids['link'] = $this->add('partner_programs', ['center_id' => $this->center, 'partner_id' => $partner, 'program_id' => $this->program, 'is_active' => true]);
         $this->ids['source'] = $this->add('aid_sources', ['name_ar' => 'جمعية']);

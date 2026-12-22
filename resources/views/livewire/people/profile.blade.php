@@ -62,8 +62,7 @@
                 <div><dt>{{ __('people.fields.status_year') }}</dt><dd>{{ $dash($status['year'] ?? null) }}</dd></div>
                 <div><dt>{{ __('people.fields.residence_id') }}</dt><dd>{{ $dash($status['residence'] ?? null) }}</dd></div>
                 <div class="people-wide"><dt>{{ __('people.fields.address_text') }}</dt><dd>{{ $dash($status['address_text'] ?? null) }}</dd></div>
-                @if(($status['support_source'] ?? null) || ($status['support_amount'] ?? null))
-                    <div><dt>{{ __('people.fields.support_source_id') }}</dt><dd>{{ $dash($status['support_source']) }}</dd></div>
+                @if(($status['support_source'] ?? null) || ($status['support_amount'] ?? null) || ($status['support_note'] ?? null))
                     <div><dt>{{ __('people.fields.support_amount') }}</dt><dd class="ltr">{{ $status['support_amount'] === null ? '—' : number_format((float) $status['support_amount'], 2) }}</dd></div>
                     <div><dt>{{ __('people.fields.support_period_id') }}</dt><dd>{{ $dash($status['support_period']) }}</dd></div>
                     <div class="people-wide"><dt>{{ __('people.fields.support_note') }}</dt><dd>{{ $dash($status['support_note']) }}</dd></div>

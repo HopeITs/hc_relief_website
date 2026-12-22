@@ -106,8 +106,8 @@ final class PersonSurvey
         return DB::table('people as p')->leftJoin('family_members as m', fn ($j) => $j->on('m.person_id', '=', 'p.id')->where('m.family_id', $visit->family_id)->whereNull('m.deleted_at'))
             ->leftJoin('relations as r', 'r.id', '=', 'm.relation_id')->where('p.center_id', $center)->whereIn('p.id', $ids ?: [0])->whereNull('p.deleted_at')
             ->orderByDesc('m.is_receiver')->orderBy('r.sort_order')->orderBy('p.birth_date')->orderBy('p.id')
-            ->get(['p.id', 'p.first_name', 'p.father_name', 'p.last_name', 'p.first_name_en', 'p.last_name_en', 'r.name_ar as rel_ar', 'r.name_en as rel_en'])
-            ->unique('id')->map(fn ($p) => ['id' => (int) $p->id, 'answered' => in_array((int) $p->id, $answered, true),
+            ->get(['p.id', 'p.first_name', 'p.father_name', 'p.last_name', 'p.first_name_en', 'p.last_name_en', 'p.sex', 'r.name_ar as rel_ar', 'r.name_en as rel_en'])
+            ->unique('id')->map(fn ($p) => ['id' => (int) $p->id, 'sex' => $p->sex, 'answered' => in_array((int) $p->id, $answered, true),
                 'name' => $ar || ! $p->first_name_en ? trim($p->first_name.' '.$p->father_name.' '.$p->last_name) : trim($p->first_name_en.' '.$p->last_name_en),
                 'relation' => $ar ? $p->rel_ar : ($p->rel_en ?: $p->rel_ar)])->values()->all();
     }

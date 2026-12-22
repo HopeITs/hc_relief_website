@@ -20,7 +20,7 @@ class PartnersTest extends TestCase
         return (int) DB::table('partner_groups')->where('is_active', true)->value('id');
     }
 
-    private function program(string $code = 'F2F'): int
+    private function program(string $code = 'CP'): int
     {
         $id = DB::table('programs')->where('code', $code)->value('id');
 
@@ -190,7 +190,7 @@ class PartnersTest extends TestCase
         $id = (int) DB::table('partners')->where('name_ar', 'كنيسة السلام')->value('id');
         $component->assertSet('editingId', $id)->set('newProgram', (string) $this->program())->call('link')->assertHasNoErrors();
         $this->assertTrue(DB::table('partner_programs')->where('partner_id', $id)->exists());
-        $component->call('close')->set('search', 'السلام')->assertSee('كنيسة السلام')->assertSee('F2F');
+        $component->call('close')->set('search', 'السلام')->assertSee('كنيسة السلام')->assertSee('CP');
 
         $viewer = $this->account('reader', 'viewer', $center);
         Livewire::actingAs($viewer)->test(Index::class)->assertDontSee(__('partners.add'))->call('create')->assertForbidden();

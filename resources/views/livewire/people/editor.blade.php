@@ -99,7 +99,6 @@
                     <div class="people-radios"><label class="people-check"><input type="radio" wire:model.live="givesSupport" value="1">{{ __('people.yes') }}</label><label class="people-check"><input type="radio" wire:model.live="givesSupport" value="0">{{ __('people.no') }}</label></div>
                 </div>
                 @if($givesSupport)
-                    @include('livewire.people.select', $select('status.support_source_id', 'aid_sources', 's-source') + ['label' => __('people.fields.support_source_id'), 'error' => $errors->first('status.support_source_id')])
                     <x-hc.field :label="__('people.fields.support_amount')" for="s-amount" :error="$errors->first('status.support_amount')">
                         <input id="s-amount" type="number" class="hc-input ltr" wire:model="status.support_amount" min="0" step="0.01">
                     </x-hc.field>

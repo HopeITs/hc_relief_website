@@ -61,7 +61,7 @@ class FamilyFundingTest extends TestCase
         $center = $this->seedBase();
         $clerk = $this->account('clerk', 'data_entry', $center);
         $funding = app(FamilyFunding::class);
-        $f2f = $this->link($center, 'كنيسة أ', 'F2F');
+        $f2f = $this->link($center, 'كنيسة أ', 'CP');
         $family = $this->family($center);
         DB::table('family_enrollments')->insert(['center_id' => $center, 'legacy_id' => 7, 'family_id' => $family, 'partner_program_id' => $f2f, 'is_active' => false,
             'activated_on' => '2019-03-01', 'first_received_on' => '2019-03-01', 'deactivated_on' => null, 'created_at' => now(), 'updated_at' => now()]);
@@ -90,15 +90,15 @@ class FamilyFundingTest extends TestCase
         $center = $this->seedBase();
         $clerk = $this->account('clerk', 'data_entry', $center);
         $funding = app(FamilyFunding::class);
-        $f2f = $this->link($center, 'كنيسة أ', 'F2F');
-        $mpc = $this->link($center, 'جمعية ب', 'MPC');
+        $f2f = $this->link($center, 'كنيسة أ', 'CP');
+        $mpc = $this->link($center, 'جمعية ب', 'MCC');
         $family = $this->family($center);
         $first = $funding->activate($clerk, $center, $family, $f2f, '2026-01-10');
 
         $this->assertArrayHasKey('partner_program_id', $this->errorsOf(fn () => $funding->activate($clerk, $center, $family, $f2f, '2026-02-01')));
         $conflict = $this->errorsOf(fn () => $funding->activate($clerk, $center, $family, $mpc, '2026-02-01'));
         $this->assertStringContainsString('كنيسة أ', $conflict['conflict'][0]);
-        $this->assertStringContainsString('F2F', $conflict['conflict'][0]);
+        $this->assertStringContainsString('CP', $conflict['conflict'][0]);
         $this->assertSame(1, DB::table('family_enrollments')->where('family_id', $family)->count());
 
         // The switch cannot end the current funding before it began; nothing changes then.
@@ -128,20 +128,20 @@ class FamilyFundingTest extends TestCase
         $clerk = $this->account('clerk', 'data_entry', $center);
         $funding = app(FamilyFunding::class);
         $family = $this->family($center);
-        $inactiveLink = $this->link($center, 'رابط معطل', 'F2F');
+        $inactiveLink = $this->link($center, 'رابط معطل', 'CP');
         DB::table('partner_programs')->where('id', $inactiveLink)->update(['is_active' => false]);
-        $inactivePartner = $this->link($center, 'جهة معطلة', 'F2F');
+        $inactivePartner = $this->link($center, 'جهة معطلة', 'CP');
         DB::table('partners')->where('id', DB::table('partner_programs')->where('id', $inactivePartner)->value('partner_id'))->update(['is_active' => false]);
         $inactiveProgram = $this->link($center, 'جهة ج', 'OLD');
         DB::table('programs')->where('code', 'OLD')->update(['is_active' => false]);
-        $foreign = $this->link($other, 'جهة بعيدة', 'F2F');
+        $foreign = $this->link($other, 'جهة بعيدة', 'CP');
         foreach ([$inactiveLink, $inactivePartner, $inactiveProgram, $foreign, 999999, null] as $link) {
             $this->assertArrayHasKey('partner_program_id', $this->errorsOf(fn () => $funding->activate($clerk, $center, $family, $link)));
         }
         $this->assertSame([], $funding->options($center)->all());
         $this->assertSame(0, DB::table('family_enrollments')->count());
 
-        $usable = $this->link($center, 'جهة صالحة', 'F2F');
+        $usable = $this->link($center, 'جهة صالحة', 'CP');
         $this->assertSame([$usable], $funding->options($center)->pluck('id')->all());
         $this->assertSame(404, $this->httpStatus(fn () => $funding->activate($clerk, $center, $this->family($other, 'Z'), $usable)));
     }
@@ -151,7 +151,7 @@ class FamilyFundingTest extends TestCase
         $center = $this->seedBase();
         $clerk = $this->account('clerk', 'data_entry', $center);
         $funding = app(FamilyFunding::class);
-        $link = $this->link($center, 'كنيسة أ', 'F2F');
+        $link = $this->link($center, 'كنيسة أ', 'CP');
         $family = $this->family($center);
         $id = $funding->activate($clerk, $center, $family, $link, '2026-05-01');
 
@@ -180,7 +180,7 @@ class FamilyFundingTest extends TestCase
         $center = $this->seedBase();
         $clerk = $this->account('clerk', 'data_entry', $center);
         $funding = app(FamilyFunding::class);
-        $link = $this->link($center, 'كنيسة أ', 'F2F');
+        $link = $this->link($center, 'كنيسة أ', 'CP');
         $family = $this->family($center);
         $id = $funding->activate($clerk, $center, $family, $link, '2026-05-01');
         $funding->noteReceipt($center, $family, $link, '2026-05-20');
@@ -193,8 +193,8 @@ class FamilyFundingTest extends TestCase
     {
         $center = $this->seedBase();
         $clerk = $this->account('clerk', 'data_entry', $center);
-        $f2f = $this->link($center, 'كنيسة أ', 'F2F');
-        $mpc = $this->link($center, 'جمعية ب', 'MPC');
+        $f2f = $this->link($center, 'كنيسة أ', 'CP');
+        $mpc = $this->link($center, 'جمعية ب', 'MCC');
         $family = $this->family($center);
         $component = Livewire::actingAs($clerk)->test(Panel::class, ['centerId' => $center, 'familyId' => $family])
             ->assertSee(__('funding.none'))

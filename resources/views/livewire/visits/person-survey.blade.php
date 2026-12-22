@@ -20,6 +20,9 @@
         if ($s === 'needs') { $vals[] = in_array(true, $f['needs'], true) ? 'x' : ''; }
         return array_filter($vals, fn ($v) => $v !== '' && $v !== null) !== [];
     };
+    // military service is asked of men only (as on the desktop); an answer already given stays visible
+    $female = (collect($people)->firstWhere('id', $personId)['sex'] ?? null) === 'female';
+    $sections = array_values(array_filter(P::SECTIONS, fn ($s) => $s !== 'military' || ! $female || $filled('military')));
 @endphp
     @if(! $editable)<p class="visit-small" style="margin-block-end:14px">{{ $visit->state !== 'done' ? __('survey.not_done') : __('survey.read_only') }}</p>@endif
     @if($people === [])
@@ -43,10 +46,10 @@
     @endif
 
     <div class="hc-guided survey-layout">
-    @include('livewire.visits.survey.rail', ['prefix' => 'person', 'steps' => array_combine(P::SECTIONS, array_map(fn ($s) => [__('survey.person.sections.'.$s), $filled($s)], P::SECTIONS))])
+    @include('livewire.visits.survey.rail', ['prefix' => 'person', 'steps' => array_combine($sections, array_map(fn ($s) => [__('survey.person.sections.'.$s), $filled($s)], $sections))])
 
     <div class="visit-sections hc-guided-form" wire:key="person-form-{{ $personId }}">
-    @foreach(P::SECTIONS as $s)
+    @foreach($sections as $s)
     <x-hc.card :title="__('survey.person.sections.'.$s)" id="person-{{ $s }}" class="survey-section">
         <div class="visit-grid">
         @switch($s)

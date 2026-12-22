@@ -43,7 +43,7 @@ class InKindContentsTest extends TestCase
     {
         $partner = $this->add('partners', ['name_ar' => 'جهة', 'partner_group_id' => DB::table('partner_groups')->value('id'), 'is_active' => true]);
 
-        return $this->add('partner_programs', ['partner_id' => $partner, 'program_id' => DB::table('programs')->where('code', 'F2F')->value('id'), 'is_active' => true]);
+        return $this->add('partner_programs', ['partner_id' => $partner, 'program_id' => DB::table('programs')->where('code', 'CP')->value('id'), 'is_active' => true]);
     }
 
     private function family(string $code, int $members, int $link): int
@@ -68,7 +68,7 @@ class InKindContentsTest extends TestCase
     private function inKind(array $over = [], ?int $id = null): int
     {
         return app(DistributionSetup::class)->save($this->admin, $this->center, $id, $over + ['name' => 'عيني', 'kind' => 'in_kind',
-            'program_id' => DB::table('programs')->where('code', 'F2F')->value('id'), 'distributed_on' => '2026-12-20', 'notes' => '', 'items' => [], 'kits' => []]);
+            'program_id' => DB::table('programs')->where('code', 'CP')->value('id'), 'distributed_on' => '2026-12-20', 'notes' => '', 'items' => [], 'kits' => []]);
     }
 
     /** The lines of each family on the list, by code: "item|total|basket|baskets". */

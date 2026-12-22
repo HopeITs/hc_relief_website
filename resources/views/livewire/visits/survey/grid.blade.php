@@ -7,6 +7,9 @@
         <div class="visit-grid survey-3">
         @foreach($columns as $column => $kind)
             @continue($column === 'sold_year' && $row['ownership_status'] !== 'sold')
+            @continue($grid === 'assets' && ($rules ?? null) !== null && (string) $row[$column] === ''
+                && ((in_array($column, ['rent_cost', 'installment_cost'], true) && ! in_array((string) $row['home_type_id'], $rules['rent'], true))
+                    || ($column === 'heirs_count' && ! in_array((string) $row['home_type_id'], $rules['heirs'], true))))
             @php($path = "grids.$grid.$i.$column")
             @php($fieldLabel = __('survey.fields.'.$column))
             @if(str_starts_with($kind, 'list:'))
