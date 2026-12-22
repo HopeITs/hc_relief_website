@@ -3,6 +3,25 @@ import "./qr-camera.js";
 // Shared behaviours from Micro Projects (column picker, table tools, charts) are added with the modules that use them in M4.
 
 // The Ctrl+K search box of the header (livewire/search/palette).
+// filter ticks are collected and sent together by the apply button, not one request each
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('hcFilterPicks', () => ({
+        open: false,
+        pending: false,
+        picks: {},
+        pick(detail) {
+            if (detail.model) this.picks[detail.model] = detail.values;
+            this.pending = true;
+        },
+        apply() {
+            const picks = this.picks;
+            this.picks = {};
+            this.pending = false;
+            this.$wire.applyChoices(picks);
+        },
+    }));
+});
+
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('commandPalette', () => ({
         open: false,

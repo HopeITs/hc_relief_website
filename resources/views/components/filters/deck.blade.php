@@ -9,7 +9,7 @@
         }
     }
 @endphp
-<section class="hc-deck" aria-label="{{ __('tables.filters') }}">
+<section class="hc-deck" aria-label="{{ __('tables.filters') }}" x-data="hcFilterPicks" x-on:filter-picked="pick($event.detail)" x-on:filters-apply="apply()">
     <x-filters.ask :done="$done" :unknown="$unknown" :example="$example" :search="$search" :placeholder="$placeholder" :max="$max"/>
     <div class="hc-deck-fields">
         @foreach($shown as $field)
@@ -17,6 +17,7 @@
         @endforeach
         {{ $slot }}
     </div>
+    <div class="hc-deck-apply" x-show="pending" x-cloak><x-hc.button size="sm" icon="filter" x-on:click="apply()">{{ __('tables.apply') }}</x-hc.button></div>
     @if($chips !== [])
         <div class="hc-applied-filters">
             @foreach($chips as [$field, $value])

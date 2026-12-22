@@ -17,6 +17,7 @@
                maxlength="{{ \App\Support\TableTools\TableSearch::MAX_LENGTH }}" placeholder="{{ ($placeholder ?? __('tables.search_placeholder')).' — '.__('tables.search_or_say') }}" autocomplete="off">
     </div>
     @if($table->filters !== [])
+        <button type="button" class="hc-chip" wire:click="runSearchBox"><x-hc.icon name="spark" :size="14"/>{{ __('tables.smart_go') }}</button>
         <button type="button" class="hc-chip" x-on:click="$dispatch('{{ $id }}-filters')" aria-controls="{{ $id }}-filters">
             <x-hc.icon name="filter" :size="14"/>{{ __('tables.filters') }}@if($table->state->filters !== [])<span class="hc-filter-count num">{{ count($table->state->filters) }}</span>@endif
         </button>
@@ -48,5 +49,6 @@
     @endif
     <span class="hc-ts-count" role="status">{{ trans_choice('tables.results', $rows->total(), ['count' => number_format($rows->total())]) }}</span>
 </div>
+@if(($__livewire->askUnknown ?? []) !== [])<p class="hc-ask-note" role="status">{{ __('tables.ask_unknown') }} <bdi>{{ implode('، ', $__livewire->askUnknown) }}</bdi></p>@endif
 @if($table->filters !== [])<x-table.filters :table="$table" :id="$id"/>@endif
 @if($exportError)<div class="hc-table-alert"><x-hc.alert type="danger">{{ $exportError }}</x-hc.alert></div>@endif

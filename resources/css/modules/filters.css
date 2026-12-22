@@ -35,3 +35,6 @@
 .hc-range { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .hc-range legend { margin-block-end: 6px; }
 .hc-range label { display: flex; align-items: center; gap: 6px; font-size: .84rem; }
+
+.hc-deck-apply { display: flex; justify-content: flex-end; }
+.hc-ms-panel > .hc-btn { width: 100%; margin-block-start: 8px; }

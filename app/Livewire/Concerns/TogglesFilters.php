@@ -18,9 +18,16 @@ trait TogglesFilters
     private const SAY = [
         'sex' => ['male' => ['ذكور', 'رجال', 'male'], 'female' => ['إناث', 'نساء', 'female']],
         'kind' => ['cash' => ['نقدي', 'نقدية', 'مالي', 'مالية', 'cash'], 'in_kind' => ['عيني', 'عينية', 'in kind']],
+        'aid' => ['received' => ['المستلمة', 'مستلمة', 'استلمت', 'استلموا', 'received'], 'none' => ['غير المستلمة', 'غير مستلمة', 'لم تستلم', 'ما استلمت', 'ما استلموا']],
+        'active' => ['yes' => ['فعالين', 'مفعلة', 'المفعلة'], 'no' => ['غير فعالين', 'غير مفعلة', 'موقوفة']],
     ];
 
     abstract protected function preparedTable(): PreparedTable;
+
+    protected function searchFinds(): bool
+    {
+        return $this->preparedTable()->count() > 0;
+    }
 
     /** Adds or removes one value of a choice filter. */
     public function toggleFilter(string $key, string $value): void

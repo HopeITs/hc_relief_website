@@ -9,7 +9,7 @@ return [
     'empty' => 'لا توجد نتائج مطابقة', 'yes' => 'نعم', 'no' => 'لا',
     'export' => 'تصدير', 'export_xlsx' => 'Excel', 'export_csv' => 'CSV', 'export_pdf' => 'PDF', 'filters' => 'الفلاتر', 'from' => 'من', 'to' => 'إلى', 'find_option' => 'ابحث في الخيارات…', 'remove_filter' => 'إزالة',
     'all' => 'الكل', 'chosen' => ':count مختارة', 'clear_field' => 'مسح', 'no_options' => 'لا توجد خيارات', 'calculating' => 'جارٍ الحساب…',
-    'ask' => 'البحث الذكي', 'ask_go' => 'طبّق', 'ask_placeholder' => 'اكتب ما تريد بالكلام، مثل: الإناث فوق 60 سنة', 'ask_unknown' => 'لم أفهم:', 'search_or_say' => 'أو اكتب ما تريد، مثل: الإناث فوق 60 سنة',
+    'ask' => 'البحث الذكي', 'ask_go' => 'طبّق', 'apply' => 'تطبيق', 'smart_go' => 'بحث ذكي', 'ask_placeholder' => 'اكتب ما تريد بالكلام، مثل: الإناث فوق 60 سنة', 'ask_unknown' => 'لم أفهم:', 'search_or_say' => 'أو اكتب ما تريد، مثل: الإناث فوق 60 سنة',
     'calculated_at' => 'حُسبت الأرقام الساعة :time', 'recalculate' => 'تحديث', 'field' => 'الحقل', 'value' => 'القيمة',
     'exported_at' => 'تاريخ التصدير: :date', 'print_save_pdf' => 'طباعة / حفظ PDF', 'back' => 'رجوع', 'print_page' => 'طباعة الصفحة أو حفظها PDF',
     'pdf_truncated' => 'تعرض هذه النسخة أول :max سطر فقط. صدّر إلى Excel للحصول على القائمة كاملة.',

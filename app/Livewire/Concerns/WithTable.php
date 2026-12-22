@@ -51,6 +51,7 @@ trait WithTable
 
     public function updatedSearch(): void
     {
+        $this->reset('askUnknown', 'askDone');
         $this->resetPage();
     }
 

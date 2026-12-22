@@ -127,8 +127,9 @@ class UnifiedFamiliesTest extends TestCase
         $codes = fn (array $filters) => $this->table(['filters' => $filters])->query()->pluck('f.code')->all();
         $this->assertSame(['UF-A', 'UF-D'], $codes(['active' => 'yes']));
         $this->assertSame(['UF-B', 'UF-C'], $codes(['active' => 'no']));
-        $this->assertSame(['UF-A'], $codes(['program' => (string) $this->program]));
-        $this->assertSame(['UF-A', 'UF-D'], $codes(['partner' => (string) $this->partner]));
+        // funder and partner also find inactive families, by their last enrollment
+        $this->assertSame(['UF-A', 'UF-B'], $codes(['program' => (string) $this->program]));
+        $this->assertSame(['UF-A', 'UF-B', 'UF-D'], $codes(['partner' => (string) $this->partner]));
         $this->assertSame(['UF-D'], $codes(['month' => '2026-04']));
         $this->assertSame(['UF-A'], $codes(['aid' => 'received']));
         $this->assertSame(['UF-B', 'UF-C', 'UF-D'], $codes(['aid' => 'none']));
@@ -137,6 +138,15 @@ class UnifiedFamiliesTest extends TestCase
         // Without a stored first date, use the earliest receipt of the current link.
         DB::table('family_enrollments')->where('family_id', $this->active)->where('is_active', true)->update(['first_received_on' => null]);
         $this->assertSame('2026-04-10', $this->table()->query()->where('f.id', $this->active)->first()->first_aid);
+    }
+
+    public function test_ticks_are_applied_together_and_an_unknown_word_in_a_sentence_does_not_empty_the_list(): void
+    {
+        \Livewire\Livewire::actingAs($this->admin)->test(\App\Livewire\Families\Index::class)
+            ->call('applyChoices', ['filters.active' => ['no'], 'filters.program' => [(string) $this->program], 'filters.nope' => ['1']])
+            ->assertSet('filters.active', 'no')->assertSee('UF-B')->assertDontSee('UF-C')
+            ->call('clearTable')->set('search', 'العائلات غير الفعالة قزحية')->call('runSearchBox')
+            ->assertSet('search', '')->assertSet('askUnknown', ['قزحية'])->assertSee('UF-C')->assertDontSee('UF-D');
     }
 
     public function test_export_uses_selected_funding_columns_filters_and_amount_permissions(): void

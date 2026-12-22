@@ -17,11 +17,14 @@ use Illuminate\Support\Carbon;
  */
 final class FilterAsk
 {
-    private const STOP = 'اعرض اظهر هات اريد بدي ابحث عن لي من في على الى مع و او يا الذين التي الذي اللي كل جميع فقط حسب عبر ضمن لديهم عندهم لديها هم هي هو ما ان تقرير التقرير قائمه القائمه جدول عائلات عائله افراد فرد اشخاص شخص سجلات السنه سنه عام العام اعمارهم عمرهم العمر توزيع show me all the of in on at with and or list report only by for who are is that from to year';
+    private const STOP = 'اعرض اظهر هات اريد بدي ابحث عن لي من في على الى مع و او يا الذين التي الذي اللي كل جميع فقط حسب عبر ضمن لديهم عندهم لديها هم هي هو ما ان تقرير التقرير قائمه القائمه جدول عائلات عائله افراد فرد اشخاص شخص سجلات السنه سنه عام العام اعمارهم عمرهم العمر توزيع show me all the of in on at with and or list report only by for who are is that from to year يلي هاد هدول عندها عنده عندن اعطيني عطيني شوف فرجيني ورجيني العيل عيل عيلة عائلة يوجد فيها فيهم كلها كلهم give find families family';
+
+    /** A sentence about the list itself, not a name being looked up. */
+    private const SENTENCE = 'عائلات العيل عيل افراد اشخاص families people';
 
     /**
      * @param  array<string, array<string, mixed>>  $fields
-     * @return array{set: array<string, mixed>, unknown: list<string>} set: model => value
+     * @return array{set: array<string, mixed>, unknown: list<string>, sentence: bool} set: model => value
      */
     public static function parse(string $text, array $fields): array
     {
@@ -87,6 +90,40 @@ final class FilterAsk
             $add($field, $value);
         }
 
+        $stop = array_flip(array_map(self::stem(...), self::tokens(self::STOP)[0]));
+        $about = array_map(self::stem(...), self::tokens(self::SENTENCE)[0]);
+        $sentence = array_intersect(array_map(self::stem(...), $tokens), $about) !== [];
+        // part of a choice's name ("الأرمن" for both Armenian churches), only inside a sentence: a lone surname stays a search
+        if ($sentence || $set !== []) {
+            foreach ($tokens as $i => $token) {
+                if ($used[$i] || isset($stop[self::stem($token)]) || mb_strlen(self::stem($token)) < 3 || ctype_digit($token)) {
+                    continue;
+                }
+                $hits = [];
+                foreach ($fields as $key => $field) {
+                    if (array_filter([$field['range'] ?? false, $field['yesno'] ?? false, $field['ages'] ?? false, isset($field['bound']), $field['single'] ?? false])) {
+                        continue;
+                    }
+                    foreach ($field['options'] as $value => $label) {
+                        foreach (self::tokens((string) $label)[0] as $word) {
+                            if (self::same($token, $word)) {
+                                $hits[$key][] = $value;
+                                break;
+                            }
+                        }
+                    }
+                }
+                // a word found in two different filters says nothing for sure
+                if (count($hits) === 1) {
+                    $key = array_key_first($hits);
+                    foreach ($hits[$key] as $value) {
+                        $add($fields[$key], $value);
+                    }
+                    $used[$i] = true;
+                }
+            }
+        }
+
         // the name of a field that took a value is not left over
         foreach ($fields as $field) {
             if (isset($set[$field['model']])) {
@@ -99,7 +136,6 @@ final class FilterAsk
             }
         }
 
-        $stop = array_flip(array_map(self::stem(...), self::tokens(self::STOP)[0]));
         $unknown = [];
         foreach ($tokens as $i => $token) {
             if (! $used[$i] && ! isset($stop[self::stem($token)])) {
@@ -107,7 +143,7 @@ final class FilterAsk
             }
         }
 
-        return ['set' => $set, 'unknown' => $unknown];
+        return ['set' => $set, 'unknown' => $unknown, 'sentence' => $sentence];
     }
 
     /** @return array{0: list<string>, 1: list<string>} folded words to compare, and the same words as typed */

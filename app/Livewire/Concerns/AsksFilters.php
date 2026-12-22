@@ -76,7 +76,7 @@ trait AsksFilters
                 }
             }
         }
-        $this->askUnknown = $this->leftOver($result['unknown'], $result['set'] !== []);
+        $this->askUnknown = $this->leftOver($result['unknown'], $result['set'] !== [], $result['sentence']);
         $this->askDone = true;
     }
 
@@ -88,12 +88,17 @@ trait AsksFilters
     {
         $box = $this->searchProperty();
         $text = $box === null ? '' : mb_substr(trim((string) data_get($this, $box)), 0, self::ASK_LENGTH);
-        if ($text === '' || FilterAsk::parse($text, $this->askFields())['set'] === []) {
+        if ($text === '') {
+            return;
+        }
+        $parsed = FilterAsk::parse($text, $this->askFields());
+        if ($parsed['set'] === [] && ! $parsed['sentence']) {
             return;
         }
         $this->ask = $text;
         $this->runAsk();
-        $this->reset('ask', 'askUnknown', 'askDone');
+        // what was not understood stays on screen
+        $this->reset('ask');
     }
 
     private function putFilter(string $model, mixed $value): void
@@ -118,7 +123,7 @@ trait AsksFilters
      * @param  list<string>  $words
      * @return list<string> what stays unexplained
      */
-    protected function leftOver(array $words, bool $understood): array
+    protected function leftOver(array $words, bool $understood, bool $sentence = false): array
     {
         $box = $this->searchProperty();
         if ($box === null) {
@@ -127,8 +132,37 @@ trait AsksFilters
         // words that name no filter are searched for, as in the search box
         $this->putFilter($box, implode(' ', $words));
         $this->filtersChanged($box);
+        // in a sentence, a word that would only empty the list is reported instead of searched for
+        if ($sentence && $words !== [] && ! $this->searchFinds()) {
+            $this->putFilter($box, '');
+
+            return $words;
+        }
 
         return [];
+    }
+
+    protected function searchFinds(): bool
+    {
+        return true;
+    }
+
+    /**
+     * The "apply" button: every tick made since the last one, in one request.
+     *
+     * @param  array<string, mixed>  $picks  model => chosen values
+     */
+    public function applyChoices(array $picks = []): void
+    {
+        foreach ($this->askFields() as $field) {
+            $model = $field['model'];
+            if (! array_key_exists($model, $picks) || ($field['range'] ?? false) || ($field['single'] ?? false)) {
+                continue;
+            }
+            $this->putFilter($model, Multi::clean($picks[$model], $field['options']));
+            $this->filtersChanged($model);
+        }
+        method_exists($this, 'resetPage') && $this->resetPage();
     }
 
     /** The search property of the screen, when it has one. */

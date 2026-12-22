@@ -28,6 +28,16 @@ class FilterAskTest extends TestCase
         $this->assertSame(['زحلة'], $result['unknown']);
     }
 
+    public function test_part_of_a_name_picks_every_choice_with_it_inside_a_sentence_only(): void
+    {
+        $fields = ['denomination' => ['model' => 'filters.denomination', 'label' => 'الطائفة', 'options' => [1 => 'أرمن أرثوذكس', 2 => 'أرمن كاثوليك', 3 => 'سريان كاثوليك']]];
+
+        $sentence = FilterAsk::parse('العيل يلي من الأرمن', $fields);
+        $this->assertSame(['1', '2'], $sentence['set']['filters.denomination']);
+        $this->assertSame([], $sentence['unknown']);
+        $this->assertSame([], FilterAsk::parse('أرمن', $fields)['set']);
+    }
+
     public function test_values_outside_the_offered_ones_are_dropped(): void
     {
         $this->assertSame(['2025'], Multi::clean(['2025', '1999', ['x'], ''], [2025 => '2025']));

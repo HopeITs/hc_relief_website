@@ -104,6 +104,13 @@ final class FamiliesTable extends TableDefinition
         ];
     }
 
+    /** Funder or partner: of the active enrollment, else of the last one, so the filter keeps inactive families too. */
+    private function fundedBy(Builder $query, string $column, int $id): Builder
+    {
+        return $query->whereExists(fn ($q) => $q->selectRaw('1')->from('partner_programs as fp')->where('fp.'.$column, $id)->whereColumn('fp.center_id', 'f.center_id')
+            ->whereRaw('fp.id = COALESCE(e.partner_program_id, (SELECT h.partner_program_id FROM family_enrollments h WHERE h.family_id = f.id AND h.center_id = f.center_id AND h.deleted_at IS NULL ORDER BY h.activated_on DESC, h.id DESC LIMIT 1))'));
+    }
+
     public function filters(): array
     {
         $name = app()->getLocale() === 'ar' ? 'name_ar' : 'name_en';
@@ -112,8 +119,8 @@ final class FamiliesTable extends TableDefinition
             new Filter('center', 'family-ui.center', fn ($ids) => DB::table('centers')->whereIn('id', $ids)->pluck($name, 'id')->all(), fn ($q, $v) => $q->where('f.center_id', (int) $v)),
             new Filter('active', 'family-ui.active_filter', fn ($ids) => ['yes' => __('family-ui.active_yes'), 'no' => __('family-ui.active_no')],
                 fn ($q, $v) => $v === 'yes' ? $q->whereNotNull('e.id') : $q->whereNull('e.id')),
-            new Filter('program', 'desk.cols.program', fn ($ids) => DB::table('programs')->orderBy('sort_order')->pluck('code', 'id')->all(), fn ($q, $v) => $q->where('pp.program_id', (int) $v)),
-            new Filter('partner', 'desk.cols.partner', fn ($ids) => DB::table('partners')->whereIn('center_id', $ids)->whereNull('deleted_at')->orderBy('name_ar')->pluck($name, 'id')->all(), fn ($q, $v) => $q->where('pp.partner_id', (int) $v)),
+            new Filter('program', 'desk.cols.program', fn ($ids) => DB::table('programs')->orderBy('sort_order')->pluck('code', 'id')->all(), fn ($q, $v) => $this->fundedBy($q, 'program_id', (int) $v)),
+            new Filter('partner', 'desk.cols.partner', fn ($ids) => DB::table('partners')->whereIn('center_id', $ids)->whereNull('deleted_at')->orderBy('name_ar')->pluck($name, 'id')->all(), fn ($q, $v) => $this->fundedBy($q, 'partner_id', (int) $v)),
             new Filter('month', 'desk.cols.month', fn ($ids) => DB::table('family_enrollments')->whereIn('center_id', $ids)->where('is_active', true)->whereNull('deleted_at')->whereNotNull('activated_on')
                 ->selectRaw("DATE_FORMAT(activated_on, '%Y-%m') as m")->distinct()->orderByDesc('m')->pluck('m', 'm')->all(), fn ($q, $v) => $q->whereRaw("DATE_FORMAT(e.activated_on, '%Y-%m') = ?", [(string) $v])),
             new Filter('aid', 'desk.cols.aid_state', fn ($ids) => ['received' => __('desk.aid_received'), 'none' => __('desk.aid_none')],
