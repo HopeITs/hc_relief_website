@@ -19,8 +19,8 @@ class AuthTest extends TestCase
 
     public function test_the_login_page_is_arabic_rtl_and_english_ltr(): void
     {
-        $this->get('/ar/login')->assertOk()->assertSee('dir="rtl"', false)->assertSee('عائلة لعائلة');
-        $this->get('/en/login')->assertOk()->assertSee('dir="ltr"', false)->assertSee('Family To Family');
+        $this->get('/ar/login')->assertOk()->assertSee('dir="rtl"', false)->assertSee('نظام الإغاثة');
+        $this->get('/en/login')->assertOk()->assertSee('dir="ltr"', false)->assertSee('Relief System');
         $this->get('/fr/login')->assertNotFound();
     }
 

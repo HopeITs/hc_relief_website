@@ -15,5 +15,5 @@ return [
     ],
     'support_title' => 'Support', 'support_text' => 'A problem or a question? Write to support with the screen name, the time and what you were doing.',
     'support_privacy' => 'Do not send family names, national numbers, phone numbers or pictures showing them. The family code is enough.',
-    'support_button' => 'Email support', 'support_subject' => 'Family To Family support', 'support_login' => 'Cannot sign in? Email support',
+    'support_button' => 'Email support', 'support_subject' => 'Relief System support', 'support_login' => 'Cannot sign in? Email support',
 ];

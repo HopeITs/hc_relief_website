@@ -19,7 +19,7 @@ return [
     'nav_attachments' => 'Attachments', 'nav_complaints' => 'Complaints', 'nav_criteria' => 'Criteria', 'nav_reports' => 'Reports', 'nav_search' => 'Search',
     'nav_accounts' => 'Accounts and permissions', 'nav_lookups' => 'Lists', 'nav_audit' => 'Event log', 'nav_help' => 'What\'s new',
 
-    'login_title' => 'Sign in', 'login_heading' => 'Family To Family',
+    'login_title' => 'Sign in', 'login_heading' => 'Relief System',
     'login_intro' => 'Families, visits, distributions, signature lists and reports in one place.',
     'login_name' => 'User name or e-mail', 'login_name_hint' => 'Your user name from the desktop program',
     'password' => 'Password', 'login' => 'Sign in', 'remember_me' => 'Remember me on this device', 'remember_hint' => 'Do not use on a shared device.',
