@@ -69,7 +69,7 @@ class DistributionSetupTest extends TestCase
         $svc = app(DistributionSetup::class);
         $id = $svc->save($admin, $center, null, $this->cash($this->scale($admin->id, $center)));
         $viewer = $this->account('reader', 'viewer', $center);
-        $this->actingAs($viewer)->get('/ar/distributions')->assertOk()->assertSee('توزيع كانون')->assertDontSee('إضافة');
+        $this->actingAs($viewer)->get('/ar/distributions')->assertOk()->assertSee('توزيع كانون')->assertDontSee('wire:click="create"', false);
         $this->get('/en/distributions')->assertOk()->assertSee('Distributions')->assertSee('dir="ltr"', false);
         $this->get('/ar/distributions/scales')->assertOk()->assertSee('سلّم 2026');
         $this->get('/en/distributions/scales')->assertOk()->assertSee('Payout scales');

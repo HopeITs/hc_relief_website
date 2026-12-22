@@ -64,7 +64,7 @@ class ModuleIntegrationTest extends TestCase
                 $this->get($url)->assertOk()->assertSee('dir="'.($locale === 'ar' ? 'rtl' : 'ltr').'"', false);
             }
             $this->get(route('payouts.print', ['locale' => $locale, 'center' => $this->center, 'partner' => $this->records['distributionPartner']]))->assertOk();
-            $this->get(route('home', ['locale' => $locale]))->assertSee(__('hc.home_next_note'))
+            $this->get(route('home', ['locale' => $locale]))->assertSee('class="hc-board"', false)
                 ->assertDontSeeText($locale === 'ar' ? 'هذه المرحلة (M2)' : 'This phase (M2)');
         }
     }
@@ -87,8 +87,7 @@ class ModuleIntegrationTest extends TestCase
                         if ($allowed) {
                             $this->assertSame($url, $items[$definition['key']]['url']);
                             $this->assertNull($items[$definition['key']]['task']);
-                            // Partner staff have no desk: their home sends them to their payout lists.
-                            $role === 'partner_staff' && $definition['key'] === 'home' ? $this->get($url)->assertRedirect() : $this->get($url)->assertOk();
+                            $this->get($url)->assertOk();
                         } else {
                             $this->get($url)->assertForbidden();
                         }
