@@ -27,6 +27,6 @@ class SeedersTest extends TestCase
         $this->assertSame(0, DB::table('payout_list_items')->whereNull('amount')->count());
 
         $this->post('/ar/login', ['login' => 'admin', 'password' => 'test-only-password'])->assertRedirect('/ar');
-        $this->get('/ar')->assertOk()->assertSee('F2F');
+        $this->get('/ar')->assertOk()->assertSee('Hope Relief');
     }
 }

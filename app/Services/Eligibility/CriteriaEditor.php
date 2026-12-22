@@ -5,6 +5,7 @@ namespace App\Services\Eligibility;
 use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -73,7 +74,7 @@ final class CriteriaEditor
         if (mb_strlen($nameEn) > 255) {
             $errors['name_en'] = __('eligibility.error_name');
         }
-        $parse = fn (string $v) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) === 1 && checkdate((int) substr($v, 5, 2), (int) substr($v, 8, 2), (int) substr($v, 0, 4)) ? \Carbon\Carbon::parse($v) : null;
+        $parse = fn (string $v) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) === 1 && checkdate((int) substr($v, 5, 2), (int) substr($v, 8, 2), (int) substr($v, 0, 4)) ? Carbon::parse($v) : null;
         $fromDate = $parse($from);
         $toDate = $parse($to);
         if ($fromDate === null || $fromDate->year < 2000 || $fromDate->year > 2100) {

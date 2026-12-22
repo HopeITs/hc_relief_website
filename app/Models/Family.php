@@ -28,6 +28,8 @@ class Family extends CenterModel
             'latitude' => 'decimal:6',
             'longitude' => 'decimal:6',
             'lives_with_other_family' => 'boolean',
+            'city_id' => 'integer',
+            'visit_suitable' => 'boolean',
             'created_by' => 'integer',
             'updated_by' => 'integer',
         ];
@@ -41,6 +43,11 @@ class Family extends CenterModel
     public function area(): BelongsTo
     {
         return $this->belongsTo(Area::class, 'area_id');
+    }
+
+    public function city(): BelongsTo
+    {
+        return $this->belongsTo(City::class, 'city_id');
     }
 
     public function createdBy(): BelongsTo

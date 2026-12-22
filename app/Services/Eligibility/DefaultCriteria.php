@@ -3,6 +3,7 @@
 namespace App\Services\Eligibility;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * The four 2026 criteria from the owner's file, as starting values for the editor. Shared by the seeder and the migration that puts
@@ -28,7 +29,7 @@ class DefaultCriteria
             ['مرض خبيث أو إعاقة أو فشل كلوي', 'Malignant illness, disability or kidney failure', [['has_severe_illness', 'is_true', null, null]], [['has_small_project', 'is_true', null, 'لا مشروع صغير']]],
         ];
         $now = now();
-        $hasPeriod = \Illuminate\Support\Facades\Schema::hasColumn('eligibility_criteria', 'valid_from');
+        $hasPeriod = Schema::hasColumn('eligibility_criteria', 'valid_from');
         foreach ($criteria as $i => [$ar, $en, $conditions, $excluded]) {
             $row = ['year' => 2026, 'name_ar' => $ar, 'name_en' => $en, 'sort_order' => $i + 1, 'is_active' => true, 'created_at' => $now, 'updated_at' => $now];
             if ($hasPeriod) {

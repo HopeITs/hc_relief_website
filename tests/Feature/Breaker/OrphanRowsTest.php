@@ -4,6 +4,7 @@ namespace Tests\Feature\Breaker;
 
 use App\Services\Payouts\OrphanRows;
 use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class OrphanRowsTest extends BreakerCase
@@ -70,7 +71,7 @@ class OrphanRowsTest extends BreakerCase
     {
         $row = $this->orphan(905);
         $this->actingAs($this->admin);
-        \Livewire\Livewire::test(\App\Livewire\Distributions\OrphanRows::class, ['center' => $this->center])
+        Livewire::test(\App\Livewire\Distributions\OrphanRows::class, ['center' => $this->center])
             ->set('centerId', $this->center)->assertSee('orph-'.$row, false)
             ->set('codes.'.$row, 'A')->call('save', $row)->assertSet('problems', []);
         $this->assertSame($this->a, (int) DB::table('payout_list_items')->where('id', $row)->value('family_id'));

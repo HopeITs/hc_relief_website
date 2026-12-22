@@ -23,6 +23,8 @@ class EligibilityCriterion extends Model
             'year' => 'integer',
             'sort_order' => 'integer',
             'is_active' => 'boolean',
+            'valid_from' => 'date',
+            'valid_to' => 'date',
         ];
     }
 

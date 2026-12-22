@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Livewire\Scan\Index;
 use App\Services\FamilyCards\FamilyCards;
 use App\Services\FamilyCards\QrReceipts;
-use App\Services\Payouts\PayoutLists;
 use App\Support\FamilyCodes;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

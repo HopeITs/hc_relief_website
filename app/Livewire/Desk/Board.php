@@ -3,6 +3,7 @@
 namespace App\Livewire\Desk;
 
 use App\Services\Desk\DeskWidgets;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
@@ -119,7 +120,7 @@ class Board extends Component
             'catalogue' => $catalogue,
             'buckets' => $desk->buckets($user, $this->centerId),
             'partnerLists' => isset($available['partner_lists']) ? count($desk->partnerLists($user, $this->centerId)) : 0,
-            'isDefault' => ! \Illuminate\Support\Facades\DB::table('account_desk_layouts')->where('account_id', $user->id)->exists(),
+            'isDefault' => ! DB::table('account_desk_layouts')->where('account_id', $user->id)->exists(),
         ]);
     }
 }

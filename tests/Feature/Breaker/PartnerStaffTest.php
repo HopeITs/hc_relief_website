@@ -81,7 +81,7 @@ class PartnerStaffTest extends BreakerCase
     public function test_pages_staff_lands_on_their_lists_and_is_refused_elsewhere(): void
     {
         $this->twoPartners();
-        $this->actingAs($this->staff)->get('/ar')->assertRedirect(route('distribution-lists.index', ['locale' => 'ar']));
+        $this->actingAs($this->staff)->get('/ar')->assertOk()->assertSee(__('desk.w.partner_lists'))->assertSee(route('distribution-lists.index', ['locale' => 'ar']), false);
         $this->actingAs($this->staff)->get('/ar/distribution-lists')->assertOk();
         $this->actingAs($this->staff)->get("/ar/distributions/{$this->center}/{$this->partner}")->assertOk();
         $this->actingAs($this->staff)->get("/ar/distributions/{$this->center}/{$this->partner2}")->assertForbidden();

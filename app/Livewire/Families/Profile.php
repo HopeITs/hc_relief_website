@@ -7,6 +7,7 @@ use App\Services\Attachments\AttachmentStore;
 use App\Services\Families\FamilyCohabitations;
 use App\Services\Families\FamilyFlags;
 use App\Services\Families\FamilyService;
+use App\Services\FamilyCards\FamilyCards;
 use App\Services\FamilyScreens\Workspace;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -118,7 +119,7 @@ class Profile extends Component
         $actors = $history ? DB::table('accounts')->whereIn('id', collect($history->items())->pluck('account_id')->filter())->pluck('name', 'id')->all() : [];
 
         $attachmentCount = app(AttachmentStore::class)->counts(auth()->user(), $this->centerId, 'family', [$this->familyId])[$this->familyId] ?? 0;
-        $canCard = app(\App\Services\FamilyCards\FamilyCards::class)->eligible($this->centerId, $this->familyId);
+        $canCard = app(FamilyCards::class)->eligible($this->centerId, $this->familyId);
 
         return view('livewire.families.profile', compact('profile', 'tabs', 'canManage', 'rows', 'history', 'candidates', 'labels', 'actors', 'attachmentCount', 'canCard') + ['canAddPerson' => $this->tab === 'people' && app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'people.manage'),
             'canAddVisit' => $this->tab === 'visits' && app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'visits.manage'),

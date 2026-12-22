@@ -159,6 +159,7 @@ final class DeskWidgets
                 $n = $families()->where('visit_suitable', true)->whereNotExists(fn ($q) => $q->selectRaw('1')->from('visits as v')->whereColumn('v.family_id', 'families.id')->whereNull('v.deleted_at')->where('v.state', 'done')->where('v.visited_on', '>=', now()->subYear()->toDateString()))->count();
 
                 return ['value' => $n, 'note' => null, 'tone' => $n > 0 ? 'warn' : 'ok'];
+
                 return ['value' => DB::table('family_enrollments')->where('center_id', $center)->where('is_active', true)->whereNull('deleted_at')->distinct()->count('family_id'), 'note' => null, 'tone' => 'neutral'];
             case 'new_families':
                 $n = $families()->where('created_at', '>=', $month.' 00:00:00')->count();
