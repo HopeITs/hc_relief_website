@@ -216,7 +216,7 @@ class Index extends Component
     {
         $row = $this->service()->find(auth()->user(), $this->centerId, $id);
         $this->close();
-        $this->form = ['name' => $row->name, 'kind' => $row->kind, 'program_id' => (string) $row->program_id, 'distributed_on' => (string) ($row->distributed_on ? substr($row->distributed_on, 0, 10) : ''),
+        $this->form = ['name' => $row->name, 'kind' => $row->kind, 'program_id' => (string) $row->program_id, 'distributed_on' => (string) ($row->distributed_on ? substr($row->distributed_on, 0, 7) : ''),
             'exchange_rate' => $row->exchange_rate === null ? '' : rtrim(rtrim((string) $row->exchange_rate, '0'), '.'), 'payout_scale_id' => (string) $row->payout_scale_id, 'notes' => (string) $row->notes, 'city_id' => (string) $row->city_id, 'location' => (string) $row->location,
             'items' => $row->items->whereNull('distribution_kit_id')->values()->map(fn ($i) => ['id' => $i->id, 'item_name' => $i->item_name, 'unit' => $i->unit, 'category_id' => (string) $i->category_id,
                 'quantity' => $i->basis === 'tiers' ? '' : Entitlement::trim($i->quantity), 'basis' => $i->basis, 'tiers' => $this->formTiers($i->rule)])->all(),

@@ -53,8 +53,8 @@ final class RecordExport
             'area_id' => DB::table('areas')->where('center_id', $center)->where('id', $family['area_id'])->value($name),
         ];
         $basics = [];
-        foreach (['code', 'booklet_number', 'denomination_id', 'area_id', 'address', 'building_no', 'floor', 'mobile', 'landline', 'lives_with_other_family', 'notes', 'partner_notes'] as $field) {
-            if (! $profile['can_view_contacts'] && in_array($field, ['mobile', 'landline'], true)) {
+        foreach (['code', 'booklet_number', 'denomination_id', 'area_id', 'address', 'building_no', 'floor', 'mobile', 'mobile_2', 'landline', 'lives_with_other_family', 'notes', 'partner_notes'] as $field) {
+            if (! $profile['can_view_contacts'] && in_array($field, ['mobile', 'mobile_2', 'landline'], true)) {
                 continue;
             }
             $value = array_key_exists($field, $labels) ? $labels[$field] : $family[$field];
@@ -74,7 +74,7 @@ final class RecordExport
         }
         if (in_array('payouts', $tabs, true)) {
             $sheets[] = $this->sheet(__('family-ui.payouts'), [__('family-ui.payouts'), __('family-ui.date'), __('family-ui.members'), __('family-ui.amount'), __('family-ui.received'), __('finance.x_proxy')],
-                $workspace->all($actor, $center, $id, 'payouts')->map(fn ($r) => [$r->name, $r->distributed_on ? substr($r->distributed_on, 0, 10) : null, $r->members_count, $r->amount,
+                $workspace->all($actor, $center, $id, 'payouts')->map(fn ($r) => [$r->name, $r->distributed_on ? substr($r->distributed_on, 0, 7) : null, $r->members_count, $r->amount,
                     __($r->is_received ? 'family-ui.received' : 'family-ui.not_received'), PayoutReceipts::proxyText($r)]));
         }
         if (in_array('complaints', $tabs, true)) {

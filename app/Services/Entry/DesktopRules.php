@@ -51,7 +51,7 @@ final class DesktopRules
                 $this->warnings['code'] = __('entry.code_change');
             }
         }
-        foreach (['mobile', 'landline'] as $field) {
+        foreach (['mobile', 'mobile_2', 'landline'] as $field) {
             $this->format($field, $form[$field] ?? null, $original[$field] ?? null, self::PHONE, __('entry.phone'));
         }
 

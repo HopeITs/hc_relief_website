@@ -105,7 +105,7 @@ final class QrReceipts
             return $base + ($narrowed->isEmpty() ? ['status' => 'none'] : ['status' => 'already', 'list' => (string) $narrowed->first()->name]);
         }
         if ($open->count() > 1) {
-            return $base + ['status' => 'choose', 'choices' => $open->map(fn ($r) => ['id' => (int) $r->dp, 'name' => $r->name.($r->distributed_on ? ' · '.substr($r->distributed_on, 0, 10) : '')])->all()];
+            return $base + ['status' => 'choose', 'choices' => $open->map(fn ($r) => ['id' => (int) $r->dp, 'name' => $r->name.($r->distributed_on ? ' · '.substr($r->distributed_on, 0, 7) : '')])->all()];
         }
         $target = $open->first();
         if ($dry) {

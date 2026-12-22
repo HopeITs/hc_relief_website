@@ -9,7 +9,7 @@ return [
     'fields' => [
         'code' => 'رمز العائلة', 'booklet_number' => 'رقم دفتر العائلة', 'denomination_id' => 'الطائفة',
         'city_id' => 'المدينة', 'visit_suitable' => 'مناسبة للزيارة', 'area_id' => 'المنطقة', 'address' => 'العنوان', 'building_no' => 'رقم البناء', 'floor' => 'الطابق',
-        'latitude' => 'خط العرض', 'longitude' => 'خط الطول', 'landline' => 'الهاتف الأرضي', 'mobile' => 'الجوال',
+        'latitude' => 'خط العرض', 'longitude' => 'خط الطول', 'landline' => 'الهاتف الأرضي', 'mobile' => 'الجوال', 'mobile_2' => 'الجوال الثاني',
         'lives_with_other_family' => 'تعيش مع عائلة أخرى', 'notes' => 'الملاحظات', 'partner_notes' => 'ملاحظات الشريك',
         'flag' => 'العلم', 'is_on' => 'التفعيل', 'note' => 'الملاحظة', 'other_family_id' => 'العائلة الأخرى',
     ],

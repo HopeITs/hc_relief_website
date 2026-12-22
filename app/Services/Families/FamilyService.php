@@ -20,7 +20,7 @@ final class FamilyService
         $row = (array) $this->access->find($actor, $center, $id);
         $contacts = $this->access->canSeeContacts($actor, $center);
         if (! $contacts) {
-            $row['mobile'] = $row['landline'] = null;
+            $row['mobile'] = $row['mobile_2'] = $row['landline'] = null;
         }
         $links = DB::table('family_cohabitations as link')->join('families as other', function ($join) use ($id) {
             $join->on('other.id', '=', DB::raw('CASE WHEN link.family_id = '.(int) $id.' THEN link.other_family_id ELSE link.family_id END'));
@@ -65,7 +65,7 @@ final class FamilyService
                 $this->access->authorize($actor, $center, 'families.manage');
                 $before = $id === null ? null : $this->access->find($actor, $center, $id, 'families.manage', true);
                 $data = $this->data->profile($center, $before, $input);
-                foreach (['mobile', 'landline'] as $contact) {
+                foreach (['mobile', 'mobile_2', 'landline'] as $contact) {
                     if (array_key_exists($contact, $data)) {
                         abort_unless($this->access->canSeeContacts($actor, $center), 403);
                     }
@@ -80,7 +80,7 @@ final class FamilyService
                     return $id;
                 }
                 // Audit readers need to know that contacts changed, without receiving the phone numbers.
-                $changes = $changes === null ? null : array_map(fn (array $change) => in_array($change['field'], ['mobile', 'landline'], true) ? ['field' => $change['field'], 'hidden' => true] : $change, $changes);
+                $changes = $changes === null ? null : array_map(fn (array $change) => in_array($change['field'], ['mobile', 'mobile_2', 'landline'], true) ? ['field' => $change['field'], 'hidden' => true] : $change, $changes);
                 if ($id === null) {
                     $data['city_id'] = $data['city_id'] ?? ((int) DB::table('cities')->where('is_active', true)->orderBy('id')->value('id') ?: null);
                     $data += ['center_id' => $center, 'lives_with_other_family' => false, 'created_by' => $actor->id, 'created_at' => now()];

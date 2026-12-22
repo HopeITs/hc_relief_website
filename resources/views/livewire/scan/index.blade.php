@@ -5,7 +5,7 @@
     <x-hc.card style="margin-block-end:16px">
         <div style="display:grid;gap:12px;max-width:560px">
             <div class="hc-field"><label class="hc-label" for="scan-list">{{ __('card.list_label') }}</label>
-                <select id="scan-list" class="hc-select" wire:model.live="list"><option value="0">{{ __('card.auto_list') }}</option>@foreach($lists as $l)<option value="{{ $l->id }}">{{ $l->name }} — {{ $l->partner }}@if($l->distributed_on) · {{ substr($l->distributed_on, 0, 10) }}@endif</option>@endforeach</select></div>
+                <select id="scan-list" class="hc-select" wire:model.live="list"><option value="0">{{ __('card.auto_list') }}</option>@foreach($lists as $l)<option value="{{ $l->id }}">{{ $l->name }} — {{ $l->partner }}@if($l->distributed_on) · {{ substr($l->distributed_on, 0, 7) }}@endif</option>@endforeach</select></div>
             <form wire:submit="submit" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
                 <div class="hc-field" style="flex:1;min-width:200px"><label class="hc-label" for="scan-code">{{ __('card.code_label') }}</label><input id="scan-code" class="hc-input ltr" wire:model="code" maxlength="300" autocomplete="off" autofocus></div>
                 <x-hc.button type="submit" icon="check" wire:loading.attr="disabled">{{ __('card.scan_button') }}</x-hc.button>

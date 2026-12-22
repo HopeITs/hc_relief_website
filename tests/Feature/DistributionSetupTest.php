@@ -62,6 +62,25 @@ class DistributionSetupTest extends TestCase
         return $over + ['name' => 'توزيع كانون', 'kind' => 'cash', 'program_id' => $this->program(), 'distributed_on' => '2026-12-20', 'exchange_rate' => '13500', 'payout_scale_id' => $scale, 'notes' => '', 'items' => []];
     }
 
+    public function test_the_month_is_enough_and_saving_it_again_keeps_the_stored_day(): void
+    {
+        $center = $this->seedBase();
+        $admin = $this->account('boss', 'administrator', $center);
+        $svc = app(DistributionSetup::class);
+        $scale = $this->scale($admin->id, $center);
+        $day = fn (int $id) => substr((string) DB::table('distributions')->where('id', $id)->value('distributed_on'), 0, 10);
+
+        $id = $svc->save($admin, $center, null, $this->cash($scale, ['distributed_on' => '2026-12']));
+        $this->assertSame('2026-12-01', $day($id));
+
+        DB::table('distributions')->where('id', $id)->update(['distributed_on' => '2026-12-20']);
+        $svc->save($admin, $center, $id, $this->cash($scale, ['distributed_on' => '2026-12']));
+        $this->assertSame('2026-12-20', $day($id));
+        $svc->save($admin, $center, $id, $this->cash($scale, ['distributed_on' => '2027-01']));
+        $this->assertSame('2027-01-01', $day($id));
+        $this->invalid(fn () => $svc->save($admin, $center, null, $this->cash($scale, ['distributed_on' => '2026-13'])), 'distributed_on');
+    }
+
     public function test_pages_are_bilingual_in_the_menu_and_limited_to_distribution_viewers(): void
     {
         $center = $this->seedBase();

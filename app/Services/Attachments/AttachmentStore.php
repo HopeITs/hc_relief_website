@@ -269,7 +269,7 @@ final class AttachmentStore
             'visit' => $query->leftJoin('families as f', 'f.id', '=', 'r.family_id')
                 ->select('r.id', DB::raw("CONCAT_WS(' · ', f.code, NULLIF(r.name, ''), COALESCE(r.visited_on, r.scheduled_on)) as label"), 'r.center_id'),
             'partner', 'program' => $query->select('r.id', DB::raw($ar ? 'r.name_ar as label' : 'COALESCE(r.name_en, r.name_ar) as label'), $owner === 'partner' ? 'r.center_id' : DB::raw('NULL as center_id')),
-            'distribution' => $query->select('r.id', DB::raw("CONCAT_WS(' · ', r.name, r.distributed_on) as label"), 'r.center_id'),
+            'distribution' => $query->select('r.id', DB::raw("CONCAT_WS(' · ', r.name, DATE_FORMAT(r.distributed_on, '%Y-%m')) as label"), 'r.center_id'),
             'complaint' => $query->leftJoin('families as f', 'f.id', '=', 'r.family_id')
                 ->select('r.id', DB::raw("CONCAT_WS(' · ', f.code, r.received_on) as label"), 'r.center_id'),
         };

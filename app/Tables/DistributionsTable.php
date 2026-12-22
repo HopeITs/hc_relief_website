@@ -47,7 +47,7 @@ final class DistributionsTable extends TableDefinition
             new Column('name', 'search.cols.distribution', 'd.name', sortable: true, searchable: true),
             new Column('kind', 'search.cols.kind', 'd.kind', sortable: true, value: fn ($r) => __('search.kinds.'.$r->kind)),
             new Column('program', 'search.cols.program', 'pr.code', sortable: true),
-            new Column('date', 'search.cols.date', 'd.distributed_on', sortable: true),
+            new Column('date', 'search.cols.month', "DATE_FORMAT(d.distributed_on, '%Y-%m')", sortable: true),
             new Column('lists', 'search.cols.lists', $lists, numeric: true),
             new Column('approved', 'search.cols.approved', $approved, numeric: true),
             new Column('center', 'family-ui.center', 'c.'.$name, sortable: true, visible: false),

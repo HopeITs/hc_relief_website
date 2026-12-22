@@ -141,8 +141,8 @@ final class Budgets
             if ($rate === null && ($adminSyp > 0 || ($d->kind === 'cash' && $d->families > 0))) {
                 $d->issue = 'no_rate';
             }
-            $d->outside_period = $d->distributed_on !== null && (substr($d->distributed_on, 0, 10) < substr($budget->starts_on, 0, 10)
-                || ($budget->ends_on !== null && substr($d->distributed_on, 0, 10) > substr($budget->ends_on, 0, 10)));
+            $d->outside_period = $d->distributed_on !== null && (substr($d->distributed_on, 0, 7) < substr($budget->starts_on, 0, 7)
+                || ($budget->ends_on !== null && substr($d->distributed_on, 0, 7) > substr($budget->ends_on, 0, 7)));
 
             return $d;
         });
@@ -333,7 +333,7 @@ final class Budgets
                 [__('budgets.admin'), $money($b->admin)], [__('budgets.remaining'), $money($b->remaining)], [__('budgets.unallocated'), $money($b->unallocated)],
             ], 'numeric' => [1]],
             ['sheet' => __('budgets.distributions'), 'headings' => [__('budgets.distribution'), __('budgets.date'), __('budgets.families'), __('budgets.received_families'), __('budgets.planned'), __('budgets.delivered'), __('budgets.admin'), __('budgets.note')],
-                'rows' => $b->distributions->map(fn ($d) => [$d->name, $d->distributed_on ? substr($d->distributed_on, 0, 10) : '', $d->families, $d->received,
+                'rows' => $b->distributions->map(fn ($d) => [$d->name, $d->distributed_on ? substr($d->distributed_on, 0, 7) : '', $d->families, $d->received,
                     $money($d->planned), $money($d->delivered), $money($d->admin), $d->issue ? __('budgets.issues.'.$d->issue) : ''])->all(), 'numeric' => [2, 3, 4, 5, 6]],
         ];
 

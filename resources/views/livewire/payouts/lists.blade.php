@@ -13,7 +13,7 @@
                 <x-hc.badge :tone="$h->state === 'draft' ? 'warn' : 'ok'">{{ __('payouts.state_'.$h->state) }}</x-hc.badge>
                 <x-hc.badge>{{ __($isCash ? 'payouts.kind_cash' : 'payouts.kind_in_kind') }}</x-hc.badge>
                 @if($h->program_code)<span class="muted ltr">{{ $h->program_code }}</span>@endif
-                @if($h->distributed_on)<span class="muted ltr">{{ substr($h->distributed_on, 0, 10) }}</span>@endif
+                @if($h->distributed_on)<span class="muted ltr">{{ substr($h->distributed_on, 0, 7) }}</span>@endif
                 @if($overview['titled'])<x-hc.badge>{{ __('distributions.audiences.'.$h->audience) }}</x-hc.badge>@endif
                 @if($h->budget_name)<span class="muted" dir="auto">{{ __('distributions.fields.budget_id') }}: {{ $h->budget_name }} — {{ $h->budget_funder }}</span>@endif
             </p>
@@ -29,7 +29,7 @@
         </div>
     </header>
 
-    @if($canSeeAll)<div class="hc-norecv"><x-distributions.steps :steps="app(\App\Services\Distributions\DistributionSteps::class)->for($centerId, (int) $h->distribution_id, app()->getLocale())"/></div>@endif
+    @if($canSeeAll)<x-distributions.steps class="hc-norecv" :steps="app(\App\Services\Distributions\DistributionSteps::class)->for($centerId, (int) $h->distribution_id, app()->getLocale())"/>@endif
     @if($h->can_reopen ?? false)
     <x-hc.card style="margin-block-end:16px" x-data="{ open: {{ $errors->has('reopen_reason') ? 'true' : 'false' }} }">
         <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
@@ -98,13 +98,15 @@
         <div class="hc-toolbar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 16px 12px">
             <x-hc.button type="button" size="sm" icon="check" wire:click="deliverAll" wire:loading.attr="disabled">{{ __('payouts.deliver_all') }}</x-hc.button>
             <x-hc.button type="button" variant="secondary" size="sm" icon="check" wire:click="selectAllPending" wire:loading.attr="disabled">{{ __('payouts.select_all') }}</x-hc.button>
-            @if($selected)
-            <span class="hc-hint" role="status">{{ __('payouts.selected_count', ['n' => number_format(count($selected))]) }}</span>
+            {{-- Ticking stays in the browser (no request per tick); the list is sent with the next action. --}}
+            <span x-show="$wire.selected.length" x-cloak style="display:contents">
+            <span class="hc-hint" role="status" x-text="@js(__('payouts.selected_count', ['n' => '#'])).replace('#', $wire.selected.length)"></span>
             <x-hc.button type="button" size="sm" icon="check" wire:click="openBulk" wire:loading.attr="disabled">{{ __('payouts.confirm_selected') }}</x-hc.button>
             <x-hc.button type="button" variant="ghost" size="sm" icon="x" wire:click="clearSelection">{{ __('payouts.clear_selection') }}</x-hc.button>
-            @endif
+            </span>
         </div>
         @endif
+        @php($canFamily = app(\App\Services\AccountAccess::class)->check(auth()->user(), $centerId, 'families.view'))
         <div class="hc-table-wrap">
             <table class="hc-table stack">
                 <caption class="sr-only">{{ __('payouts.title') }}</caption>
@@ -117,8 +119,8 @@
                 <tbody>
                 @forelse($rows as $row)
                     <tr wire:key="pl-{{ $row->id }}">
-                        @if($canBulk)<td class="full">@if(! $row->is_received && $row->family_id !== null)<input type="checkbox" wire:model.live="selected" value="{{ $row->family_id }}" aria-label="{{ __('payouts.select') }} {{ $row->code }}">@endif</td>@endif
-                        <td data-label="{{ __('payouts.family') }}">@if($row->family_id === null || ! app(\App\Services\AccountAccess::class)->check(auth()->user(), $centerId, 'families.view'))<span>{{ $row->code }}</span>@else<a class="ltr" href="{{ route('families.show', ['locale' => app()->getLocale(), 'center' => $centerId, 'family' => $row->family_id]) }}">{{ $row->code }}</a>@endif@if($row->legacy_id) <x-hc.badge>{{ __('payouts.archive_dup') }}</x-hc.badge>@endif</td>
+                        @if($canBulk)<td class="full">@if(! $row->is_received && $row->family_id !== null)<input type="checkbox" wire:model="selected" value="{{ $row->family_id }}" aria-label="{{ __('payouts.select') }} {{ $row->code }}">@endif</td>@endif
+                        <td data-label="{{ __('payouts.family') }}">@if($row->family_id === null || ! $canFamily)<span>{{ $row->code }}</span>@else<a class="ltr" href="{{ route('families.show', ['locale' => app()->getLocale(), 'center' => $centerId, 'family' => $row->family_id]) }}">{{ $row->code }}</a>@endif@if($row->legacy_id) <x-hc.badge>{{ __('payouts.archive_dup') }}</x-hc.badge>@endif</td>
                         <td data-label="{{ __('payouts.receiver') }}" dir="auto">{{ $row->receiver ?: '—' }}</td>
                         <td data-label="{{ __('payouts.members') }}">{{ $row->members_count }}</td>
                         <td data-label="{{ __($isCash ? 'payouts.amount' : 'payouts.items') }}" @if($isCash) class="ltr" @endif>

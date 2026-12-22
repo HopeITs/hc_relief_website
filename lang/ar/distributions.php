@@ -50,7 +50,7 @@ return [
     'needs' => 'جدول الاحتياج',
     'fields' => [
         'audience' => 'المستفيدون', 'budget_id' => 'الميزانية', 'in_kind_cost' => 'تكلفة المواد',
-        'name' => 'اسم التوزيعة', 'kind' => 'النوع', 'program_id' => 'البرنامج', 'distributed_on' => 'تاريخ التوزيع', 'payout_scale_id' => 'سلّم الصرف',
+        'name' => 'اسم التوزيعة', 'kind' => 'النوع', 'program_id' => 'البرنامج', 'distributed_on' => 'شهر التوزيع', 'payout_scale_id' => 'سلّم الصرف',
         'exchange_rate' => 'سعر الصرف', 'city_id' => 'المدينة', 'location' => 'مكان التوزيعة', 'notes' => 'ملاحظات', 'item_name' => 'الصنف', 'unit' => 'الوحدة', 'quantity' => 'الكمية', 'basis' => 'الأساس',
     ],
     'no_program' => 'بلا برنامج محدد', 'choose_scale' => 'اختر السلّم', 'no_scales' => 'لا توجد سلالم بعد؛ أنشئ سلّماً من «سلالم الصرف».',

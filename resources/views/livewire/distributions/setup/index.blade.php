@@ -44,7 +44,7 @@
                     <tr wire:key="dist-{{ $row->id }}">
                         <td data-label="{{ __('distributions.fields.name') }}"><a class="row-link" dir="auto" href="{{ route('distributions.index', ['locale' => app()->getLocale(), 'center' => $centerId, 'distribution' => $row->id]) }}">{{ $row->name }}</a>
                             @if($row->audience !== 'program_partners')<div class="hc-hint">{{ __('distributions.audiences.'.$row->audience) }}</div>@endif</td>
-                        <td data-label="{{ __('distributions.fields.distributed_on') }}" class="ltr">{{ $row->distributed_on ? substr($row->distributed_on, 0, 10) : '—' }}</td>
+                        <td data-label="{{ __('distributions.fields.distributed_on') }}" class="ltr">{{ $row->distributed_on ? substr($row->distributed_on, 0, 7) : '—' }}</td>
                         <td data-label="{{ __('distributions.fields.kind') }}"><x-hc.badge :tone="$row->kind === 'cash' ? 'ok' : null">{{ __('distributions.kinds.'.$row->kind) }}</x-hc.badge></td>
                         <td data-label="{{ __('distributions.fields.program_id') }}">{{ $row->program_code ? ($ar ? $row->program_ar : ($row->program_en ?: $row->program_ar)) : '—' }}</td>
                         <td data-label="{{ __('distributions.basis') }}">
@@ -95,7 +95,7 @@
                     </select>
                 </x-hc.field>
                 <x-hc.field :label="__('distributions.fields.distributed_on')" for="dist-date" :error="$errors->first('distributed_on')" :required="!$editing">
-                    <input id="dist-date" type="date" class="hc-input ltr" wire:model="form.distributed_on" min="2000-01-01" max="2100-12-31" @disabled(!$canManage)>
+                    <input id="dist-date" type="month" class="hc-input ltr" wire:model="form.distributed_on" min="2000-01" max="2100-12" placeholder="YYYY-MM" @disabled(!$canManage)>
                 </x-hc.field>
             </div>
 

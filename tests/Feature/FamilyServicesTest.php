@@ -158,7 +158,8 @@ class FamilyServicesTest extends TestCase
 
     public function test_contacts_are_redacted_and_cannot_be_changed_or_probed_without_permission(): void
     {
-        $id = $this->family('A1', ['mobile' => '0900000000', 'landline' => '0210000000']);
+        $id = $this->family('A1', ['mobile' => '0900000000', 'mobile_2' => '0911111111', 'landline' => '0210000000']);
+        $this->assertDatabaseHas('families', ['id' => $id, 'mobile_2' => '0911111111']);
         $audit = DB::table('account_audit_events')->where('event_type', 'families.created')->value('details');
         $this->assertStringNotContainsString('0900000000', $audit);
         $this->assertContainsEquals(['field' => 'mobile', 'hidden' => true], json_decode($audit, true));
@@ -167,6 +168,7 @@ class FamilyServicesTest extends TestCase
         $profile = $service->profile($this->editor, $this->center, $id);
         $this->assertFalse($profile['can_view_contacts']);
         $this->assertNull($profile['family']['mobile']);
+        $this->assertNull($profile['family']['mobile_2']);
         $this->assertNull($profile['family']['landline']);
         foreach (['0900000000', '0911111111', null] as $value) {
             $this->rejected(fn () => $service->save($this->editor, $this->center, $id, ['mobile' => $value]), 403);

@@ -11,7 +11,7 @@
         <x-hc.card :title="__('family-ui.basics')"><dl class="family-details">
         @foreach(['code','booklet_number','denomination_id','area_id','address','building_no','floor'] as $field)<div><dt>{{ __('families.fields.'.$field) }}</dt><dd>{{ $labels[$field] ?? ($family[$field] === null || $family[$field] === '' ? '—' : $family[$field]) }}</dd></div>@endforeach
         <div><dt>{{ __('families.fields.lives_with_other_family') }}</dt><dd>{{ $family['lives_with_other_family']?__('tables.yes'):__('tables.no') }}</dd></div>
-        @if($profile['can_view_contacts'])@foreach(['mobile','landline'] as $field)<div><dt>{{ __('families.fields.'.$field) }}</dt><dd class="ltr">{{ $family[$field] ?: '—' }}</dd></div>@endforeach @endif
+        @if($profile['can_view_contacts'])@foreach(['mobile','mobile_2','landline'] as $field)<div><dt>{{ __('families.fields.'.$field) }}</dt><dd class="ltr">{{ $family[$field] ?: '—' }}</dd></div>@endforeach @endif
         @foreach(['notes','partner_notes'] as $field)<div class="family-wide"><dt>{{ __('families.fields.'.$field) }}</dt><dd>{{ $family[$field] ?: '—' }}</dd></div>@endforeach
         </dl></x-hc.card>
         <x-hc.card :title="__('family-ui.location')"><dl class="family-details"><div><dt>{{ __('families.fields.latitude') }}</dt><dd class="ltr">{{ $family['latitude'] ?? '—' }}</dd></div><div><dt>{{ __('families.fields.longitude') }}</dt><dd class="ltr">{{ $family['longitude'] ?? '—' }}</dd></div></dl>

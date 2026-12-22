@@ -314,7 +314,7 @@ final class DeskWidgets
         $steps = $this->steps->for($center, (int) $row->id, app()->getLocale());
         $current = collect($steps['items'])->firstWhere('state', 'current');
 
-        return ['name' => $row->name, 'date' => $row->distributed_on === null ? null : substr((string) $row->distributed_on, 0, 10), 'steps' => $steps['items'], 'done' => $steps['done'],
+        return ['name' => $row->name, 'date' => $row->distributed_on === null ? null : substr((string) $row->distributed_on, 0, 7), 'steps' => $steps['items'], 'done' => $steps['done'],
             'current' => $current['key'] ?? null, 'rows' => $count(false), 'received' => $count(true), 'url' => $current['url'] ?? ($steps['items'][0]['url'] ?? null)];
     }
 

@@ -48,7 +48,7 @@
 <section class="card back">
     <h2><span class="ltr">{{ $c['code'] }}</span> — {{ __('card.distributions') }}</h2>
     <div class="boxes">
-        @foreach($c['rows'] as $r)<div class="box {{ $r->is_received ? 'done' : '' }}"><span dir="auto">{{ $r->name }}</span><br><span class="ltr">{{ $r->distributed_on ? substr($r->distributed_on, 0, 10) : '' }}</span>@if($r->is_received) ✓@endif</div>@endforeach
+        @foreach($c['rows'] as $r)<div class="box {{ $r->is_received ? 'done' : '' }}"><span dir="auto">{{ $r->name }}</span><br><span class="ltr">{{ $r->distributed_on ? substr($r->distributed_on, 0, 7) : '' }}</span>@if($r->is_received) ✓@endif</div>@endforeach
         @for($i = 0; $i < $c['blank']; $i++)<div class="box">&nbsp;</div>@endfor
     </div>
 </section>

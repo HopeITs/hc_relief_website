@@ -21,7 +21,7 @@
             <div class="hc-field"><label class="hc-label" for="op-scope">{{ __('operations.scope') }}</label><select id="op-scope" class="hc-select" wire:model.live="scope"><option value="all">{{ __('operations.scope_all') }}</option><option value="active">{{ __('operations.scope_active') }}</option></select></div>
         @endif
         @if($report === 'compare')
-            <div class="hc-field"><label class="hc-label" for="op-dist">{{ __('operations.distribution') }}</label><select id="op-dist" class="hc-select" wire:model.live="distribution.0"><option value="">{{ __('operations.choose') }}</option>@foreach($distributions as $d)<option value="{{ $d->id }}">{{ $d->name }}@if($d->distributed_on) — {{ $d->distributed_on }}@endif</option>@endforeach</select></div>
+            <div class="hc-field"><label class="hc-label" for="op-dist">{{ __('operations.distribution') }}</label><select id="op-dist" class="hc-select" wire:model.live="distribution.0"><option value="">{{ __('operations.choose') }}</option>@foreach($distributions as $d)<option value="{{ $d->id }}">{{ $d->name }}@if($d->distributed_on) — {{ substr($d->distributed_on, 0, 7) }}@endif</option>@endforeach</select></div>
         @endif
         @if(in_array($report, ['productivity', 'received_families'], true))
             <div class="hc-field"><label class="hc-label" for="op-from">{{ __('operations.from') }}</label><input id="op-from" class="hc-input" type="date" wire:model.live="from"></div>
@@ -51,7 +51,7 @@
             </x-reports.card>
         </div>
     @elseif($report === 'compare')
-        <p style="margin-block-end:12px"><strong dir="auto">{{ $data['current']->name }}</strong> {{ $data['current']->distributed_on }} — {{ __('operations.previous') }}: <strong dir="auto">{{ $data['previous']?->name ?? __('operations.none') }}</strong> {{ $data['previous']?->distributed_on }}</p>
+        <p style="margin-block-end:12px"><strong dir="auto">{{ $data['current']->name }}</strong> {{ substr((string) $data['current']->distributed_on, 0, 7) }} — {{ __('operations.previous') }}: <strong dir="auto">{{ $data['previous']?->name ?? __('operations.none') }}</strong> {{ substr((string) $data['previous']?->distributed_on, 0, 7) }}</p>
         <div class="hc-tiles">
             @foreach([__('operations.new_families') => $data['new']->count(), __('operations.dropped_families') => $data['dropped']->count(), __('operations.kept_families') => $data['kept']] as $label => $value)
                 <div class="hc-tile"><span>{{ $label }}</span><strong class="num ltr">{{ number_format($value) }}</strong></div>

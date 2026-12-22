@@ -81,7 +81,7 @@
                 <tbody>
                     @forelse($detail['lines'] as $l)
                         <tr wire:key="line-{{ $l->id }}" @class(['balance-editing-row' => $editingId === (int) $l->id])>
-                            <th scope="row" class="balance-line-name"><strong dir="auto">{{ $l->name }}</strong><span class="balance-line-meta"><bdi dir="ltr">{{ $l->distributed_on ? substr($l->distributed_on, 0, 10) : '—' }}</bdi> · <bdi dir="ltr">{{ $l->program_code }}</bdi>@if($l->kind === 'in_kind') · {{ __('balances.kind_in_kind') }}@endif</span></th>
+                            <th scope="row" class="balance-line-name"><strong dir="auto">{{ $l->name }}</strong><span class="balance-line-meta"><bdi dir="ltr">{{ $l->distributed_on ? substr($l->distributed_on, 0, 7) : '—' }}</bdi> · <bdi dir="ltr">{{ $l->program_code }}</bdi>@if($l->kind === 'in_kind') · {{ __('balances.kind_in_kind') }}@endif</span></th>
                             @foreach(['received_amount', 'delivered', 'admin_cost', 'running'] as $key)<td class="balance-number" data-label="{{ __('balances.'.$key) }}"><bdi dir="ltr">{{ $fmt($l->{$key}) }}</bdi></td>@endforeach
                             @if($canFigures && !$detail['closed'])<td class="balance-row-action"><x-hc.button variant="secondary" size="sm" icon="edit" wire:click="startEdit({{ $l->id }})" aria-controls="balance-line-editor" :aria-label="__('balances.edit_line', ['name' => $l->name])" wire:loading.attr="disabled">{{ __('balances.edit') }}</x-hc.button></td>@endif
                         </tr>

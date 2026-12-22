@@ -100,7 +100,7 @@
                             @if($d->issue)<x-hc.badge tone="warn">{{ __('budgets.issues.'.$d->issue) }}</x-hc.badge>@endif
                             @if($d->outside_period)<x-hc.badge tone="warn">{{ __('budgets.outside_period') }}</x-hc.badge>@endif
                         </td>
-                        <td data-label="{{ __('budgets.date') }}" class="ltr" style="white-space:nowrap">{{ $d->distributed_on ? substr($d->distributed_on, 0, 10) : '—' }}</td>
+                        <td data-label="{{ __('budgets.date') }}" class="ltr" style="white-space:nowrap">{{ $d->distributed_on ? substr($d->distributed_on, 0, 7) : '—' }}</td>
                         <td data-label="{{ __('budgets.families') }}">{{ number_format($d->families) }} <span class="hc-hint">{{ __('budgets.received_short', ['count' => number_format($d->received)]) }}</span></td>
                         <td data-label="{{ __('budgets.planned') }}" class="ltr">{{ $money($d->planned) }}</td>
                         <td data-label="{{ __('budgets.delivered') }}" class="ltr">{{ $money($d->delivered) }}</td>
@@ -119,7 +119,7 @@
         <x-hc.field :label="__('budgets.link_label')" for="budget-link" style="flex:1 1 260px">
             <select id="budget-link" class="hc-select" wire:model="distribution" required>
                 <option value="">{{ __('budgets.choose_distribution') }}</option>
-                @foreach($unlinked as $d)<option value="{{ $d->id }}">{{ $d->name }}{{ $d->distributed_on ? ' — '.substr($d->distributed_on, 0, 10) : '' }}</option>@endforeach
+                @foreach($unlinked as $d)<option value="{{ $d->id }}">{{ $d->name }}{{ $d->distributed_on ? ' — '.substr($d->distributed_on, 0, 7) : '' }}</option>@endforeach
             </select>
         </x-hc.field>
         <x-hc.button type="submit" variant="secondary" icon="plus" wire:loading.attr="disabled">{{ __('budgets.link') }}</x-hc.button>

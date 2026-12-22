@@ -50,7 +50,7 @@ return [
     'needs' => 'Needs sheet',
     'fields' => [
         'audience' => 'Who receives', 'budget_id' => 'Budget', 'in_kind_cost' => 'Cost of the goods',
-        'name' => 'Distribution name', 'kind' => 'Kind', 'program_id' => 'Program', 'distributed_on' => 'Distribution date', 'payout_scale_id' => 'Payout scale',
+        'name' => 'Distribution name', 'kind' => 'Kind', 'program_id' => 'Program', 'distributed_on' => 'Distribution month', 'payout_scale_id' => 'Payout scale',
         'exchange_rate' => 'Exchange rate', 'city_id' => 'City', 'location' => 'Place of the distribution', 'notes' => 'Notes', 'item_name' => 'Item', 'unit' => 'Unit', 'quantity' => 'Quantity', 'basis' => 'Basis',
     ],
     'no_program' => 'No specific program', 'choose_scale' => 'Choose a scale', 'no_scales' => 'No scales yet; create one under "Payout scales".',

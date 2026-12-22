@@ -11,7 +11,7 @@ final class FamilyData
 {
     public const FIELDS = [
         'code', 'booklet_number', 'denomination_id', 'area_id', 'address', 'building_no', 'floor',
-        'latitude', 'longitude', 'landline', 'mobile', 'lives_with_other_family', 'notes', 'partner_notes', 'city_id', 'visit_suitable',
+        'latitude', 'longitude', 'landline', 'mobile', 'mobile_2', 'lives_with_other_family', 'notes', 'partner_notes', 'city_id', 'visit_suitable',
     ];
 
     public static function clean(array $input): array
@@ -48,6 +48,7 @@ final class FamilyData
             'longitude' => ['sometimes', 'nullable', 'numeric', 'between:-180,180', 'decimal:0,6'],
             'landline' => ['sometimes', 'nullable', 'string', 'max:30'],
             'mobile' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'mobile_2' => ['sometimes', 'nullable', 'string', 'max:30'],
             'lives_with_other_family' => ['sometimes', 'required', 'boolean'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:65535'],
             'partner_notes' => ['sometimes', 'nullable', 'string', 'max:65535'],

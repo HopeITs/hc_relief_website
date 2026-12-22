@@ -63,7 +63,7 @@ class Editor extends Component
     {
         $allowed = app(AccountAccess::class)->check(auth()->user(), $this->familyId ? $this->centerId : $this->selectedCenter, 'contacts.view');
         if (! $allowed) {
-            unset($this->form['mobile'], $this->form['landline'], $this->original['mobile'], $this->original['landline']);
+            unset($this->form['mobile'], $this->form['mobile_2'], $this->form['landline'], $this->original['mobile'], $this->original['mobile_2'], $this->original['landline']);
         }
 
         return $allowed;
@@ -107,7 +107,7 @@ class Editor extends Component
             ['anchor' => 'step-location', 'title' => __('family-ui.location'), 'fields' => $fields(['address', 'building_no', 'floor', 'latitude', 'longitude'])],
         ];
         if ($contacts) {
-            $sections[] = ['anchor' => 'step-contact', 'title' => __('family-ui.contact'), 'fields' => $fields(['mobile', 'landline'])];
+            $sections[] = ['anchor' => 'step-contact', 'title' => __('family-ui.contact'), 'fields' => $fields(['mobile', 'mobile_2', 'landline'])];
         }
         $sections[] = ['anchor' => 'step-notes', 'title' => __('family-ui.notes'), 'fields' => $fields(['notes', 'partner_notes'])];
         $guide = $this->guide($sections);

@@ -37,7 +37,7 @@
                     <tr wire:key="orph-{{ $row->id }}">
                         <td data-label="{{ __('orphans.row') }}">{{ $row->id }}</td>
                         <td data-label="{{ __('orphans.distribution') }}" dir="auto">{{ $row->distribution_name }}</td>
-                        <td data-label="{{ __('orphans.date') }}">{{ $row->distributed_on }}</td>
+                        <td data-label="{{ __('orphans.date') }}">{{ substr((string) $row->distributed_on, 0, 7) }}</td>
                         <td data-label="{{ __('orphans.partner') }}" dir="auto">{{ $row->partner_name }}</td>
                         <td data-label="{{ __('orphans.members') }}">{{ $row->members_count }}</td>
                         <td data-label="{{ __('orphans.amount') }}">{{ number_format((float) $row->amount) }}</td>

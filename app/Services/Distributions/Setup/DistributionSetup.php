@@ -247,6 +247,10 @@ final class DistributionSetup
                     $errors['locked'] = __('distributions.errors.locked');
                 }
             }
+            // Saving the same month again keeps the stored day (older distributions have real days).
+            if ($v['month'] && $before && substr((string) $before->distributed_on, 0, 7) === substr((string) $values['distributed_on'], 0, 7)) {
+                $values['distributed_on'] = substr((string) $before->distributed_on, 0, 10);
+            }
             // Moving a distribution to another year would move its delivered cash out of (or into) a year already closed for one of its partners.
             if ($before && ($values['distributed_on'] ?? null) !== null && ! isset($errors['distributed_on'])) {
                 $oldYear = (int) substr((string) ($before->distributed_on ?: $before->created_at), 0, 4);
@@ -304,6 +308,9 @@ final class DistributionSetup
             $kind = 'cash';
         }
         $date = trim((string) ($input['distributed_on'] ?? ''));
+        // The screen asks for the month only; it is stored as the first day of it.
+        $month = preg_match('/\A\d{4}-\d{2}\z/', $date) === 1;
+        $date = $month ? $date.'-01' : $date;
         if ($date !== '' && ! self::validDate($date)) {
             $errors['distributed_on'] = __('distributions.errors.date');
         }
@@ -338,7 +345,7 @@ final class DistributionSetup
         $program = filled($input['program_id'] ?? null) ? (is_numeric($input['program_id']) ? (int) $input['program_id'] : -1) : null;
         $scale = $kind === 'cash' && filled($input['payout_scale_id'] ?? null) ? (is_numeric($input['payout_scale_id']) ? (int) $input['payout_scale_id'] : -1) : null;
 
-        return ['errors' => $errors, 'items' => is_array($input['items'] ?? null) ? array_values($input['items']) : [], 'kits' => is_array($input['kits'] ?? null) ? array_values($input['kits']) : [], 'values' => [
+        return ['errors' => $errors, 'month' => $month, 'items' => is_array($input['items'] ?? null) ? array_values($input['items']) : [], 'kits' => is_array($input['kits'] ?? null) ? array_values($input['kits']) : [], 'values' => [
             'name' => $name, 'kind' => $kind, 'program_id' => $program, 'distributed_on' => $date === '' ? null : $date, 'exchange_rate' => $rate,
             'payout_scale_id' => $scale, 'notes' => $notes === '' ? null : $notes,
             'city_id' => filled($input['city_id'] ?? null) && is_numeric($input['city_id']) ? (int) $input['city_id'] : null, 'location' => $location === '' ? null : $location,

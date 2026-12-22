@@ -95,6 +95,7 @@ final class FamiliesTable extends TableDefinition
             new Column('denomination', 'families.fields.denomination_id', 'd.'.$name, sortable: true, searchable: true),
             new Column('address', 'families.fields.address', 'f.address', searchable: true),
             new Column('mobile', 'families.fields.mobile', 'f.mobile', searchable: true, capability: 'contacts.view'),
+            new Column('mobile_2', 'families.fields.mobile_2', 'f.mobile_2', searchable: true, capability: 'contacts.view', visible: false),
             new Column('landline', 'families.fields.landline', 'f.landline', searchable: true, capability: 'contacts.view', visible: false),
             new Column('booklet', 'families.fields.booklet_number', 'f.booklet_number', searchable: true, visible: false),
             new Column('shared', 'families.fields.lives_with_other_family', 'f.lives_with_other_family', value: fn ($r) => (bool) $r->shared),
