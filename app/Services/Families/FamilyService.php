@@ -2,9 +2,9 @@
 
 namespace App\Services\Families;
 
-use App\Support\FamilyCodes;
 use App\Models\Account;
 use App\Services\AccountAuditTrail;
+use App\Support\FamilyCodes;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Family;
 use App\Services\AccessRoles;
 use App\Services\AccountAccess;
+use App\Services\Desk\DeskWidgets;
 use App\Support\CenterContext;
 use App\Support\Navigation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -62,7 +63,7 @@ class CenterAccessTest extends TestCase
         $account = $this->account('viewer', 'viewer', $aleppo);
 
         $this->actingAs($account)->get('/en')->assertOk();
-        $this->assertSame(1, app(\App\Services\Desk\DeskWidgets::class)->stat('families_total', $account, $aleppo)['value']);
+        $this->assertSame(1, app(DeskWidgets::class)->stat('families_total', $account, $aleppo)['value']);
     }
 
     public function test_roles_grant_and_revoke_their_capabilities(): void

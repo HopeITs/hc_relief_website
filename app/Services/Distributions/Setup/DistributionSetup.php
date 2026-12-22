@@ -325,7 +325,7 @@ final class DistributionSetup
             $errors['kind'] = __('distributions.errors.kind_mix');
         }
         $notes = is_string($input['notes'] ?? null) ? trim($input['notes']) : '';
-        $location = \App\Support\Text::line($input['location'] ?? null);
+        $location = Text::line($input['location'] ?? null);
         if (mb_strlen($location) > 150) {
             $errors['location'] = __('distributions.errors.location');
         }

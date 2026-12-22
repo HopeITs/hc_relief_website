@@ -27,6 +27,7 @@ class Distribution extends CenterModel
             'audience_criteria' => 'array',
             'budget_id' => 'integer',
             'in_kind_cost' => 'decimal:2',
+            'city_id' => 'integer',
             'created_by' => 'integer',
             'updated_by' => 'integer',
         ];
@@ -45,6 +46,11 @@ class Distribution extends CenterModel
     public function budget(): BelongsTo
     {
         return $this->belongsTo(Budget::class, 'budget_id');
+    }
+
+    public function city(): BelongsTo
+    {
+        return $this->belongsTo(City::class, 'city_id');
     }
 
     public function createdBy(): BelongsTo

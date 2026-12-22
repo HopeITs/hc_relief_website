@@ -50,7 +50,7 @@ final class FamilyCards
 
     public function svg(string $text): string
     {
-        return (new Writer(new ImageRenderer(new RendererStyle(240, 1), new SvgImageBackEnd())))->writeString($text);
+        return (new Writer(new ImageRenderer(new RendererStyle(240, 1), new SvgImageBackEnd)))->writeString($text);
     }
 
     /**
