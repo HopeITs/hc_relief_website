@@ -107,6 +107,29 @@ class EligibilityTest extends TestCase
         DB::table('eligibility_criteria')->update(['valid_from' => now()->subDay()->toDateString(), 'valid_to' => now()->addMonth()->toDateString()]);
         $this->assertCount(4, $evaluator->criteria());
     }
+
+    public function test_a_year_of_criteria_is_copied_once_with_its_edits(): void
+    {
+        DB::table('eligibility_criteria')->where('sort_order', 1)->update(['name_ar' => 'اسم معدل', 'is_active' => false]);
+        $shape = fn (int $year) => DB::table('eligibility_criteria')->where('year', $year)->orderBy('id')->get()->map(fn ($c) => [
+            $c->program_id, $c->name_ar, $c->name_en, $c->sort_order, $c->is_active,
+            DB::table('eligibility_conditions')->where('criterion_id', $c->id)->orderBy('id')->get(['field', 'operator', 'value', 'is_exclusion', 'note'])->map(fn ($k) => (array) $k)->all(),
+        ])->all();
+        $before = $shape(2026);
+
+        $this->artisan('criteria:copy-year', ['from' => 2026, 'to' => 2027])->expectsOutput('Criteria copied: 4')->assertSuccessful();
+        $this->artisan('criteria:copy-year', ['from' => 2026, 'to' => 2027])->expectsOutput('Criteria copied: 0')->assertSuccessful();
+
+        $this->assertCount(4, $before);
+        $this->assertSame($before, $shape(2026));
+        $this->assertSame($before, $shape(2027));
+        $this->travelTo('2026-12-31');
+        $this->assertSame(2026, app(EligibilityEvaluator::class)->currentYear());
+        $this->travelTo('2027-01-01');
+        $this->assertSame(2027, app(EligibilityEvaluator::class)->currentYear());
+        $this->assertCount(3, app(EligibilityEvaluator::class)->criteria());
+    }
+
     public function test_a_lone_elder_between_68_and_74(): void
     {
         $this->assertTrue($this->verdict($this->family('C1', $this->age(70)))['eligible']);
