@@ -5,6 +5,7 @@ namespace App\Livewire\Payouts;
 use App\Services\AccountAccess;
 use App\Services\Budgets\Budgets;
 use App\Services\Budgets\PartnerBalances;
+use App\Services\Payouts\DistributionBoard;
 use App\Services\Payouts\PayoutLists;
 use App\Services\Payouts\PayoutReceipts;
 use App\Services\Signatures\PayoutSignatures;
@@ -48,6 +49,12 @@ class Lists extends Component
     public string $who = 'registered';
 
     public string $reopenReason = '';
+
+    /** Why an approval or a receipt is taken back. */
+    public string $undoReason = '';
+
+    #[Locked]
+    public ?int $undoFamily = null;
 
     /** A family_members id, or '' for someone outside the family. */
     public string $proxyMember = '';
@@ -97,12 +104,7 @@ class Lists extends Component
     public function generate(): void
     {
         $r = $this->lists()->generate(auth()->user(), $this->centerId, $this->partnerId);
-        $message = __('payouts.generated', ['added' => $r['added'], 'updated' => $r['updated'], 'removed' => $r['removed']]);
-        if ($r['skipped']) {
-            $parts = collect($r['skipped'])->map(fn ($n, $key) => __('payouts.skip_'.$key, ['n' => $n]))->implode('، ');
-            $message .= ' '.__('payouts.skipped', ['list' => $parts]);
-        }
-        session()->flash('payouts_status', $message);
+        session()->flash('payouts_status', DistributionBoard::prepared($r));
     }
 
     public function approveList(): void
@@ -211,7 +213,7 @@ class Lists extends Component
     public function close(): void
     {
         $this->bulk = false;
-        $this->reset('receivingFamily', 'date', 'reason', 'who', 'proxyMember', 'proxyName', 'proxyRelation');
+        $this->reset('receivingFamily', 'undoFamily', 'undoReason', 'date', 'reason', 'who', 'proxyMember', 'proxyName', 'proxyRelation');
         $this->resetValidation();
     }
 
@@ -245,6 +247,38 @@ class Lists extends Component
         session()->flash('payouts_status', __('payouts.reopen_done'));
     }
 
+    public function unapprove(): void
+    {
+        $this->resetValidation();
+        $this->lists()->unapprove(auth()->user(), $this->centerId, $this->partnerId, $this->undoReason);
+        $this->undoReason = '';
+        session()->flash('payouts_status', __('payouts.unapproved_done'));
+    }
+
+    public function openUndo(int $family): void
+    {
+        $this->close();
+        $this->undoFamily = $family;
+    }
+
+    public function undoReceive(): void
+    {
+        abort_unless($this->undoFamily !== null, 422);
+        $this->resetValidation();
+        $this->receipts()->undoReceive(auth()->user(), $this->centerId, $this->partnerId, $this->undoFamily, $this->undoReason);
+        $this->close();
+        session()->flash('payouts_status', __('payouts.undo_done'));
+    }
+
+    /** The partner's staff hand the finished list in to the center, or take it back while it is not closed. */
+    public function submitList(bool $in): void
+    {
+        $this->resetValidation();
+        $in ? $this->receipts()->submit(auth()->user(), $this->centerId, $this->partnerId) : $this->receipts()->unsubmit(auth()->user(), $this->centerId, $this->partnerId);
+        $this->close();
+        session()->flash('payouts_status', __($in ? 'payouts.submit_done' : 'payouts.return_done'));
+    }
+
     public function approveReceipt(): void
     {
         $this->receipts()->approveReceipt(auth()->user(), $this->centerId, $this->partnerId);
@@ -269,10 +303,14 @@ class Lists extends Component
         $header = $this->receipts()->header($user, $this->centerId, $this->partnerId);
         $overview = $this->lists()->overview($user, $this->centerId, $this->partnerId);
 
+        $rows = $this->receipts()->page($user, $this->centerId, $this->partnerId, ['search' => $this->search, 'status' => $this->status]);
+
         return view('livewire.payouts.lists', [
             'h' => $header,
             'overview' => $overview,
-            'rows' => $this->receipts()->page($user, $this->centerId, $this->partnerId, ['search' => $this->search, 'status' => $this->status]),
+            'rows' => $rows,
+            // Families whose receipt this account may take back now.
+            'undoable' => $header->can_receive ? collect($rows->items())->filter(fn ($r) => $r->family_id !== null && $this->receipts()->mayUndo($user, $this->centerId, $r))->pluck('family_id')->all() : [],
             'late' => $overview['can_late'] && ! $overview['titled'] ? $this->lists()->lateCandidates($user, $this->centerId, $this->partnerId) : [],
             'over' => $overview['can_approve'] ? $this->overBudget($this->partnerId) : null,
             'canAdminCost' => $overview['titled'] && app(AccountAccess::class)->check($user, $this->centerId, 'distributions.manage') && app(AccountAccess::class)->check($user, $this->centerId, 'balances.view'),

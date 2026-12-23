@@ -36,6 +36,7 @@ use App\Livewire\LegacyScoring\Rules;
 use App\Livewire\LegacyScoring\VisitScore;
 use App\Livewire\Lookups\Index;
 use App\Livewire\Partners\Index as PartnersIndex;
+use App\Livewire\Partners\Portal;
 use App\Livewire\Payouts\Lists;
 use App\Livewire\Search\MicroCheck;
 use Illuminate\Http\Request;
@@ -96,6 +97,7 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
         Route::get('/partners', PartnersIndex::class)->name('partners.index');
         Route::get('/distributions', App\Livewire\Distributions\Setup\Index::class)->name('distributions.index');
         Route::get('/distribution-lists', Directory::class)->name('distribution-lists.index');
+        Route::get('/my-distributions', Portal::class)->name('partner.home');
         Route::get('/distributions/calendar', Calendar::class)->name('distributions.calendar');
         Route::get('/distributions/scales', Scales::class)->name('distributions.scales');
         Route::get('/distributions/catalogue', Catalogue::class)->name('distributions.catalogue');

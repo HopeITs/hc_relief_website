@@ -59,7 +59,8 @@ abstract class BreakerCase extends TestCase
 
     protected function newDistribution(string $name, array $over = []): int
     {
-        return app(DistributionSetup::class)->save($this->admin, $this->center, null, $over + ['name' => $name, 'kind' => 'cash', 'program_id' => $this->program, 'distributed_on' => '2026-12-20', 'exchange_rate' => '1', 'payout_scale_id' => $this->scale, 'notes' => '', 'items' => []]);
+        return app(DistributionSetup::class)->save($this->admin, $this->center, null, $over + ['name' => $name, 'kind' => 'cash', 'program_id' => $this->program, 'distributed_on' => '2026-12-20', 'exchange_rate' => '1', 'payout_scale_id' => $this->scale, 'notes' => '', 'items' => [],
+            'budget_id' => $this->budgetFor($this->center, $over['kind'] ?? 'cash', $over['program_id'] ?? $this->program)]);
     }
 
     protected function family(string $code, int $link, int $members = 2, bool $receiver = true, bool $enrol = true): int

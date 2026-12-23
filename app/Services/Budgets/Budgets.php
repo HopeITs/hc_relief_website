@@ -28,6 +28,9 @@ final class Budgets
 {
     public const CURRENCIES = ['SYP', 'USD', 'EUR'];
 
+    /** A budget pays for one or the other, never both (owner, 2026-12-23). Null only on budgets older than that rule. */
+    public const KINDS = ['cash', 'in_kind'];
+
     public function __construct(private AccountAccess $access, private AccountAuditTrail $audit, private SpreadsheetWriter $writer) {}
 
     private function authorize(Account $actor, int $center, bool $manage = false): void
@@ -48,12 +51,15 @@ final class Budgets
         return $v === null || $v === '' ? 0 : (int) round(((float) $v) * 100);
     }
 
-    /** @param array{year?: mixed, currency?: mixed} $filters */
+    /** @param array{year?: mixed, currency?: mixed, program?: mixed, kind?: mixed} $filters */
     public function list(Account $actor, int $center, array $filters = []): Collection
     {
         $this->authorize($actor, $center);
         $years = Multi::ids($filters['year'] ?? null);
         $currencies = array_values(array_intersect(Multi::clean($filters['currency'] ?? null), self::CURRENCIES));
+
+        $programs = Multi::ids($filters['program'] ?? null);
+        $kinds = array_values(array_intersect(Multi::clean($filters['kind'] ?? null), self::KINDS));
 
         return $this->query($center)
             // A budget belongs to every year its period touches; an open end runs on.
@@ -63,14 +69,18 @@ final class Budgets
                 }
             }))
             ->when($currencies !== [], fn ($q) => $q->whereIn('b.currency', $currencies))
+            ->when($programs !== [], fn ($q) => $q->whereIn('b.program_id', $programs))
+            ->when($kinds !== [], fn ($q) => $q->whereIn('b.kind', $kinds))
             ->orderByDesc('b.starts_on')->orderByDesc('b.id')->get()
             ->map(fn ($b) => $this->withFigures($center, $b));
     }
 
     private function query(int $center): Builder
     {
-        return DB::table('budgets as b')->leftJoin('partners as pa', 'pa.id', '=', 'b.funder_partner_id')->where('b.center_id', $center)->whereNull('b.deleted_at')
-            ->selectRaw('b.id, b.name, b.funder_partner_id, b.funder_name, COALESCE(pa.name_ar, b.funder_name) as funder, b.amount, b.currency, b.starts_on, b.ends_on, b.notes');
+        return DB::table('budgets as b')->leftJoin('partners as pa', 'pa.id', '=', 'b.funder_partner_id')->leftJoin('programs as pr', 'pr.id', '=', 'b.program_id')
+            ->leftJoin('payout_scales as s', 's.id', '=', 'b.payout_scale_id')->leftJoin('kits as k', 'k.id', '=', 'b.kit_id')
+            ->where('b.center_id', $center)->whereNull('b.deleted_at')
+            ->selectRaw('b.id, b.name, b.program_id, b.kind, b.payout_scale_id, b.kit_id, s.name as scale_name, k.name as kit_name, b.funder_partner_id, b.funder_name, COALESCE(CONCAT(pr.code, " — ", pr.name_ar), pa.name_ar, b.funder_name) as funder, b.amount, b.currency, b.starts_on, b.ends_on, b.notes');
     }
 
     public function find(Account $actor, int $center, int $id): object
@@ -148,6 +158,27 @@ final class Budgets
         });
     }
 
+    /**
+     * What the approval window needs about the budget of a distribution: what is still unallocated (cents) and the rate that turns
+     * list pounds into the budget's currency (null when it is missing). Null when there is no budget or the account cannot see budgets.
+     */
+    public function position(Account $actor, int $center, int $distribution): ?array
+    {
+        AccountAccess::forget();
+        if (! $this->access->check($actor, $center, 'balances.view')) {
+            return null;
+        }
+        $row = DB::table('distributions')->where('id', $distribution)->where('center_id', $center)->whereNull('deleted_at')->first(['budget_id', 'exchange_rate']);
+        $budget = $row?->budget_id === null ? null : $this->query($center)->where('b.id', $row->budget_id)->first();
+        if ($budget === null) {
+            return null;
+        }
+        $budget = $this->withFigures($center, $budget);
+
+        return ['id' => (int) $budget->id, 'name' => $budget->name, 'currency' => $budget->currency, 'unallocated' => $budget->unallocated,
+            'rate' => $budget->currency === 'SYP' ? 1.0 : ((float) $row->exchange_rate > 1 ? (float) $row->exchange_rate : null)];
+    }
+
     /** How far the budget of a distribution is overdrawn once `$list` is approved too, in cents; null when it is not. */
     public function overrun(int $center, int $distribution, ?int $list = null): ?array
     {
@@ -177,7 +208,7 @@ final class Budgets
         return DB::table('partners')->where('center_id', $center)->whereNull('deleted_at')->orderBy('name_ar')->get(['id', 'name_ar', 'name_en']);
     }
 
-    /** @param array<string, mixed> $input name, funder_partner_id|funder_name, amount, currency, starts_on, ends_on, notes */
+    /** @param array<string, mixed> $input name, kind, program_id|funder_partner_id|funder_name, payout_scale_id (cash), kit_id (in kind), amount, currency, starts_on, ends_on, notes */
     public function save(Account $actor, int $center, ?int $id, array $input): int
     {
         $this->authorize($actor, $center, true);
@@ -189,9 +220,18 @@ final class Budgets
         }
         $partner = filled($input['funder_partner_id'] ?? null) ? (int) $input['funder_partner_id'] : null;
         $funder = $text('funder_name');
-        if (($partner === null) === ($funder === '') || mb_strlen($funder) > 150) {
+        // One funder: one of our programs (CP, MCC), or else an existing partner, or else a name.
+        $program = filled($input['program_id'] ?? null) ? (int) $input['program_id'] : null;
+        if (count(array_filter([$program !== null, $partner !== null, $funder !== ''])) !== 1 || mb_strlen($funder) > 150) {
             $errors['funder_name'] = __('budgets.errors.funder');
         }
+        $kind = $input['kind'] ?? null;
+        if (! in_array($kind, self::KINDS, true)) {
+            $errors['kind'] = __('budgets.errors.kind');
+        }
+        // The default of the other kind is dropped, not an error: switching the kind on the form may leave it behind.
+        $scale = $kind === 'cash' && filled($input['payout_scale_id'] ?? null) ? (int) $input['payout_scale_id'] : null;
+        $kit = $kind === 'in_kind' && filled($input['kit_id'] ?? null) ? (int) $input['kit_id'] : null;
         if ($partner !== null && ! DB::table('partners')->where('id', $partner)->where('center_id', $center)->whereNull('deleted_at')->exists()) {
             $errors['funder_partner_id'] = __('budgets.errors.funder');
         }
@@ -227,12 +267,30 @@ final class Budgets
             $errors['notes'] = __('budgets.errors.notes');
         }
 
-        return DB::transaction(function () use ($actor, $center, $id, $errors, $name, $partner, $funder, $amount, $currency, $from, $to, $notes) {
+        return DB::transaction(function () use ($actor, $center, $id, $errors, $name, $program, $kind, $scale, $kit, $partner, $funder, $amount, $currency, $from, $to, $notes) {
             $before = $id === null ? null : DB::table('budgets')->where('id', $id)->where('center_id', $center)->whereNull('deleted_at')->lockForUpdate()->first();
             abort_if($id !== null && $before === null, 404);
             // The name is unique per center even among deleted budgets, like distribution names.
             if ($name !== '' && DB::table('budgets')->where('center_id', $center)->where('name', $name)->when($id, fn ($q) => $q->where('id', '!=', $id))->exists()) {
                 $errors['name'] = __('budgets.errors.duplicate');
+            }
+            if ($program !== null && ! DB::table('programs')->where('id', $program)->where(fn ($q) => $q->where('is_active', true)->orWhere('id', $before?->program_id))->exists()) {
+                $errors['program_id'] = __('budgets.errors.funder');
+            }
+            foreach (['payout_scale_id' => ['payout_scales', $scale], 'kit_id' => ['kits', $kit]] as $field => [$table, $value]) {
+                if ($value !== null && ! DB::table($table)->where('id', $value)->where('center_id', $center)->where(fn ($q) => $q->whereNull('deleted_at')->orWhere('id', $before?->{$field}))->exists()) {
+                    $errors[$field] = __('budgets.errors.default_missing');
+                }
+            }
+            // The budget may be corrected at any time, as long as it still fits the distributions already on it.
+            if ($before) {
+                $on = fn () => DB::table('distributions')->where('budget_id', $id)->whereNull('deleted_at');
+                if ($kind !== null && $on()->where('kind', '!=', $kind)->exists()) {
+                    $errors['kind'] = __('budgets.errors.kind_fixed');
+                }
+                if ($program !== null && $on()->whereNotNull('program_id')->where('program_id', '!=', $program)->exists()) {
+                    $errors['program_id'] = __('budgets.errors.program_fixed');
+                }
             }
             if ($before && $before->currency !== $currency && DB::table('distributions')->where('budget_id', $id)->whereNull('deleted_at')->whereNotNull('in_kind_cost')->exists()) {
                 $errors['currency'] = __('budgets.errors.currency_fixed');
@@ -240,7 +298,7 @@ final class Budgets
             if ($errors) {
                 throw ValidationException::withMessages($errors);
             }
-            $values = ['name' => $name, 'funder_partner_id' => $partner, 'funder_name' => $funder === '' ? null : $funder, 'amount' => number_format((float) $amount, 2, '.', ''),
+            $values = ['name' => $name, 'program_id' => $program, 'kind' => $kind, 'payout_scale_id' => $scale, 'kit_id' => $kit, 'funder_partner_id' => $partner, 'funder_name' => $funder === '' ? null : $funder, 'amount' => number_format((float) $amount, 2, '.', ''),
                 'currency' => $currency, 'starts_on' => $from, 'ends_on' => $to, 'notes' => $notes === '' ? null : $notes];
             $changes = AccountAuditTrail::changes($before ?? [], $values);
             if ($before && $changes === null) {
@@ -274,13 +332,25 @@ final class Budgets
         });
     }
 
-    /** Distributions of the center that are on no budget. */
-    public function unlinked(Account $actor, int $center): Collection
+    /** Distributions of the center that are on no budget and fit this one (same funder, same kind). */
+    public function unlinked(Account $actor, int $center, ?object $budget = null): Collection
     {
         $this->authorize($actor, $center);
 
         return DB::table('distributions')->where('center_id', $center)->whereNull('deleted_at')->whereNull('budget_id')
+            ->when($budget?->kind, fn ($q, $kind) => $q->where('kind', $kind))
+            ->when($budget?->program_id, fn ($q, $program) => $q->where(fn ($w) => $w->whereNull('program_id')->orWhere('program_id', $program)))
             ->orderByRaw('distributed_on IS NULL')->orderByDesc('distributed_on')->orderByDesc('id')->limit(100)->get(['id', 'name', 'distributed_on']);
+    }
+
+    /** Why a distribution of this kind and program cannot be on the budget: 'kind', 'program' or null when it fits. */
+    public static function mismatch(object $budget, string $kind, mixed $program): ?string
+    {
+        if ($budget->kind !== null && $budget->kind !== $kind) {
+            return 'kind';
+        }
+
+        return $budget->program_id !== null && $program !== null && (int) $budget->program_id !== (int) $program ? 'program' : null;
     }
 
     public function link(Account $actor, int $center, int $budget, int $distribution): void
@@ -292,6 +362,9 @@ final class Budgets
             abort_if($b === null || $d === null, 404);
             if ($d->budget_id !== null) {
                 throw ValidationException::withMessages(['distribution' => __('budgets.errors.already_linked')]);
+            }
+            if (self::mismatch($b, $d->kind, $d->program_id) !== null) {
+                throw ValidationException::withMessages(['distribution' => __('budgets.errors.mismatch', ['name' => $d->name])]);
             }
             if ($b->currency !== 'SYP' && $d->kind === 'cash' && (float) $d->exchange_rate <= 1) {
                 throw ValidationException::withMessages(['distribution' => __('budgets.errors.needs_rate', ['name' => $d->name])]);

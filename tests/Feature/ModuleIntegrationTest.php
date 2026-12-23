@@ -53,6 +53,8 @@ class ModuleIntegrationTest extends TestCase
             && ($route->getName() === 'home' || str_starts_with($route->getActionName(), 'App\\Livewire\\')))->map->getName()->all();
         // This is a coverage guard: adding a module route automatically adds it to this smoke test.
         $this->assertGreaterThanOrEqual(34, count($pageNames));
+        // The partner's own page is for partner staff only (UnifiedFlowTest opens it).
+        $pageNames = array_diff($pageNames, ['partner.home']);
         foreach (['ar', 'en'] as $locale) {
             $parameters = ['locale' => $locale, 'center' => $this->center, 'family' => $this->records['family'],
                 'person' => $this->records['person'], 'visit' => $this->records['visit'],
@@ -82,6 +84,7 @@ class ModuleIntegrationTest extends TestCase
                     foreach ($group as $definition) {
                         $allowed = $definition['capability'] === null || in_array($definition['capability'], AccessRoles::capabilities($role), true)
                             || (isset($definition['or']) && in_array($definition['or'], AccessRoles::capabilities($role), true));
+                        $allowed = $allowed && ! (isset($definition['not']) && in_array($definition['not'], AccessRoles::capabilities($role), true));
                         $this->assertSame($allowed, $items->has($definition['key']), $role.': '.$definition['key']);
                         $url = route($definition['route'], ['locale' => $locale]);
                         if ($allowed) {

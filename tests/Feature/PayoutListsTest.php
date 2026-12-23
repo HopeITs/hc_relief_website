@@ -57,7 +57,7 @@ class PayoutListsTest extends TestCase
     private function distribution(array $input, ?int $link = null): array
     {
         $svc = app(DistributionSetup::class);
-        $id = $svc->save($this->admin, $this->center, null, $input + ['program_id' => DB::table('programs')->value('id'), 'distributed_on' => '2026-12-20', 'notes' => '']);
+        $id = $svc->save($this->admin, $this->center, null, $input + ['program_id' => DB::table('programs')->value('id'), 'distributed_on' => '2026-12-20', 'notes' => '', 'budget_id' => $this->budgetFor($this->center, $input['kind'], DB::table('programs')->value('id'))]);
 
         return [$id, $svc->addPartner($this->admin, $this->center, $id, $link ?? $this->link)];
     }

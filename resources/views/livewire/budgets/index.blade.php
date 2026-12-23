@@ -8,15 +8,16 @@
         <div>
             @if($budget || $editing)<nav class="distribution-breadcrumb" aria-label="{{ __('distributions.navigation') }}"><x-hc.button variant="secondary" size="sm" :href="route('budgets.index', ['locale' => app()->getLocale(), 'center' => $centerId])">{{ __('budgets.back') }}</x-hc.button></nav>@endif
             <h1 dir="auto">{{ $budget ? $budget->name : __($editing ? 'budgets.new' : 'budgets.title') }}</h1>
-            <p>@if($budget)<span dir="auto">{{ $budget->funder }}</span> · {{ $currencyName($budget->currency) }} · <span class="ltr">{{ substr($budget->starts_on, 0, 10) }}{{ $budget->ends_on ? ' — '.substr($budget->ends_on, 0, 10) : '' }}</span>@else{{ __('budgets.intro') }}@endif</p>
+            <p>@if($budget)<span dir="auto">{{ $budget->funder }}</span> @if($budget->kind)· {{ __('distributions.kinds.'.$budget->kind) }} @endif· {{ $currencyName($budget->currency) }} · <span class="ltr">{{ substr($budget->starts_on, 0, 10) }}{{ $budget->ends_on ? ' — '.substr($budget->ends_on, 0, 10) : '' }}</span>@else{{ __('budgets.intro') }}@endif</p>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px">
             @if($budget && !$editing)
+                @if($canManage)<x-hc.button icon="plus" :href="route('distributions.index', ['locale' => app()->getLocale(), 'center' => $centerId, 'new' => 1, 'budget' => $budget->id])">{{ __('distributions.new_title') }}</x-hc.button>@endif
                 @if($canExport)
                     <x-hc.button variant="secondary" icon="download" :href="route('budgets.export', ['locale' => app()->getLocale(), 'center' => $centerId, 'budget' => $budget->id, 'format' => 'xlsx'])">{{ __('budgets.excel') }}</x-hc.button>
                     <x-hc.button variant="secondary" icon="printer" :href="route('budgets.export', ['locale' => app()->getLocale(), 'center' => $centerId, 'budget' => $budget->id, 'format' => 'pdf'])" target="_blank" rel="noopener">{{ __('budgets.print') }}</x-hc.button>
                 @endif
-                @if($canManage)<x-hc.button wire:click="edit" icon="edit">{{ __('budgets.edit') }}</x-hc.button>@endif
+                @if($canManage)<x-hc.button variant="secondary" wire:click="edit" icon="edit">{{ __('budgets.edit') }}</x-hc.button>@endif
             @elseif(!$editing && $canManage)
                 <x-hc.button wire:click="create" icon="plus">{{ __('budgets.new') }}</x-hc.button>
             @endif
@@ -34,6 +35,30 @@
                 <input id="budget-name" class="hc-input" dir="auto" wire:model="form.name" maxlength="100" required>
             </x-hc.field>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px">
+                <x-hc.field :label="__('budgets.fields.funder')" for="budget-program" :error="$errors->first('program_id')" required>
+                    <select id="budget-program" class="hc-select" wire:model.live="form.program_id">
+                        @foreach($programs as $p)@if($p->is_active || (string) $p->id === (string) ($form['program_id'] ?? ''))<option value="{{ $p->id }}">{{ $p->code }} — {{ $ar ? $p->name_ar : ($p->name_en ?: $p->name_ar) }}</option>@endif @endforeach
+                        <option value="">{{ __('budgets.other_funder') }}</option>
+                    </select>
+                </x-hc.field>
+                <x-hc.field :label="__('budgets.fields.kind')" for="budget-kind" :error="$errors->first('kind')" required>
+                    <select id="budget-kind" class="hc-select" wire:model.live="form.kind" required>
+                        @if(blank($form['kind'] ?? null))<option value="">{{ __('budgets.choose_kind') }}</option>@endif
+                        @foreach(\App\Services\Budgets\Budgets::KINDS as $k)<option value="{{ $k }}">{{ __('distributions.kinds.'.$k) }}</option>@endforeach
+                    </select>
+                </x-hc.field>
+                @if(($form['kind'] ?? '') === 'cash')
+                <x-hc.field :label="__('budgets.fields.payout_scale_id')" for="budget-scale" :error="$errors->first('payout_scale_id')" :hint="__('budgets.default_hint')">
+                    <select id="budget-scale" class="hc-select" wire:model="form.payout_scale_id"><option value="">{{ __('budgets.no_default') }}</option>@foreach($scales as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach</select>
+                </x-hc.field>
+                @elseif(($form['kind'] ?? '') === 'in_kind')
+                <x-hc.field :label="__('budgets.fields.kit_id')" for="budget-kit" :error="$errors->first('kit_id')" :hint="__('budgets.default_hint')">
+                    <select id="budget-kit" class="hc-select" wire:model="form.kit_id"><option value="">{{ __('budgets.no_default') }}</option>@foreach($kits as $k)<option value="{{ $k->id }}">{{ $k->name }}</option>@endforeach</select>
+                </x-hc.field>
+                @endif
+            </div>
+            @if(blank($form['program_id'] ?? null))
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px">
                 <x-hc.field :label="__('budgets.fields.funder_partner')" for="budget-partner" :error="$errors->first('funder_partner_id')">
                     <select id="budget-partner" class="hc-select" wire:model="form.funder_partner_id">
                         <option value="">{{ __('budgets.no_partner') }}</option>
@@ -44,6 +69,7 @@
                     <input id="budget-funder" class="hc-input" dir="auto" wire:model="form.funder_name" maxlength="150">
                 </x-hc.field>
             </div>
+            @endif
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
                 <x-hc.field :label="__('budgets.fields.amount')" for="budget-amount" :error="$errors->first('amount')" required>
                     <input id="budget-amount" class="hc-input ltr" inputmode="decimal" wire:model="form.amount" maxlength="18" required>
@@ -148,7 +174,7 @@
                         <td data-label="{{ __('budgets.fields.name') }}"><a class="row-link" dir="auto" href="{{ route('budgets.index', ['locale' => app()->getLocale(), 'center' => $centerId, 'budget' => $b->id]) }}">{{ $b->name }}</a>
                             @if($b->unallocated < 0)<x-hc.badge tone="warn">{{ __('budgets.over_badge') }}</x-hc.badge>@endif
                             @if($b->issues)<x-hc.badge tone="warn">{{ __('budgets.incomplete_badge') }}</x-hc.badge>@endif</td>
-                        <td data-label="{{ __('budgets.fields.funder') }}" dir="auto">{{ $b->funder }}</td>
+                        <td data-label="{{ __('budgets.fields.funder') }}"><span dir="auto">{{ $b->funder }}</span>@if($b->kind)<div class="hc-hint">{{ __('distributions.kinds.'.$b->kind) }}</div>@endif</td>
                         <td data-label="{{ __('budgets.fields.period') }}" class="ltr">{{ substr($b->starts_on, 0, 10) }}{{ $b->ends_on ? ' — '.substr($b->ends_on, 0, 10) : '' }}</td>
                         <td data-label="{{ __('budgets.fields.amount') }}"><span class="ltr">{{ $money($b->amount_cents) }}</span> <span class="hc-hint">{{ $currencyName($b->currency) }}</span></td>
                         <td data-label="{{ __('budgets.planned') }}" class="ltr">{{ $money($b->planned) }}</td>

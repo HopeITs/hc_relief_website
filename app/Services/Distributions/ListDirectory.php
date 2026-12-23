@@ -66,7 +66,7 @@ final class ListDirectory
             });
         }
         $rows = $query->select('dp.id', 'dp.center_id', 'd.id as distribution_id', 'd.name as distribution_name', 'd.distributed_on', 'd.kind',
-            'pa.id as partner_id', DB::raw('COALESCE(pa.name_ar, dp.title) as name_ar'), DB::raw('COALESCE(pa.name_en, dp.title) as name_en'), 'pr.code as program_code', 'dp.list_approved', 'dp.receipt_approved')
+            'pa.id as partner_id', DB::raw('COALESCE(pa.name_ar, dp.title) as name_ar'), DB::raw('COALESCE(pa.name_en, dp.title) as name_en'), 'pr.code as program_code', 'dp.list_approved', 'dp.receipt_approved', 'dp.submitted_at')
             ->selectSub(DB::table('payout_list_items as pl')->whereColumn('pl.distribution_partner_id', 'dp.id')->whereColumn('pl.center_id', 'dp.center_id')->whereNull('pl.deleted_at')->selectRaw('COUNT(*)'), 'rows_count')
             ->orderByDesc(DB::raw('COALESCE(d.distributed_on, d.created_at)'))->orderByDesc('dp.id')->paginate(25);
 

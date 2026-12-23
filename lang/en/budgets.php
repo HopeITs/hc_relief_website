@@ -1,13 +1,14 @@
 <?php
 
 return [
-    'title' => 'Budgets', 'intro' => 'What funders gave, and how much of it is planned, delivered and left. Partner balances are not affected.',
+    'title' => 'Budgets', 'intro' => 'The work starts here: every distribution comes from a budget. See what is planned, delivered and left.',
     'new' => 'New budget', 'back' => 'All budgets', 'edit' => 'Edit', 'save' => 'Save', 'cancel' => 'Cancel', 'delete' => 'Delete budget', 'excel' => 'Export Excel', 'print' => 'Print',
     'saved' => 'Budget saved.', 'deleted' => 'Budget deleted.', 'linked' => 'Distribution added to the budget.', 'unlinked' => 'Distribution removed from the budget.',
     'confirm_delete' => 'Delete this budget? One with distributions cannot be deleted.', 'confirm_unlink' => 'Remove this distribution from the budget? Its in-kind cost is cleared.',
     'currencies' => ['SYP' => 'Syrian pound', 'USD' => 'US dollar', 'EUR' => 'Euro'],
-    'fields' => ['name' => 'Budget name', 'funder' => 'Funder', 'funder_partner' => 'Funder (existing partner)', 'funder_name' => 'Or funder name', 'amount' => 'Amount', 'currency' => 'Currency',
+    'fields' => ['name' => 'Budget name', 'kind' => 'Kind of funding', 'payout_scale_id' => 'Usual payout scale', 'kit_id' => 'Usual basket', 'funder' => 'Funder', 'funder_partner' => 'Funder (existing partner)', 'funder_name' => 'Or funder name', 'amount' => 'Amount', 'currency' => 'Currency',
         'period' => 'Period', 'starts_on' => 'From', 'ends_on' => 'To', 'notes' => 'Notes'],
+    'other_funder' => 'Another funder', 'choose_kind' => 'Choose the kind', 'no_default' => 'None', 'default_hint' => 'Copied to every new distribution, where it can be changed.',
     'no_partner' => 'Not a partner', 'funder_hint' => 'Pick a partner or type the name, only one of the two.',
     'planned' => 'Planned', 'delivered' => 'Delivered', 'admin' => 'Admin costs', 'remaining' => 'Remaining', 'unallocated' => 'Unallocated',
     'draft_note' => 'Drafts not counted: :amount',
@@ -21,7 +22,9 @@ return [
     'summary' => 'Summary', 'field' => 'Item', 'value' => 'Value', 'empty' => 'No budgets', 'empty_hint' => 'Add a budget, then add one or more distributions to it.',
     'approval_over' => 'Note: approving this list exceeds the budget ":name" by :over (:currency). You can still approve.',
     'errors' => [
-        'name' => 'The budget name is required, up to 100 characters.', 'duplicate' => 'A budget with this name exists in this center.', 'funder' => 'Pick a partner as funder or type a name, one of the two.',
+        'name' => 'The budget name is required, up to 100 characters.', 'duplicate' => 'A budget with this name exists in this center.', 'funder' => 'Choose one funder: a program, an existing partner, or a name.',
+        'kind' => 'Choose the kind of funding: cash or in kind.', 'kind_fixed' => 'This budget has distributions of the other kind. Remove them first.', 'program_fixed' => 'This budget has distributions of another funder. Remove them first.',
+        'default_missing' => 'This choice does not exist in the center.', 'mismatch' => 'The distribution ":name" is for another funder or of another kind.',
         'amount' => 'The amount is a positive number with at most two decimals.', 'currency' => 'Choose the currency.', 'date' => 'Invalid date.', 'period' => 'The end date is before the start date.', 'notes' => 'The notes are too long.',
         'currency_fixed' => 'Distributions of this budget have costs in its currency, so the currency cannot change.', 'in_use' => 'This budget has distributions, so it cannot be deleted. Remove them first.',
         'already_linked' => 'This distribution is on another budget.', 'needs_rate' => 'Enter the exchange rate of the distribution ":name" first; the budget is not in Syrian pounds.',

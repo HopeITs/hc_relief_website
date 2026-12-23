@@ -5,6 +5,7 @@ namespace App\Services\Budgets;
 use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
+use App\Services\Payouts\PartnerScope;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -84,6 +85,17 @@ final class PartnerBalances
         abort_unless(DB::table('partners')->where('id', $partnerId)->where('center_id', $center)->whereNull('deleted_at')->exists(), 404);
 
         return $this->compute($center, $partnerId, $year);
+    }
+
+    /** The same figures for the staff of the partner itself; the scope is checked here, and manual adjustments stay a single total. @return array<string, mixed> */
+    public function ownYear(Account $actor, int $center, int $partnerId, int $year): array
+    {
+        AccountAccess::forget();
+        abort_unless(in_array($partnerId, app(PartnerScope::class)->partners($actor, $center), true), 403);
+        $all = $this->compute($center, $partnerId, $year);
+        unset($all['lines'], $all['adjustments'], $all['closed']);
+
+        return $all;
     }
 
     private function compute(int $center, int $partnerId, int $year): array

@@ -10,6 +10,7 @@ use App\Services\Distributions\Contents\Contents;
 use App\Services\Distributions\Contents\Entitlement;
 use App\Services\Distributions\Setup\PayoutScales;
 use App\Services\People\MemberCounts;
+use App\Support\Text;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -128,6 +129,8 @@ final class PayoutLists
             'eligible' => $this->candidates($center, $d, $p)->count(),
             'can_generate' => ! $open && $state === 'draft' && $manage,
             'can_approve' => $state === 'draft' && $this->access->check($actor, $center, 'payouts.approve'),
+            'can_unapprove' => $state === 'approved' && $this->access->check($actor, $center, 'payouts.approve')
+                && ! (clone $rows)->where('is_received', true)->exists(),
             'can_late' => ! $open && $state === 'approved' && $manage,
         ];
     }
@@ -262,6 +265,38 @@ final class PayoutLists
             $this->audit->record($actor->id, 'payouts.approved', 'succeeded', $center, 'distribution_partners', $partnerId, AccountAuditTrail::changes([], ['rows' => $rows]));
 
             return $result + ['rows' => $rows];
+        });
+    }
+
+    /**
+     * Takes an approval back: the list is a draft again and can be refreshed and corrected. Only while nobody has received from it,
+     * its receipt is not closed and its partner's year is open. The reason stays in the audit log.
+     */
+    public function unapprove(Account $actor, int $center, int $partnerId, mixed $reason): void
+    {
+        $this->authorize($actor, $center, 'payouts.approve');
+        $reason = Text::line($reason);
+        if (mb_strlen($reason) < 3 || mb_strlen($reason) > 255) {
+            throw ValidationException::withMessages(['undo_reason' => __('payouts.errors.reopen_reason')]);
+        }
+        DB::transaction(function () use ($actor, $center, $partnerId, $reason) {
+            ['partner' => $p] = $this->load($center, $partnerId, true);
+            if (! $p->list_approved || $p->receipt_approved) {
+                throw ValidationException::withMessages(['state' => __('payouts.errors.unapprove_state')]);
+            }
+            if (DB::table('payout_list_items')->where('distribution_partner_id', $partnerId)->whereNull('deleted_at')->where('is_received', true)->exists()) {
+                throw ValidationException::withMessages(['state' => __('payouts.errors.unapprove_received')]);
+            }
+            if (app(PartnerBalances::class)->isClosedFor($center, $partnerId)) {
+                throw ValidationException::withMessages(['state' => __('balances.errors.closed')]);
+            }
+            DB::table('distribution_partners')->where('id', $partnerId)->update(['list_approved' => false, 'list_approved_at' => null, 'list_approved_by' => null,
+                'submitted_at' => null, 'submitted_by' => null, 'updated_at' => now(), 'updated_by' => $actor->id]);
+            $this->audit->record($actor->id, 'payouts.unapproved', 'succeeded', $center, 'distribution_partners', $partnerId, [
+                ['field' => 'list_approved', 'before' => '1', 'after' => '0'],
+                ['field' => 'reason', 'before' => null, 'after' => $reason],
+                ['field' => 'approved_by', 'before' => (string) $p->list_approved_by, 'after' => null],
+            ]);
         });
     }
 

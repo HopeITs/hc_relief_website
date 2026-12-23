@@ -178,4 +178,13 @@ final class FamilyFunding
         DB::table('family_enrollments')->where('center_id', $center)->where('family_id', $family)->where('partner_program_id', $link)
             ->where('is_active', true)->whereNull('deleted_at')->whereNull('first_received_on')->update(['first_received_on' => $date, 'updated_at' => now()]);
     }
+
+    /** A receipt of that date was taken back: if it was the first one, the first receipt becomes the earliest that is left, or none. */
+    public function forgetReceipt(int $center, int $family, int $link, string $date): void
+    {
+        $left = DB::table('payout_list_items as pl')->join('distribution_partners as dp', 'dp.id', '=', 'pl.distribution_partner_id')->where('pl.center_id', $center)->where('pl.family_id', $family)
+            ->where('dp.partner_program_id', $link)->where('pl.is_received', true)->whereNull('pl.deleted_at')->whereNull('dp.deleted_at')->min('pl.received_at');
+        DB::table('family_enrollments')->where('center_id', $center)->where('family_id', $family)->where('partner_program_id', $link)
+            ->where('is_active', true)->whereNull('deleted_at')->whereDate('first_received_on', $date)->update(['first_received_on' => $left === null ? null : substr((string) $left, 0, 10), 'updated_at' => now()]);
+    }
 }

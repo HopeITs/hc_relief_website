@@ -5,6 +5,7 @@ namespace App\Services\Distributions\Setup;
 use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
+use App\Services\Budgets\Budgets;
 use App\Services\Distributions\Contents\Contents;
 use App\Services\Transfer\Transforms;
 use App\Support\Filters\Multi;
@@ -185,7 +186,7 @@ final class DistributionSetup
     /** Budgets a distribution can be put on. */
     public function budgetOptions(int $center): Collection
     {
-        return DB::table('budgets')->where('center_id', $center)->whereNull('deleted_at')->orderByDesc('starts_on')->orderByDesc('id')->get(['id', 'name', 'currency']);
+        return DB::table('budgets')->where('center_id', $center)->whereNull('deleted_at')->orderByDesc('starts_on')->orderByDesc('id')->get(['id', 'name', 'currency', 'program_id', 'kind', 'payout_scale_id', 'kit_id']);
     }
 
     // The distribution ----------------------------------------------------------------------------------------------
@@ -214,6 +215,8 @@ final class DistributionSetup
             if ($before === null && $values['distributed_on'] === null && ! isset($errors['distributed_on'])) {
                 $errors['distributed_on'] = __('entry.required', ['field' => __('entry.distributed_on')]);
             }
+            // The budget comes first: a new distribution takes its funder from it.
+            $this->checkBudget($actor, $center, $before, $input, $values, $errors);
             if ($values['program_id'] !== null && ! DB::table('programs')->where('id', $values['program_id'])->where(fn ($q) => $q->where('is_active', true)->orWhere('id', $before?->program_id))->exists()) {
                 $errors['program_id'] = __('distributions.errors.program');
             }
@@ -230,7 +233,6 @@ final class DistributionSetup
             if ($links !== null && $audience === 'program_partners' && $values['program_id'] === null) {
                 $errors['program_id'] = __('distributions.errors.program_required');
             }
-            $this->checkBudget($actor, $center, $before, $input, $values, $errors);
             // The distribution row is locked above, so its contents cannot change under us.
             $existing = $id === null ? ['items' => collect(), 'kits' => collect()] : $this->contents->of($id);
             $contents = $this->contents->check($v['items'], $v['kits'], $values['kind'], $errors);
@@ -357,9 +359,19 @@ final class DistributionSetup
     {
         $sees = $this->access->check($actor, $center, 'balances.view');
         $budgetId = $sees && array_key_exists('budget_id', $input) ? (filled($input['budget_id']) ? (int) $input['budget_id'] : null) : ($before->budget_id ?? null);
-        $budget = $budgetId === null ? null : DB::table('budgets')->where('id', $budgetId)->where('center_id', $center)->whereNull('deleted_at')->first(['id', 'currency']);
+        $budget = $budgetId === null ? null : DB::table('budgets')->where('id', $budgetId)->where('center_id', $center)->whereNull('deleted_at')->first(['id', 'currency', 'program_id', 'kind']);
         if ($budgetId !== null && $budget === null) {
             $errors['budget_id'] = __('distributions.errors.budget');
+        }
+        // Every new distribution comes from a budget (owner, 2026-12-23). Older ones without one stay editable as they are.
+        if ($before === null && $budgetId === null) {
+            $errors['budget_id'] = __('distributions.errors.budget_required');
+        }
+        if ($budget && $before === null && $budget->program_id !== null) {
+            $values['program_id'] = (int) $budget->program_id;
+        }
+        if ($budget && ($why = Budgets::mismatch($budget, $values['kind'], $values['program_id'])) !== null) {
+            $errors['budget_id'] = __('distributions.errors.budget_'.$why);
         }
         $values['budget_id'] = $budget?->id;
         if ($budget && $budget->currency !== 'SYP' && $values['kind'] === 'cash' && (float) $values['exchange_rate'] <= 1 && ! isset($errors['exchange_rate'])) {

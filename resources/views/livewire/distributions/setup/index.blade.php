@@ -3,19 +3,24 @@
 @php($name = fn ($row, $a = 'name_ar', $e = 'name_en') => $ar ? $row->{$a} : ($row->{$e} ?: $row->{$a}))
 @php($isCash = ($form['kind'] ?? 'cash') === 'cash')
 @php($locked = (bool) ($editing->locked ?? false))
+@php($onLists = $editing && $stage === 'lists')
+@php($noBudgetYet = $open && !$editing && !filled($form['budget_id'] ?? null))
 <div class="distribution-screen">
     @include('livewire.distributions.setup.styles')
     <header class="hc-page-head">
         <div>
             @if($open)<nav class="distribution-breadcrumb" aria-label="{{ __('distributions.navigation') }}"><x-hc.button variant="secondary" size="sm" wire:click="close">{{ __('distributions.back_to_all') }}</x-hc.button></nav>@endif
-            <h1>{{ $open ? ($editing ? $editing->name : __('distributions.new_title')) : __('distributions.title') }}</h1><p>{{ __($open ? ($editing ? 'distributions.editing_intro' : 'distributions.editor_intro') : 'distributions.intro') }}</p>
+            <h1>{{ $open ? ($editing ? $editing->name : __('distributions.new_title')) : __('distributions.title') }}</h1><p>{{ __($open ? ($editing ? ($onLists ? 'distributions.lists_stage_intro' : 'distributions.editing_intro') : 'distributions.editor_intro') : 'distributions.intro') }}</p>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px">
             @if($editing && $editing->kind === 'in_kind')<x-hc.button variant="secondary" icon="clipboard" :href="route('distributions.needs', ['locale' => app()->getLocale(), 'center' => $centerId, 'distribution' => $editing->id])">{{ __('distributions.needs') }}</x-hc.button>@endif
             @if($canManage && !$open)<x-hc.button wire:click="create" icon="plus" wire:loading.attr="disabled">{{ __('distributions.new_title') }}</x-hc.button>@endif
         </div>
     </header>
-    @if($open && $editing)<x-distributions.steps :steps="app(\App\Services\Distributions\DistributionSteps::class)->for($centerId, (int) $editing->id, app()->getLocale())"/>@endif
+    @if($open && $editing)<x-distributions.steps :steps="app(\App\Services\Distributions\DistributionSteps::class)->for($centerId, (int) $editing->id, app()->getLocale())"/>
+    <div class="hc-stage-tabs" role="group" aria-label="{{ __('distributions.navigation') }}">
+        @foreach(['setup', 'lists'] as $tab)<button type="button" class="hc-btn hc-btn-sm {{ ($onLists ? 'lists' : 'setup') === $tab ? 'hc-btn-primary' : 'hc-btn-secondary' }}" aria-pressed="{{ ($onLists ? 'lists' : 'setup') === $tab ? 'true' : 'false' }}" wire:click="show('{{ $tab }}')">{{ __('distributions.tab_'.$tab) }}</button>@endforeach
+    </div>@endif
     @if(session('distributions_status') && !$open)<div style="margin-block-end:16px"><x-hc.alert type="success">{{ session('distributions_status') }}</x-hc.alert></div>@endif
     @error('record')<div style="margin-block-end:16px"><x-hc.alert type="danger">{{ $message }}</x-hc.alert></div>@enderror
 
@@ -67,7 +72,10 @@
     </x-hc.card>
     @endif
 
-    @if($open)
+    @if($onLists)
+    @if(session('distributions_status'))<div style="margin-block-end:16px"><x-hc.alert type="success">{{ session('distributions_status') }}</x-hc.alert></div>@endif
+    <livewire:distributions.list-board :center="$centerId" :distribution="(int) $editing->id" :key="'board-'.$editing->id"/>
+    @elseif($open)
     <section class="distribution-editor" aria-labelledby="distribution-settings-title">
         <div class="distribution-editor-head">
             <div><h2 id="distribution-settings-title">{{ __('distributions.settings_title') }}</h2><p class="hc-hint">{{ __('distributions.settings_hint') }}</p></div>
@@ -78,18 +86,32 @@
         @error('locked')<div style="margin-block-end:16px"><x-hc.alert type="danger">{{ $message }}</x-hc.alert></div>@enderror
         @error('record')<div style="margin-block-end:16px"><x-hc.alert type="danger">{{ $message }}</x-hc.alert></div>@enderror
         @if($locked)<div style="margin-block-end:16px"><x-hc.alert type="warning">{{ __('distributions.locked_note') }}</x-hc.alert></div>@endif
+        @if(!$editing && $budgets->isEmpty())
+        <x-hc.empty :title="__('distributions.need_budget')" icon="wallet">{{ __($canBudget ? 'distributions.need_budget_hint' : 'distributions.need_budget_ask') }}</x-hc.empty>
+        @if($canBudget)<div class="distribution-empty-actions"><x-hc.button icon="plus" :href="route('budgets.index', ['locale' => app()->getLocale(), 'center' => $centerId, 'new' => 1])">{{ __('budgets.new') }}</x-hc.button></div>@endif
+        @else
         <form wire:submit="save" id="dist-form" style="display:grid;gap:16px">
+            @php($budget = $budgets->firstWhere('id', (int) ($form['budget_id'] ?? 0)))
+            @if($canBudget)
+            <x-hc.field :label="__('distributions.fields.budget_id')" for="dist-budget" :error="$errors->first('budget_id')" :hint="$editing ? null : __('distributions.budget_first')" :required="!$editing">
+                <select id="dist-budget" class="hc-select" wire:model.live="form.budget_id" @disabled(!$canManage)>
+                    @if(!($editing->budget_id ?? null))<option value="">{{ __($editing ? 'distributions.no_budget' : 'distributions.choose_budget') }}</option>@endif
+                    @foreach($budgets as $b)<option value="{{ $b->id }}">{{ $b->name }} — {{ __('budgets.currencies.'.$b->currency) }}</option>@endforeach
+                </select>
+            </x-hc.field>
+            @endif
+            @unless($noBudgetYet)
             <x-hc.field :label="__('distributions.fields.name')" for="dist-name" :error="$errors->first('name')" required>
                 <input id="dist-name" class="hc-input" dir="auto" wire:model="form.name" maxlength="60" required @disabled(!$canManage) aria-invalid="{{ $errors->has('name') ? 'true' : 'false' }}">
             </x-hc.field>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
                 <x-hc.field :label="__('distributions.fields.kind')" for="dist-form-kind" :error="$errors->first('kind')" required>
-                    <select id="dist-form-kind" class="hc-select" wire:model.live="form.kind" @disabled(!$canManage || $locked || $editing)>
+                    <select id="dist-form-kind" class="hc-select" wire:model.live="form.kind" @disabled(!$canManage || $locked || $editing || ($budget->kind ?? null))>
                         @foreach(['cash', 'in_kind'] as $k)<option value="{{ $k }}">{{ __('distributions.kinds.'.$k) }}</option>@endforeach
                     </select>
                 </x-hc.field>
                 <x-hc.field :label="__('distributions.fields.program_id')" for="dist-form-program" :error="$errors->first('program_id')">
-                    <select id="dist-form-program" class="hc-select" wire:model.live="form.program_id" @disabled(!$canManage || $locked)>
+                    <select id="dist-form-program" class="hc-select" wire:model.live="form.program_id" @disabled(!$canManage || $locked || ($budget->program_id ?? null))>
                         <option value="">{{ __('distributions.no_program') }}</option>
                         @foreach($programs as $p)@if($p->is_active || (string) $p->id === (string) ($form['program_id'] ?? ''))<option value="{{ $p->id }}">{{ $name($p) }}</option>@endif @endforeach
                     </select>
@@ -100,7 +122,6 @@
             </div>
 
             @php($audience = $form['audience'] ?? 'program_partners')
-            @php($budget = $budgets->firstWhere('id', (int) ($form['budget_id'] ?? 0)))
             @php($foreign = $budget && $budget->currency !== 'SYP')
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px">
                 <x-hc.field :label="__('distributions.fields.audience')" for="dist-audience" :error="$errors->first('audience')" :hint="__('distributions.audience_hints.'.$audience)" required>
@@ -109,12 +130,6 @@
                     </select>
                 </x-hc.field>
                 @if($canBudget)
-                <x-hc.field :label="__('distributions.fields.budget_id')" for="dist-budget" :error="$errors->first('budget_id')">
-                    <select id="dist-budget" class="hc-select" wire:model.live="form.budget_id" @disabled(!$canManage)>
-                        <option value="">{{ __('distributions.no_budget') }}</option>
-                        @foreach($budgets as $b)<option value="{{ $b->id }}">{{ $b->name }} — {{ __('budgets.currencies.'.$b->currency) }}</option>@endforeach
-                    </select>
-                </x-hc.field>
                 @if(!$isCash && $budget)
                 <x-hc.field :label="__('distributions.fields.in_kind_cost')" for="dist-cost" :error="$errors->first('in_kind_cost')" :hint="__('distributions.cost_hint', ['currency' => __('budgets.currencies.'.$budget->currency)])">
                     <input id="dist-cost" class="hc-input ltr" inputmode="decimal" wire:model="form.in_kind_cost" maxlength="18" @disabled(!$canManage)>
@@ -168,9 +183,11 @@
             <x-hc.field :label="__('distributions.fields.notes')" for="dist-notes" :error="$errors->first('notes')">
                 <textarea id="dist-notes" class="hc-input" rows="3" dir="auto" wire:model="form.notes" maxlength="5000" @disabled(!$canManage)></textarea>
             </x-hc.field>
+            @endunless
         </form>
+        @endif
         <div class="distribution-form-actions">
-            @if($canManage)<x-hc.button icon="check" type="submit" form="dist-form" wire:loading.attr="disabled">{{ __($editing ? 'distributions.save' : 'distributions.save_continue') }}</x-hc.button>@endif
+            @if($canManage && !$noBudgetYet)<x-hc.button icon="check" type="submit" form="dist-form" wire:loading.attr="disabled">{{ __($editing ? 'distributions.save' : 'distributions.save_continue') }}</x-hc.button>@endif
             <x-hc.button variant="secondary" wire:click="close">{{ __($canManage ? 'distributions.cancel' : 'distributions.close') }}</x-hc.button>
         </div>
     </section>
@@ -237,7 +254,7 @@
             </section>
             @if($chosen)@include('livewire.distributions.setup.targets')@endif
         @else
-            <p class="distribution-next-step hc-hint">{{ __('distributions.save_before_partners') }}</p>
+            @unless($noBudgetYet)<p class="distribution-next-step hc-hint">{{ __('distributions.save_before_partners') }}</p>@endunless
         @endif
 
         <footer class="distribution-editor-footer">

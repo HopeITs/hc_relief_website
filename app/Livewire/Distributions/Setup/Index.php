@@ -5,6 +5,7 @@ namespace App\Livewire\Distributions\Setup;
 use App\Livewire\Concerns\AsksFilters;
 use App\Services\AccountAccess;
 use App\Services\Attachments\AttachmentStore;
+use App\Services\Budgets\Budgets;
 use App\Services\Distributions\Contents\Catalogue;
 use App\Services\Distributions\Contents\Entitlement;
 use App\Services\Distributions\Setup\DistributionSetup;
@@ -52,6 +53,14 @@ class Index extends Component
     #[Locked]
     public bool $open = false;
 
+    /** The budget a new distribution starts from (the "new distribution" button of a budget). */
+    #[Url(as: 'budget', except: '')]
+    public string $fromBudget = '';
+
+    /** Which half of a distribution's page shows: its setup, or its lists. */
+    #[Url(except: '')]
+    public string $stage = '';
+
     public array $form = [];
 
     public string $newPartner = '';
@@ -81,9 +90,11 @@ class Index extends Component
         $this->centerId = $this->centerId ?: (int) app(AccountAccess::class)->centers(auth()->user(), 'distributions.view')->first()?->id;
         $this->service()->authorize(auth()->user(), $this->centerId);
         if ($this->editingId !== null) {
+            $stage = $this->stage;
             $this->edit($this->editingId);
+            $this->stage = in_array($stage, ['setup', 'lists'], true) ? $stage : $this->stage;
         } elseif ($this->creating) {
-            $this->create();
+            $this->create($this->fromBudget);
         }
     }
 
@@ -138,6 +149,9 @@ class Index extends Component
                 $this->form['in_kind_cost'] = '';
             }
             $this->form['cost_currency'] = $currency;
+            if ($this->open && $this->editingId === null) {
+                $this->startFromBudget();
+            }
         }
         if ($property === 'form.kind') {
             // Cash and in-kind are kept apart: switching clears what belongs to the other kind.
@@ -199,7 +213,28 @@ class Index extends Component
             ? $this->service()->linkOptions($this->centerId, $program)->where('families', '>', 0)->map(fn ($l) => (string) $l->id)->values()->all() : [];
     }
 
-    public function create(): void
+    /** What the budget already knows is filled in: funder, kind, scale or ready-made basket, partners, and a suggested name. */
+    private function startFromBudget(): void
+    {
+        $budget = $this->service()->budgetOptions($this->centerId)->firstWhere('id', (int) ($this->form['budget_id'] ?? 0));
+        if ($budget === null) {
+            return;
+        }
+        $kind = $budget->kind ?? $this->form['kind'];
+        $scales = $this->service()->scales($this->centerId);
+        $scale = $scales->firstWhere('id', $budget->payout_scale_id) ?? $scales->firstWhere('is_default', true);
+        $this->form = ['kind' => $kind, 'program_id' => (string) $budget->program_id, 'payout_scale_id' => $kind === 'cash' ? (string) $scale?->id : '', 'exchange_rate' => '', 'kits' => [],
+            'items' => $kind === 'in_kind' ? [$this->blankItem()] : [],
+            // A funder that is not one of our programs has no partners of its own.
+            'audience' => $budget->program_id === null ? 'manual' : 'program_partners'] + $this->form;
+        if ($kind === 'in_kind' && $budget->kit_id !== null && app(Catalogue::class)->kits(auth()->user(), $this->centerId)->where('is_active', true)->contains('id', $budget->kit_id)) {
+            $this->pickKit = (string) $budget->kit_id;
+            $this->addKit();
+        }
+        $this->pickLinks();
+    }
+
+    public function create(int|string $budget = ''): void
     {
         $this->service()->authorize(auth()->user(), $this->centerId, 'distributions.manage');
         $this->close();
@@ -207,9 +242,15 @@ class Index extends Component
         $this->form = ['name' => '', 'kind' => 'cash', 'program_id' => (string) DB::table('programs')->where('is_active', true)->orderBy('sort_order')->orderBy('id')->value('id'),
             'distributed_on' => '', 'exchange_rate' => '', 'payout_scale_id' => $default ? (string) $default->id : '', 'notes' => '', 'city_id' => (string) DB::table('cities')->where('is_active', true)->orderBy('id')->value('id'), 'location' => '', 'items' => [], 'kits' => [],
             'audience' => 'program_partners', 'budget_id' => '', 'in_kind_cost' => '', 'cost_currency' => null, 'links' => []];
-        $this->pickLinks();
         $this->open = true;
         $this->creating = true;
+        // One budget only: there is nothing to choose.
+        $budgets = app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'balances.view') ? $this->service()->budgetOptions($this->centerId) : collect();
+        $pick = $budgets->firstWhere('id', (int) $budget) ?? ($budgets->count() === 1 ? $budgets->first() : null);
+        if ($pick !== null) {
+            $this->form = ['budget_id' => (string) $pick->id, 'cost_currency' => $pick->currency] + $this->form;
+            $this->startFromBudget();
+        }
     }
 
     public function edit(int $id): void
@@ -229,11 +270,22 @@ class Index extends Component
             'members_max' => (string) ($saved['members_max'] ?? ''), 'funding' => (string) ($saved['funding'] ?? ''), 'exclude' => array_map('strval', $saved['exclude'] ?? []), 'split' => $saved['split'] ?? 'single'];
         $this->editingId = $id;
         $this->open = true;
+        $this->stage = $row->partners->isEmpty() ? 'setup' : 'lists';
     }
+
+    public function show(string $stage): void
+    {
+        abort_unless($this->open && in_array($stage, ['setup', 'lists'], true), 422);
+        $this->stage = $stage;
+    }
+
+    /** The lists table changed something: the stage bar and the lock are read again. */
+    #[On('lists-changed')]
+    public function listsChanged(): void {}
 
     public function close(): void
     {
-        $this->reset('editingId', 'creating', 'open', 'form', 'newPartner', 'slotInputs', 'filters', 'codes', 'targetSearch', 'previewCount', 'pickKit', 'pickItem');
+        $this->reset('editingId', 'creating', 'open', 'form', 'newPartner', 'slotInputs', 'filters', 'codes', 'targetSearch', 'previewCount', 'pickKit', 'pickItem', 'fromBudget', 'stage');
         $this->resetPage('targets');
         $this->resetValidation();
     }
@@ -343,7 +395,9 @@ class Index extends Component
         }
         $this->editingId = $this->service()->save(auth()->user(), $this->centerId, $this->editingId, $input);
         session()->flash('distributions_status', __($created ? 'distributions.created' : 'distributions.saved'));
-        $this->edit($this->editingId); // reload: new item ids, normalised numbers; a new distribution stays open for its partners
+        $this->edit($this->editingId); // reload: new item ids, normalised numbers
+        // A new distribution goes straight on to its lists; a correction stays where it was made.
+        $this->stage = $created && $this->stage === 'lists' ? 'lists' : 'setup';
     }
 
     public function delete(int $id): void
@@ -461,7 +515,9 @@ class Index extends Component
             'missing' => $byPartner ? $service->missingLinks($this->centerId, $editing->id) : collect(),
             'linkOptions' => $newByPartner && (int) ($this->form['program_id'] ?? 0) > 0 ? $service->linkOptions($this->centerId, (int) $this->form['program_id']) : collect(),
             'canBudget' => $canBudget,
-            'budgets' => $this->open && $canBudget ? $service->budgetOptions($this->centerId) : collect(),
+            // A distribution can move to another budget of the same funder and kind.
+            'budgets' => $this->open && $canBudget ? $service->budgetOptions($this->centerId)
+                ->filter(fn ($b) => ! $editing || (int) $editing->budget_id === (int) $b->id || Budgets::mismatch($b, $editing->kind, $editing->program_id) === null)->values() : collect(),
             'targets' => $chosen ? app(Targets::class)->page($user, $this->centerId, $editing->id, $this->targetSearch) : null,
             'criteria' => $chosen && $editing->audience === 'criteria' ? app(Targets::class)->savedCriteria() : collect(),
             'areas' => $chosen && $editing->audience === 'criteria' ? DB::table('areas')->where('center_id', $this->centerId)->orderBy('sort_order')->orderBy('name_ar')->get(['id', 'name_ar', 'name_en']) : collect(),

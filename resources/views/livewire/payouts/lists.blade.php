@@ -11,6 +11,7 @@
             <h1 dir="auto">{{ $h->name }} — {{ $partnerName }}</h1>
             <p>
                 <x-hc.badge :tone="$h->state === 'draft' ? 'warn' : 'ok'">{{ __('payouts.state_'.$h->state) }}</x-hc.badge>
+                @if($h->state === 'approved' && $h->submitted_at)<x-hc.badge tone="info">{{ __('payouts.state_submitted') }}</x-hc.badge>@endif
                 <x-hc.badge>{{ __($isCash ? 'payouts.kind_cash' : 'payouts.kind_in_kind') }}</x-hc.badge>
                 @if($h->program_code)<span class="muted ltr">{{ $h->program_code }}</span>@endif
                 @if($h->distributed_on)<span class="muted ltr">{{ substr($h->distributed_on, 0, 7) }}</span>@endif
@@ -21,15 +22,33 @@
         <div style="display:flex;flex-wrap:wrap;gap:8px">
             @if($h->can_receive && $h->state !== 'draft')<button type="button" class="hc-btn hc-btn-secondary" :aria-pressed="rm ? 'true' : 'false'" @click="rm = !rm; localStorage.setItem('hcRecv', rm ? '1' : '0'); if (rm) $nextTick(() => document.getElementById('payout-search')?.focus())">{{ __('payouts.receive_mode') }}</button>@endif
             @php($canSeeAll = app(\App\Services\AccountAccess::class)->check(auth()->user(), $centerId, 'distributions.view'))
-            <x-hc.button variant="secondary" icon="wallet" :href="route($canSeeAll ? 'distributions.index' : 'distribution-lists.index', ['locale' => app()->getLocale()])">{{ __($canSeeAll ? 'payouts.back' : 'payouts.back_lists') }}</x-hc.button>
+            <x-hc.button variant="secondary" icon="wallet" :href="$canSeeAll ? route('distributions.index', ['locale' => app()->getLocale(), 'center' => $centerId, 'distribution' => $h->distribution_id, 'stage' => 'lists']) : route('partner.home', ['locale' => app()->getLocale(), 'center' => $centerId])">{{ __($canSeeAll ? 'payouts.back_all' : 'partner_portal.title') }}</x-hc.button>
             @if($h->rows > 0)<x-hc.button variant="secondary" icon="printer" :href="route('payouts.print', ['locale' => app()->getLocale(), 'center' => $centerId, 'partner' => $partnerId])" target="_blank" rel="noopener">{{ __('payouts.print') }}</x-hc.button>@endif
             @if($overview['can_generate'])<x-hc.button wire:click="generate" icon="sync" wire:loading.attr="disabled">{{ __('payouts.generate') }}</x-hc.button>@endif
             @if($overview['can_approve'] && ($h->rows > 0 || $overview['open_event']))<x-hc.button wire:click="approveList" wire:confirm="{{ $overview['open_event'] ? __('payouts.confirm_open_event') : __($isCash ? 'payouts.confirm_approve' : 'payouts.confirm_approve_kind', ['count' => number_format($h->rows), 'total' => number_format((float) $h->total, 2)]) }}" icon="check" wire:loading.attr="disabled">{{ __('payouts.approve_list') }}</x-hc.button>@endif
+            @if($h->can_submit)<x-hc.button wire:click="submitList(true)" wire:confirm="{{ __('payouts.confirm_submit', ['received' => number_format($h->received), 'rows' => number_format($h->rows), 'pending' => number_format(max(0, $h->rows - $h->received))]) }}" icon="share" wire:loading.attr="disabled">{{ __('payouts.submit') }}</x-hc.button>@endif
+            @if($h->can_return)<x-hc.button variant="secondary" wire:click="submitList(false)" wire:confirm="{{ __('payouts.confirm_return') }}" icon="sync" wire:loading.attr="disabled">{{ __($canSeeAll ? 'board.return' : 'payouts.take_back') }}</x-hc.button>@endif
             @if($h->can_approve_receipt)<x-hc.button wire:click="approveReceipt" wire:confirm="{{ __('payouts.confirm_approve_receipt', ['received' => number_format($h->received), 'rows' => number_format($h->rows), 'pending' => number_format(max(0, $h->rows - $h->received))]) }}" icon="check" wire:loading.attr="disabled">{{ __('payouts.approve_receipt') }}</x-hc.button>@endif
         </div>
     </header>
 
     @if($canSeeAll)<x-distributions.steps class="hc-norecv" :steps="app(\App\Services\Distributions\DistributionSteps::class)->for($centerId, (int) $h->distribution_id, app()->getLocale())"/>@endif
+    @if($overview['state'] === 'draft' && $h->rows > 0 && ! $overview['can_approve'])<div style="margin-block-end:16px"><x-hc.alert type="info">{{ __('payouts.waiting_approval') }}</x-hc.alert></div>@endif
+    @if($h->state === 'approved' && $h->submitted_at && ! $h->can_receive)<div style="margin-block-end:16px"><x-hc.alert type="info">{{ __('payouts.submitted_note') }}</x-hc.alert></div>@endif
+    @if($overview['can_unapprove'])
+    <x-hc.card style="margin-block-end:16px" x-data="{ open: {{ $errors->has('undo_reason') ? 'true' : 'false' }} }">
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+            <div><strong>{{ __('payouts.unapprove_title') }}</strong><p class="hc-hint">{{ __('payouts.unapprove_hint') }}</p></div>
+            <x-hc.button type="button" variant="secondary" icon="sync" x-show="!open" @click="open = true">{{ __('board.unapprove') }}</x-hc.button>
+        </div>
+        <form x-show="open" x-cloak wire:submit="unapprove" style="display:grid;gap:12px;margin-block-start:12px">
+            <x-hc.field :label="__('board.reason')" for="unapprove-reason" :error="$errors->first('undo_reason')" required>
+                <textarea id="unapprove-reason" class="hc-input" dir="auto" rows="2" maxlength="255" wire:model="undoReason"></textarea>
+            </x-hc.field>
+            <div style="display:flex;gap:8px"><x-hc.button type="submit" icon="check" wire:loading.attr="disabled">{{ __('board.unapprove') }}</x-hc.button><x-hc.button type="button" variant="secondary" @click="open = false">{{ __('payouts.cancel') }}</x-hc.button></div>
+        </form>
+    </x-hc.card>
+    @endif
     @if($h->can_reopen ?? false)
     <x-hc.card style="margin-block-end:16px" x-data="{ open: {{ $errors->has('reopen_reason') ? 'true' : 'false' }} }">
         <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
@@ -140,6 +159,7 @@
                         </td>
                         <td class="full">
                             @if($h->can_receive && !$row->is_received && $row->family_id !== null)<x-hc.button variant="secondary" size="sm" icon="check" wire:click="openReceive({{ $row->family_id }})" wire:loading.attr="disabled">{{ __('payouts.receive') }}</x-hc.button>@endif
+                            @if(in_array($row->family_id, $undoable, true))<x-hc.button variant="ghost" size="sm" icon="sync" wire:click="openUndo({{ $row->family_id }})" wire:loading.attr="disabled">{{ __('payouts.undo') }}</x-hc.button>@endif
                             @if($overview['can_generate'] && !$row->legacy_id)<x-hc.button icon="trash" variant="ghost" size="sm" wire:click="removeFamily({{ $row->family_id }})" wire:confirm="{{ __('payouts.confirm_remove') }}" wire:loading.attr="disabled">{{ __('payouts.remove') }}</x-hc.button>@endif
                         </td>
                     </tr>
@@ -250,6 +270,19 @@
             </div></form>
             <x-hc.button icon="x" type="button" variant="secondary" wire:click="close">{{ __('payouts.cancel') }}</x-hc.button>
         </div>
+    </x-hc.drawer>
+    @endif
+    @if($undoFamily !== null && $h->can_receive)
+    <x-hc.drawer id="undo-drawer" :title="__('payouts.undo_title')">
+        <p class="hc-hint" style="margin-block-end:12px">{{ __('payouts.undo_hint') }}</p>
+        <form wire:submit="undoReceive" style="display:grid;gap:16px">
+            @error('state')<x-hc.alert type="danger">{{ $message }}</x-hc.alert>@enderror
+            <x-hc.field :label="__('board.reason')" for="undo-reason" :error="$errors->first('undo_reason')" required>
+                <textarea id="undo-reason" class="hc-input" dir="auto" rows="2" maxlength="255" wire:model="undoReason"></textarea>
+            </x-hc.field>
+            <x-hc.button type="submit" icon="check" wire:loading.attr="disabled">{{ __('payouts.undo') }}</x-hc.button>
+            <x-hc.button icon="x" type="button" variant="secondary" wire:click="close">{{ __('payouts.cancel') }}</x-hc.button>
+        </form>
     </x-hc.drawer>
     @endif
     @if($bulk && $canBulk)

@@ -89,6 +89,88 @@ document.addEventListener('alpine:init', () => {
     }));
 });
 
+// The lists table of a distribution: what is ticked, what an action would do, and one request per list with the progress shown.
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('hcListBoard', (t) => {
+        // Kept from the start: the dialog's form leaves the page while the work runs, and Alpine's magics go with it.
+        let root = null;
+        let wire = null;
+        return ({
+        t,
+        lists: [],
+        budget: null,
+        cash: true,
+        picked: [],
+        busy: false,
+        at: 0,
+        of: 0,
+        results: [],
+        ask: null,
+        reason: '',
+        init() { root = this.$root; wire = this.$wire; this.read(); },
+        read() {
+            const d = JSON.parse(root.querySelector('[data-board]').dataset.board);
+            this.lists = d.lists;
+            this.budget = d.budget;
+            this.cash = d.cash;
+        },
+        able(action) { return this.lists.filter((l) => l.do.includes(action) && (!this.picked.length || this.picked.includes(String(l.id)))); },
+        count(action) { const n = this.able(action).length; return n ? ` (${n})` : ''; },
+        start(action, ids = null) {
+            const on = ids ? this.lists.filter((l) => ids.includes(l.id)) : this.able(action);
+            if (!on.length) return;
+            this.reason = '';
+            if (action === 'prepare') { this.run(action, on); return; }
+            const sum = (k) => on.reduce((s, l) => s + l[k], 0);
+            const n = (v, d = 0) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+            const facts = [[t.lists, on.length === 1 ? on[0].name : n(on.length)], [t.families, n(sum('rows'))]];
+            const warn = [];
+            if (this.cash) facts.push([t.total, n(sum('total'), 2)]);
+            if (action === 'approve') {
+                const empty = this.lists.filter((l) => l.state === 'draft' && !l.do.includes('approve') && (!this.picked.length || this.picked.includes(String(l.id)))).length;
+                if (empty) warn.push(t.empty.replace(':n', empty));
+                if (this.budget && this.cash) {
+                    if (this.budget.rate === null) warn.push(t.norate);
+                    else {
+                        const left = this.budget.unallocated / 100 - sum('total') / this.budget.rate;
+                        facts.push([t.after, `${n(left, 2)} ${this.budget.label}`]);
+                        if (left < 0) warn.push(t.over);
+                    }
+                }
+            }
+            if (action === 'close' || action === 'return') facts.push([t.pending, n(sum('rows') - sum('received'))]);
+            this.ask = { action, on, title: t[action], facts, warn, reason: action === 'unapprove' || action === 'reopen' };
+            this.$nextTick(() => this.$refs.ask.showModal());
+        },
+        go() {
+            const { action, on } = this.ask;
+            this.$refs.ask.close();
+            this.run(action, on, this.reason);
+        },
+        async run(action, on, reason = '') {
+            this.busy = true;
+            this.results = [];
+            this.of = on.length;
+            const results = [];
+            for (const [i, l] of on.entries()) {
+                this.at = i + 1;
+                try {
+                    const r = await wire.run(action, l.id, reason);
+                    if (!r) break;
+                    results.push({ id: l.id, name: l.name, ...r });
+                } catch { break; }
+            }
+            this.results = results;
+            this.picked = [];
+            this.busy = false;
+            await wire.$refresh();
+            window.Alpine.nextTick(() => this.read());
+            window.Livewire.dispatch('lists-changed');
+        },
+        });
+    });
+});
+
 // wire:confirm shows an app dialog instead of the browser's own box. The click is held, the dialog asks, and on "yes"
 // the same click is replayed once with window.confirm answering yes; Livewire's own check then lets it through.
 (() => {

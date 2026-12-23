@@ -57,9 +57,14 @@ class DistributionSetupTest extends TestCase
         }
     }
 
+    private function budget(string $kind, mixed $program): int
+    {
+        return $this->budgetFor((int) DB::table('centers')->where('code', 'ALP')->value('id'), $kind, $program);
+    }
+
     private function cash(int $scale, array $over = []): array
     {
-        return $over + ['name' => 'توزيع كانون', 'kind' => 'cash', 'program_id' => $this->program(), 'distributed_on' => '2026-12-20', 'exchange_rate' => '13500', 'payout_scale_id' => $scale, 'notes' => '', 'items' => []];
+        return $over + ['name' => 'توزيع كانون', 'kind' => 'cash', 'program_id' => $this->program(), 'distributed_on' => '2026-12-20', 'exchange_rate' => '13500', 'payout_scale_id' => $scale, 'notes' => '', 'items' => [], 'budget_id' => $this->budget('cash', $over['program_id'] ?? $this->program())];
     }
 
     public function test_the_month_is_enough_and_saving_it_again_keeps_the_stored_day(): void
@@ -127,7 +132,7 @@ class DistributionSetupTest extends TestCase
         $center = $this->seedBase();
         $admin = $this->account('boss', 'administrator', $center);
         $svc = app(DistributionSetup::class);
-        $base = ['name' => 'سلة غذائية', 'kind' => 'in_kind', 'program_id' => $this->program(), 'distributed_on' => '2026-12-22', 'notes' => ''];
+        $base = ['name' => 'سلة غذائية', 'kind' => 'in_kind', 'program_id' => $this->program(), 'distributed_on' => '2026-12-22', 'notes' => '', 'budget_id' => $this->budget('in_kind', $this->program())];
         $item = ['item_name' => 'أرز', 'unit' => 'كغ', 'quantity' => '5', 'basis' => 'per_family'];
         $this->invalid(fn () => $svc->save($admin, $center, null, $base + ['items' => []]), 'items');
         $this->invalid(fn () => $svc->save($admin, $center, null, $base + ['items' => [$item], 'payout_scale_id' => 1]), 'kind');
@@ -281,7 +286,9 @@ class DistributionSetupTest extends TestCase
         Livewire::test(Scales::class)->call('create')->set('form.name', '')->call('save')->assertHasErrors(['name', 'steps.0.amount']);
 
         $link = $this->link($center);
-        Livewire::test(Index::class)->call('create')
+        Livewire::test(Index::class)->call('create')->assertSee(__('distributions.need_budget'));
+        $budget = $this->budget('cash', $this->program());
+        Livewire::test(Index::class)->call('create')->assertSet('form.budget_id', (string) $budget)->assertSet('form.payout_scale_id', (string) $scale)
             ->set('form.name', 'توزيعة الشاشة')->set('form.distributed_on', '2026-12-24')->call('save')->assertHasNoErrors()
             ->assertSee('توزيعة الشاشة')
             ->set('newPartner', (string) $link)->call('addPartner')->assertHasNoErrors()
@@ -289,7 +296,7 @@ class DistributionSetupTest extends TestCase
         $id = (int) DB::table('distributions')->where('name', 'توزيعة الشاشة')->value('id');
         $this->assertSame('cash', DB::table('distributions')->find($id)->kind);
         $dp = (int) DB::table('distribution_partners')->where('distribution_id', $id)->value('id');
-        Livewire::test(Index::class)->call('edit', $id)
+        Livewire::test(Index::class)->call('edit', $id)->assertSet('stage', 'lists')->call('show', 'setup')
             ->set("slotInputs.$dp.slot_date", '2026-12-26')->set("slotInputs.$dp.slot_time", 'صباحاً')->call('addSlot', $dp)->assertHasNoErrors()
             ->assertSee('صباحاً');
         $this->assertSame(1, DB::table('distribution_slots')->where('distribution_partner_id', $dp)->whereNull('deleted_at')->count());

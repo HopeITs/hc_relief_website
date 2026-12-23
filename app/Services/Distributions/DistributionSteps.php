@@ -4,7 +4,7 @@ namespace App\Services\Distributions;
 
 use Illuminate\Support\Facades\DB;
 
-/** Read-only progress of one distribution through its six stages; it only reads, so it grants nothing. */
+/** Read-only progress of one distribution through its four stages; it only reads, so it grants nothing. */
 class DistributionSteps
 {
     /** @return array{done: int, items: list<array{key: string, state: string, detail: ?string, url: string}>} */
@@ -15,19 +15,17 @@ class DistributionSteps
         $ids = $lists->pluck('id');
         $rows = $ids->isEmpty() ? 0 : DB::table('payout_list_items')->where('center_id', $center)->whereIn('distribution_partner_id', $ids)->whereNull('deleted_at')->count();
         $received = $ids->isEmpty() ? 0 : DB::table('payout_list_items')->where('center_id', $center)->whereIn('distribution_partner_id', $ids)->whereNull('deleted_at')->where('is_received', true)->count();
-        $withRows = $ids->isEmpty() ? 0 : DB::table('payout_list_items')->where('center_id', $center)->whereIn('distribution_partner_id', $ids)->whereNull('deleted_at')->distinct()->count('distribution_partner_id');
         $approved = $lists->where('list_approved', true)->count();
         $closed = $lists->where('receipt_approved', true)->count();
 
-        $edit = route('distributions.index', ['locale' => $locale, 'center' => $center, 'distribution' => $distribution]);
-        $lists_url = route('distribution-lists.index', ['locale' => $locale, 'center' => $center, 'distribution' => $distribution]);
+        // Setup and lists are two views of the same page; receiving and closing happen from the lists table.
+        $page = fn (string $stage) => route('distributions.index', ['locale' => $locale, 'center' => $center, 'distribution' => $distribution, 'stage' => $stage]);
         $facts = [
-            ['details', true, null, $edit],
-            ['partners', $total > 0, $total > 0 ? (string) $total : null, $edit],
-            ['lists', $total > 0 && $withRows === $total, $total > 0 ? $withRows.'/'.$total : null, $lists_url],
-            ['approve', $total > 0 && $approved === $total, $total > 0 ? $approved.'/'.$total : null, $lists_url],
-            ['receive', $rows > 0 && $received === $rows, $rows > 0 ? $received.'/'.$rows : null, $lists_url],
-            ['close', $total > 0 && $closed === $total, $total > 0 ? $closed.'/'.$total : null, $lists_url],
+            ['setup', $total > 0, null, $page('setup')],
+            ['lists', $total > 0 && $approved === $total, $total > 0 ? $approved.'/'.$total : null, $page('lists')],
+            // A list closed with families that never came has still finished receiving.
+            ['receive', $total > 0 && ($closed === $total || ($approved === $total && $rows > 0 && $received === $rows)), $rows > 0 ? $received.'/'.$rows : null, $page('lists')],
+            ['close', $total > 0 && $closed === $total, $total > 0 ? $closed.'/'.$total : null, $page('lists')],
         ];
         $current = null;
         $items = [];

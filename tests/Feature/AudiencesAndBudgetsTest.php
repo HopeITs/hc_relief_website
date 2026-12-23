@@ -76,12 +76,13 @@ class AudiencesAndBudgetsTest extends TestCase
     private function distribution(array $over = []): int
     {
         return app(DistributionSetup::class)->save($this->admin, $this->center, null, $over + ['name' => 'توزيعة '.DB::table('distributions')->count(), 'kind' => 'cash',
-            'program_id' => $this->program(), 'distributed_on' => '2026-12-20', 'exchange_rate' => '1', 'payout_scale_id' => $this->scale, 'notes' => '', 'items' => []]);
+            'program_id' => $this->program(), 'distributed_on' => '2026-12-20', 'exchange_rate' => '1', 'payout_scale_id' => $this->scale, 'notes' => '', 'items' => [],
+            'budget_id' => $this->budgetFor($this->center, $over['kind'] ?? 'cash', $this->program())]);
     }
 
     private function budget(array $over = []): int
     {
-        return app(Budgets::class)->save($this->admin, $this->center, null, $over + ['name' => 'ميزانية '.DB::table('budgets')->count(), 'funder_partner_id' => '', 'funder_name' => 'ممول',
+        return app(Budgets::class)->save($this->admin, $this->center, null, $over + ['name' => 'ميزانية '.DB::table('budgets')->count(), 'kind' => 'cash', 'funder_partner_id' => '', 'funder_name' => 'ممول',
             'amount' => '1000', 'currency' => 'SYP', 'starts_on' => '2026-01-01', 'ends_on' => '2026-12-31', 'notes' => '']);
     }
 
@@ -124,6 +125,7 @@ class AudiencesAndBudgetsTest extends TestCase
         $family = $this->family('A1', 3, $first);
         $this->family('A2', 1, $second);
         $this->actingAs($this->admin);
+        $this->budgetFor($this->center, 'cash', $this->program());
         Livewire::test(SetupScreen::class)->call('create')
             ->assertCount('form.links', 2)
             ->set('form.name', 'تلقائية')->set('form.distributed_on', '2026-12-20')->call('save')->assertHasNoErrors()->assertSee('الأولى');
@@ -253,21 +255,27 @@ class AudiencesAndBudgetsTest extends TestCase
         app(PayoutLists::class)->approve($this->admin, $this->center, $list);
         $this->assertSame(-400, $budgets->find($this->admin, $this->center, $usd)->unallocated);
 
-        $kind = $this->distribution(['kind' => 'in_kind', 'payout_scale_id' => '', 'exchange_rate' => '', 'links' => [$link],
+        // A budget is cash or in kind, never both.
+        $usdKind = $this->budget(['amount' => '20', 'currency' => 'USD', 'kind' => 'in_kind']);
+        $this->invalid(fn () => $this->distribution(['kind' => 'in_kind', 'payout_scale_id' => '', 'budget_id' => $usd]), 'budget_id');
+        $kind = $this->distribution(['kind' => 'in_kind', 'budget_id' => $usdKind, 'payout_scale_id' => '', 'exchange_rate' => '', 'links' => [$link],
             'items' => [['item_name' => 'سلة', 'unit' => 'سلة', 'quantity' => '1', 'basis' => 'per_family']]]);
-        $budgets->link($this->admin, $this->center, $usd, $kind);
-        $this->assertSame('no_cost', $budgets->find($this->admin, $this->center, $usd)->distributions->firstWhere('id', $kind)->issue);
+        $budgets->unlink($this->admin, $this->center, $usdKind, $kind);
+        $this->invalid(fn () => $budgets->link($this->admin, $this->center, $usd, $kind), 'distribution');
+        $budgets->link($this->admin, $this->center, $usdKind, $kind);
+        $this->invalid(fn () => $budgets->save($this->admin, $this->center, $usdKind, ['name' => 'م', 'kind' => 'cash', 'funder_name' => 'م', 'amount' => '2', 'currency' => 'USD', 'starts_on' => '2026-01-01']), 'kind');
+        $this->assertSame('no_cost', $budgets->find($this->admin, $this->center, $usdKind)->distributions->firstWhere('id', $kind)->issue);
         $setup->save($this->admin, $this->center, $kind, ['name' => DB::table('distributions')->where('id', $kind)->value('name'), 'kind' => 'in_kind', 'program_id' => $this->program(),
-            'distributed_on' => '2026-12-20', 'budget_id' => $usd, 'in_kind_cost' => '8', 'items' => [['id' => DB::table('distribution_items')->where('distribution_id', $kind)->value('id'), 'item_name' => 'سلة', 'unit' => 'سلة', 'quantity' => '1', 'basis' => 'per_family']]]);
+            'distributed_on' => '2026-12-20', 'budget_id' => $usdKind, 'in_kind_cost' => '8', 'items' => [['id' => DB::table('distribution_items')->where('distribution_id', $kind)->value('id'), 'item_name' => 'سلة', 'unit' => 'سلة', 'quantity' => '1', 'basis' => 'per_family']]]);
         $kindList = $this->list($kind);
         $this->approve($kindList);
         $this->receive($kindList, $first);
-        $row = $budgets->find($this->admin, $this->center, $usd)->distributions->firstWhere('id', $kind);
+        $row = $budgets->find($this->admin, $this->center, $usdKind)->distributions->firstWhere('id', $kind);
         $this->assertSame([800, 400], [$row->planned, $row->delivered]);
 
         $this->invalid(fn () => $budgets->delete($this->admin, $this->center, $usd), 'record');
-        $this->invalid(fn () => $budgets->save($this->admin, $this->center, $usd, ['name' => 'أخرى', 'funder_name' => 'م', 'amount' => '2', 'currency' => 'EUR', 'starts_on' => '2026-01-01']), 'currency');
-        $budgets->unlink($this->admin, $this->center, $usd, $kind);
+        $this->invalid(fn () => $budgets->save($this->admin, $this->center, $usdKind, ['name' => 'أخرى', 'kind' => 'in_kind', 'funder_name' => 'م', 'amount' => '2', 'currency' => 'EUR', 'starts_on' => '2026-01-01']), 'currency');
+        $budgets->unlink($this->admin, $this->center, $usdKind, $kind);
         $this->assertNull(DB::table('distributions')->where('id', $kind)->value('in_kind_cost'));
         $this->actingAs($this->admin);
         $this->get('/ar/budgets?budget='.$usd)->assertOk()->assertSee(__('budgets.over_badge'));
@@ -280,9 +288,9 @@ class AudiencesAndBudgetsTest extends TestCase
         $budgets = app(Budgets::class);
         $entry = $this->account('entry', 'data_entry', $this->center);
         $this->actingAs($entry);
-        Livewire::test(BudgetScreen::class)->call('create')->set('form.name', 'من الإدخال')->set('form.funder_name', 'ممول')->set('form.amount', '1,500')->call('save')->assertHasNoErrors()->assertSee('من الإدخال');
+        Livewire::test(BudgetScreen::class)->call('create')->set('form.name', 'من الإدخال')->set('form.program_id', '')->set('form.funder_name', 'ممول')->set('form.amount', '1,500')->call('save')->assertHasNoErrors()->assertSee('من الإدخال');
         $this->assertSame('1500.00', DB::table('budgets')->where('name', 'من الإدخال')->value('amount'));
-        Livewire::test(BudgetScreen::class)->call('create')->set('form.name', 'من الإدخال')->set('form.amount', '0')->call('save')->assertHasErrors(['name', 'amount', 'funder_name']);
+        Livewire::test(BudgetScreen::class)->call('create')->set('form.name', 'من الإدخال')->set('form.program_id', '')->set('form.amount', '0')->call('save')->assertHasErrors(['name', 'amount', 'funder_name']);
 
         $viewer = $this->account('reader', 'viewer', $this->center);
         try {

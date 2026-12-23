@@ -20,6 +20,9 @@ class Budget extends CenterModel
         return [
             'center_id' => 'integer',
             'legacy_id' => 'integer',
+            'program_id' => 'integer',
+            'payout_scale_id' => 'integer',
+            'kit_id' => 'integer',
             'funder_partner_id' => 'integer',
             'amount' => 'decimal:2',
             'starts_on' => 'date',
@@ -32,6 +35,11 @@ class Budget extends CenterModel
     public function funderPartner(): BelongsTo
     {
         return $this->belongsTo(Partner::class, 'funder_partner_id');
+    }
+
+    public function program(): BelongsTo
+    {
+        return $this->belongsTo(Program::class, 'program_id');
     }
 
     public function createdBy(): BelongsTo

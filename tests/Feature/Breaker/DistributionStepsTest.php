@@ -13,14 +13,14 @@ class DistributionStepsTest extends BreakerCase
 
     public function test_the_current_stage_follows_the_work(): void
     {
-        $this->assertSame(['details' => 'done', 'partners' => 'done', 'lists' => 'current', 'approve' => 'todo', 'receive' => 'todo', 'close' => 'todo'], $this->states());
+        $this->assertSame(['setup' => 'done', 'lists' => 'current', 'receive' => 'todo', 'close' => 'todo'], $this->states());
         $this->approved();
         $this->assertSame('current', $this->states()['receive']);
         $this->receive($this->a);
         $this->receive($this->b);
         $this->assertSame('current', $this->states()['close']);
         $this->receipts()->approveReceipt($this->admin, $this->center, $this->partner);
-        $this->assertSame(6, app(DistributionSteps::class)->for($this->center, $this->dist, 'ar')['done']);
+        $this->assertSame(4, app(DistributionSteps::class)->for($this->center, $this->dist, 'ar')['done']);
     }
 
     public function test_the_pages_show_the_bar(): void

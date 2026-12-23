@@ -45,7 +45,7 @@
             <thead><tr>@if($canExport)<th scope="col"><span class="sr-only">{{ __('distributions.select') }}</span></th>@endif @foreach(['distribution_filter', 'partner_profile', 'fields.program_id', 'fields.distributed_on', 'list_state', 'list_rows'] as $label)<th scope="col">{{ __('distributions.'.$label) }}</th>@endforeach<th scope="col"><span class="sr-only">{{ __('distributions.actions') }}</span></th></tr></thead>
             <tbody>
                 @forelse($rows as $row)
-                    @php($listState = $row->receipt_approved ? 'receipt_approved' : ($row->list_approved ? 'approved' : 'draft'))
+                    @php($listState = $row->receipt_approved ? 'receipt_approved' : ($row->list_approved ? ($row->submitted_at ? 'submitted' : 'approved') : 'draft'))
                     <tr wire:key="directory-list-{{ $row->id }}">
                         @if($canExport)<td data-label="{{ __('distributions.select') }}">@if($row->list_approved)<input type="checkbox" value="{{ $row->id }}" wire:model.live="selected" aria-label="{{ __('distributions.select') }}: {{ $row->distribution_name }} — {{ $name($row) }}">@endif</td>@endif
                         <td data-label="{{ __('distributions.distribution_filter') }}">@if($canDistributions)<a class="row-link" dir="auto" href="{{ route('distributions.index', ['locale' => app()->getLocale(), 'center' => $centerId, 'distribution' => $row->distribution_id]) }}">{{ $row->distribution_name }}</a>@else<span dir="auto">{{ $row->distribution_name }}</span>@endif</td>

@@ -228,7 +228,7 @@ final class DeskWidgets
             $lists = DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')
                 ->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->leftJoin('partners as pa', 'pa.id', '=', 'pp.partner_id')
                 ->where('dp.center_id', $center)->whereNull('dp.deleted_at')->whereNull('d.deleted_at')->where('dp.receipt_approved', false)
-                ->selectRaw('dp.id, dp.list_approved, d.name as distribution, COALESCE(pa.name_ar, dp.title) as name_ar, COALESCE(pa.name_en, pa.name_ar, dp.title) as name_en')
+                ->selectRaw('dp.id, dp.list_approved, dp.submitted_at, d.name as distribution, COALESCE(pa.name_ar, dp.title) as name_ar, COALESCE(pa.name_en, pa.name_ar, dp.title) as name_en')
                 ->selectSub(DB::table('payout_list_items as pl')->whereColumn('pl.distribution_partner_id', 'dp.id')->whereNull('pl.deleted_at')->selectRaw('COUNT(*)'), 'rows')
                 ->selectSub(DB::table('payout_list_items as pl')->whereColumn('pl.distribution_partner_id', 'dp.id')->whereNull('pl.deleted_at')->where('pl.is_received', true)->selectRaw('COUNT(*)'), 'got')
                 ->orderByDesc('d.distributed_on')->limit(60)->get();
@@ -238,7 +238,7 @@ final class DeskWidgets
                 $name = $locale === 'ar' ? $l->name_ar : $l->name_en;
                 if (! $l->list_approved && $rows > 0) {
                     $items[] = $this->task('approval', 'shield', 'approve_list', $name, $l->distribution, null, 'today', $url, 'review');
-                } elseif ($l->list_approved && $rows > 0 && (int) $l->got === $rows) {
+                } elseif ($l->list_approved && $rows > 0 && ((int) $l->got === $rows || $l->submitted_at !== null)) {
                     $items[] = $this->task('approval', 'check', 'close_receipt', $name, $l->distribution, null, 'today', $url, 'close');
                 }
             }
@@ -374,14 +374,14 @@ final class DeskWidgets
         $rows = DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->join('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
             ->join('partners as pa', 'pa.id', '=', 'pp.partner_id')->where('dp.center_id', $center)->whereIn('pa.id', $partners)->whereNull('dp.deleted_at')->whereNull('d.deleted_at')
             ->orderBy('dp.receipt_approved')->orderByDesc('d.distributed_on')->limit(12)
-            ->selectRaw('dp.id, dp.list_approved, dp.receipt_approved, d.name as distribution, pa.name_ar, pa.name_en')
+            ->selectRaw('dp.id, dp.list_approved, dp.receipt_approved, dp.submitted_at, d.name as distribution, pa.name_ar, pa.name_en')
             ->selectSub(DB::table('payout_list_items as pl')->whereColumn('pl.distribution_partner_id', 'dp.id')->whereNull('pl.deleted_at')->selectRaw('COUNT(*)'), 'rows')
             ->selectSub(DB::table('payout_list_items as pl')->whereColumn('pl.distribution_partner_id', 'dp.id')->whereNull('pl.deleted_at')->where('pl.is_received', true)->selectRaw('COUNT(*)'), 'got')
             ->selectSub(DB::table('distribution_slots as s')->whereColumn('s.distribution_partner_id', 'dp.id')->whereNull('s.deleted_at')->whereNull('s.cancelled_at')->where('s.slot_date', '>=', now()->toDateString())->selectRaw('MIN(s.slot_date)'), 'next_slot')
             ->get();
 
         return $rows->map(fn ($r) => ['name' => $locale === 'ar' ? $r->name_ar : ($r->name_en ?: $r->name_ar), 'distribution' => $r->distribution, 'rows' => (int) $r->rows, 'received' => (int) $r->got,
-            'state' => $r->receipt_approved ? 'receipt_approved' : ($r->list_approved ? 'approved' : 'draft'), 'next' => $r->next_slot === null ? null : substr((string) $r->next_slot, 0, 10),
+            'state' => $r->receipt_approved ? 'receipt_approved' : ($r->list_approved ? ($r->submitted_at ? 'submitted' : 'approved') : 'draft'), 'next' => $r->next_slot === null ? null : substr((string) $r->next_slot, 0, 10),
             'url' => route('payouts.show', ['locale' => $locale, 'center' => $center, 'partner' => $r->id])])->all();
     }
 }

@@ -27,6 +27,14 @@ class Index extends Component
     #[Url]
     public $currency = [];
 
+    /** @var list<string>|string */
+    #[Url]
+    public $program = [];
+
+    /** @var list<string>|string */
+    #[Url]
+    public $kind = [];
+
     #[Locked]
     #[Url(as: 'budget')]
     public ?int $budgetId = null;
@@ -38,10 +46,17 @@ class Index extends Component
 
     public string $distribution = '';
 
+    /** The "add a budget" button of a page that needs one opens the form. */
+    #[Url(except: false)]
+    public bool $new = false;
+
     public function mount(): void
     {
         $this->centerId = $this->centerId ?: (int) app(AccountAccess::class)->centers(auth()->user(), 'balances.view')->first()?->id;
         $this->service()->list(auth()->user(), $this->centerId);
+        if ($this->new && $this->budgetId === null && $this->service()->canManage(auth()->user(), $this->centerId)) {
+            $this->create();
+        }
     }
 
     private function service(): Budgets
@@ -59,6 +74,9 @@ class Index extends Component
             ->unique()->sortDesc()->values();
 
         return [
+            'program' => ['model' => 'program', 'label' => __('budgets.fields.funder'), 'chosen' => $this->program,
+                'options' => DB::table('programs')->orderBy('sort_order')->get(['id', 'code', 'name_ar'])->mapWithKeys(fn ($p) => [$p->id => $p->code.' — '.$p->name_ar])->all()],
+            'kind' => ['model' => 'kind', 'label' => __('budgets.fields.kind'), 'chosen' => $this->kind, 'options' => collect(Budgets::KINDS)->mapWithKeys(fn ($k) => [$k => __('distributions.kinds.'.$k)])->all()],
             'year' => ['model' => 'year', 'label' => __('distributions.year'), 'chosen' => $this->year, 'options' => $years->mapWithKeys(fn ($y) => [$y => (string) $y])->all()],
             'currency' => ['model' => 'currency', 'label' => __('budgets.fields.currency'), 'chosen' => $this->currency,
                 'options' => collect(Budgets::CURRENCIES)->mapWithKeys(fn ($c) => [$c => __('budgets.currencies.'.$c)])->all()],
@@ -75,7 +93,7 @@ class Index extends Component
 
     public function back(): void
     {
-        $this->reset('budgetId', 'editing', 'form', 'distribution');
+        $this->reset('budgetId', 'editing', 'form', 'distribution', 'new');
         $this->resetValidation();
     }
 
@@ -84,7 +102,8 @@ class Index extends Component
         abort_unless($this->service()->canManage(auth()->user(), $this->centerId), 403);
         $this->back();
         $this->editing = true;
-        $this->form = ['name' => '', 'funder_partner_id' => '', 'funder_name' => '', 'amount' => '', 'currency' => 'SYP', 'starts_on' => now()->toDateString(), 'ends_on' => '', 'notes' => ''];
+        $this->form = ['name' => '', 'program_id' => (string) DB::table('programs')->where('is_active', true)->orderBy('sort_order')->orderBy('id')->value('id'), 'kind' => 'cash',
+            'payout_scale_id' => (string) DB::table('payout_scales')->where('center_id', $this->centerId)->whereNull('deleted_at')->where('is_default', true)->value('id'), 'kit_id' => '', 'funder_partner_id' => '', 'funder_name' => '', 'amount' => '', 'currency' => 'SYP', 'starts_on' => now()->toDateString(), 'ends_on' => '', 'notes' => ''];
     }
 
     public function edit(): void
@@ -93,13 +112,13 @@ class Index extends Component
         $b = $this->service()->find(auth()->user(), $this->centerId, $this->budgetId);
         $this->resetValidation();
         $this->editing = true;
-        $this->form = ['name' => $b->name, 'funder_partner_id' => (string) $b->funder_partner_id, 'funder_name' => (string) $b->funder_name, 'amount' => (string) $b->amount,
+        $this->form = ['name' => $b->name, 'program_id' => (string) $b->program_id, 'kind' => (string) $b->kind, 'payout_scale_id' => (string) $b->payout_scale_id, 'kit_id' => (string) $b->kit_id, 'funder_partner_id' => (string) $b->funder_partner_id, 'funder_name' => (string) $b->funder_name, 'amount' => (string) $b->amount,
             'currency' => $b->currency, 'starts_on' => substr($b->starts_on, 0, 10), 'ends_on' => $b->ends_on ? substr($b->ends_on, 0, 10) : '', 'notes' => (string) $b->notes];
     }
 
     public function cancel(): void
     {
-        $this->reset('editing', 'form');
+        $this->reset('editing', 'form', 'new');
         $this->resetValidation();
     }
 
@@ -107,6 +126,10 @@ class Index extends Component
     {
         abort_unless($this->editing, 422);
         $this->resetValidation();
+        // A program is the funder: what was typed before choosing it does not count.
+        if (filled($this->form['program_id'] ?? null)) {
+            $this->form = ['funder_partner_id' => '', 'funder_name' => ''] + $this->form;
+        }
         $this->budgetId = $this->service()->save(auth()->user(), $this->centerId, $this->budgetId, $this->form);
         $this->cancel();
         session()->flash('budgets_status', __('budgets.saved'));
@@ -148,12 +171,15 @@ class Index extends Component
         return view('livewire.budgets.index', [
             'budget' => $budget,
             'fields' => $budget || $this->editing ? [] : $this->askFields(),
-            'rows' => $budget || $this->editing ? collect() : $service->list($user, $this->centerId, ['year' => $this->year, 'currency' => $this->currency]),
+            'rows' => $budget || $this->editing ? collect() : $service->list($user, $this->centerId, ['year' => $this->year, 'currency' => $this->currency, 'program' => $this->program, 'kind' => $this->kind]),
             'canManage' => $canManage,
             'canExport' => app(AccountAccess::class)->check($user, $this->centerId, 'reports.export'),
             'centers' => app(AccountAccess::class)->centers($user, 'balances.view'),
+            'programs' => $this->editing ? DB::table('programs')->orderBy('sort_order')->orderBy('id')->get(['id', 'code', 'name_ar', 'name_en', 'is_active']) : collect(),
+            'scales' => $this->editing ? DB::table('payout_scales')->where('center_id', $this->centerId)->whereNull('deleted_at')->orderBy('name')->get(['id', 'name']) : collect(),
+            'kits' => $this->editing ? DB::table('kits')->where('center_id', $this->centerId)->whereNull('deleted_at')->where('is_active', true)->orderBy('name')->get(['id', 'name']) : collect(),
             'funders' => $this->editing ? $service->funders($user, $this->centerId) : collect(),
-            'unlinked' => $budget && $canManage ? $service->unlinked($user, $this->centerId) : collect(),
+            'unlinked' => $budget && $canManage ? $service->unlinked($user, $this->centerId, $budget) : collect(),
         ])->layout('components.layouts.hc', ['title' => __('budgets.title')]);
     }
 }

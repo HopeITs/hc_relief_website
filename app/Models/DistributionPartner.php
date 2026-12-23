@@ -27,6 +27,8 @@ class DistributionPartner extends CenterModel
             'list_approved' => 'boolean',
             'list_approved_at' => 'datetime',
             'list_approved_by' => 'integer',
+            'submitted_at' => 'datetime',
+            'submitted_by' => 'integer',
             'receipt_approved' => 'boolean',
             'receipt_approved_at' => 'datetime',
             'receipt_approved_by' => 'integer',

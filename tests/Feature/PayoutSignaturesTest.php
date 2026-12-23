@@ -39,7 +39,7 @@ class PayoutSignaturesTest extends TestCase
         $pid = (int) DB::table('partners')->insertGetId(['center_id' => $this->center, 'name_ar' => 'كنيسة الأمل', 'partner_group_id' => DB::table('partner_groups')->value('id'), 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
         $link = (int) DB::table('partner_programs')->insertGetId(['center_id' => $this->center, 'partner_id' => $pid, 'program_id' => $program, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
         $scale = app(PayoutScales::class)->save($this->admin, $this->center, null, ['name' => 'سلّم', 'steps' => [['members_count' => 2, 'amount' => '10']]]);
-        $dist = app(DistributionSetup::class)->save($this->admin, $this->center, null, ['name' => 'نقدي', 'kind' => 'cash', 'program_id' => $program, 'distributed_on' => '2026-12-20', 'exchange_rate' => '1', 'payout_scale_id' => $scale, 'notes' => '', 'items' => []]);
+        $dist = app(DistributionSetup::class)->save($this->admin, $this->center, null, ['name' => 'نقدي', 'kind' => 'cash', 'program_id' => $program, 'distributed_on' => '2026-12-20', 'exchange_rate' => '1', 'payout_scale_id' => $scale, 'notes' => '', 'items' => [], 'budget_id' => $this->budgetFor($this->center, 'cash', $program)]);
         $this->partner = app(DistributionSetup::class)->addPartner($this->admin, $this->center, $dist, $link);
         $this->family = (int) DB::table('families')->insertGetId(['center_id' => $this->center, 'code' => 'A', 'created_at' => now(), 'updated_at' => now()]);
         foreach ([0, 1] as $i) {

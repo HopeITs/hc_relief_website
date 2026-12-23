@@ -16,6 +16,8 @@ final class Navigation
     public const GROUPS = [
         'main' => [
             ['key' => 'home', 'icon' => 'home', 'route' => 'home', 'capability' => null],
+            // The partner's own staff only: administrators hold the capability too, but have the full pages.
+            ['key' => 'partner_home', 'icon' => 'wallet', 'route' => 'partner.home', 'capability' => 'payouts.partner', 'not' => 'distributions.view'],
         ],
         'families' => [
             ['key' => 'families', 'icon' => 'home-heart', 'route' => 'families.index', 'capability' => 'families.view', 'task' => 'M4.3'],
@@ -25,17 +27,18 @@ final class Navigation
             ['key' => 'visits', 'icon' => 'calendar', 'route' => 'visits.index', 'capability' => 'visits.view'],
         ],
         'distributions' => [
-            ['key' => 'partners', 'icon' => 'layers', 'route' => 'partners.index', 'capability' => 'partners.view', 'task' => 'M4.5'],
+            // In the order of the work: the money, the distribution, its lists, the day of delivery; then what they are set up from.
+            ['key' => 'budgets', 'icon' => 'coins', 'route' => 'budgets.index', 'capability' => 'balances.view'],
             ['key' => 'distributions', 'icon' => 'wallet', 'route' => 'distributions.index', 'capability' => 'distributions.view'],
             ['key' => 'distribution_calendar', 'icon' => 'calendar', 'route' => 'distributions.calendar', 'capability' => 'distributions.view'],
             ['key' => 'distribution_lists', 'icon' => 'clipboard', 'route' => 'distribution-lists.index', 'capability' => 'distributions.view', 'or' => 'payouts.partner'],
             ['key' => 'scan', 'icon' => 'check', 'route' => 'scan.show', 'capability' => 'payouts.receive', 'or' => 'payouts.partner'],
+            ['key' => 'partners', 'icon' => 'layers', 'route' => 'partners.index', 'capability' => 'partners.view', 'task' => 'M4.5'],
             ['key' => 'orphans', 'icon' => 'clipboard', 'route' => 'distributions.orphans', 'capability' => 'distributions.view'],
             ['key' => 'catalogue', 'icon' => 'layers', 'route' => 'distributions.catalogue', 'capability' => 'distributions.view'],
             ['key' => 'payout_scales', 'icon' => 'coins', 'route' => 'distributions.scales', 'capability' => 'distributions.view'],
             ['key' => 'finance_report', 'icon' => 'chart', 'route' => 'reports.finance', 'capability' => 'balances.view'],
             ['key' => 'balances', 'icon' => 'coins', 'route' => 'balances.index', 'capability' => 'balances.view'],
-            ['key' => 'budgets', 'icon' => 'wallet', 'route' => 'budgets.index', 'capability' => 'balances.view'],
         ],
         'follow' => [
             ['key' => 'attachments', 'icon' => 'file', 'route' => 'attachments.index', 'capability' => null],
@@ -63,6 +66,9 @@ final class Navigation
                 if ($item['capability'] !== null && $access->centers($account, $item['capability'])->isEmpty() && (! isset($item['or']) || $access->centers($account, $item['or'])->isEmpty())) {
                     continue;
                 }
+                if (isset($item['not']) && $access->centers($account, $item['not'])->isNotEmpty()) {
+                    continue;
+                }
                 $exists = Route::has($item['route']);
                 $out[$group][] = [
                     'key' => $item['key'], 'icon' => $item['icon'], 'task' => $exists ? null : ($item['task'] ?? null),
@@ -77,7 +83,7 @@ final class Navigation
     }
 
     /** The phone's bottom bar: the daily pages first (distributions, not the map); the "more" button opens the sidebar. */
-    private const BOTTOM = ['home', 'families', 'distributions', 'distribution_lists'];
+    private const BOTTOM = ['home', 'partner_home', 'families', 'distributions', 'distribution_lists'];
 
     public static function bottomBar(array $nav): array
     {

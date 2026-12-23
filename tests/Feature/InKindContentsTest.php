@@ -68,7 +68,8 @@ class InKindContentsTest extends TestCase
     private function inKind(array $over = [], ?int $id = null): int
     {
         return app(DistributionSetup::class)->save($this->admin, $this->center, $id, $over + ['name' => 'عيني', 'kind' => 'in_kind',
-            'program_id' => DB::table('programs')->where('code', 'CP')->value('id'), 'distributed_on' => '2026-12-20', 'notes' => '', 'items' => [], 'kits' => []]);
+            'program_id' => DB::table('programs')->where('code', 'CP')->value('id'), 'distributed_on' => '2026-12-20', 'notes' => '', 'items' => [], 'kits' => [],
+            'budget_id' => $this->budgetFor($this->center, 'in_kind', DB::table('programs')->where('code', 'CP')->value('id'))]);
     }
 
     /** The lines of each family on the list, by code: "item|total|basket|baskets". */
@@ -180,8 +181,10 @@ class InKindContentsTest extends TestCase
         $rice = $catalogue->saveItem($this->admin, $this->center, null, ['name' => 'رز', 'unit' => 'كغ', 'category_id' => $category]);
         $kit = $catalogue->saveKit($this->admin, $this->center, null, ['name' => 'سلة', 'lines' => [['catalog_item_id' => $rice, 'quantity' => '5']]]);
 
-        $screen = Livewire::actingAs($this->admin)->test(SetupScreen::class)->call('create')->set('form.kind', 'in_kind')
-            ->set('pickKit', (string) $kit)->call('addKit')->set('form.kits.0.basis', 'per_member')->set('previewMembers', '4')
+        // The budget brings its kind and its usual basket.
+        DB::table('budgets')->where('id', $this->budgetFor($this->center, 'in_kind', DB::table('programs')->where('code', 'CP')->value('id')))->update(['kit_id' => $kit]);
+        $screen = Livewire::actingAs($this->admin)->test(SetupScreen::class)->call('create')->assertSet('form.kind', 'in_kind')->assertCount('form.kits', 1)
+            ->set('form.kits.0.basis', 'per_member')->set('previewMembers', '4')
             ->assertSee('× 4')->set('form.name', 'عيني')->set('form.distributed_on', '2026-12-20')->call('save')->assertHasNoErrors();
         $distribution = $screen->get('editingId');
 

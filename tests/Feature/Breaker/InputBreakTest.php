@@ -11,7 +11,8 @@ class InputBreakTest extends BreakerCase
 {
     private function save(array $over, ?int $id = null): string
     {
-        return $this->outcome(fn () => app(DistributionSetup::class)->save($this->admin, $this->center, $id, $over + ['name' => 'اختبار '.uniqid(), 'kind' => 'cash', 'program_id' => $this->program, 'distributed_on' => '2026-12-20', 'exchange_rate' => '1', 'payout_scale_id' => $this->scale, 'notes' => '', 'items' => []]));
+        return $this->outcome(fn () => app(DistributionSetup::class)->save($this->admin, $this->center, $id, $over + ['name' => 'اختبار '.uniqid(), 'kind' => 'cash', 'program_id' => $this->program, 'distributed_on' => '2026-12-20', 'exchange_rate' => '1', 'payout_scale_id' => $this->scale, 'notes' => '', 'items' => [],
+            'budget_id' => $this->budgetFor($this->center, $over['kind'] ?? 'cash', $over['program_id'] ?? $this->program)]));
     }
 
     public function test_names(): void

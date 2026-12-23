@@ -59,11 +59,11 @@ final class PayoutReceipts
         // Left joins: a titled list has no partner, and its distribution may have no program.
         $h = DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
             ->leftJoin('partners as pa', 'pa.id', '=', 'pp.partner_id')->leftJoin('programs as pr', 'pr.id', '=', DB::raw('COALESCE(pp.program_id, d.program_id)'))
-            ->leftJoin('budgets as b', 'b.id', '=', 'd.budget_id')->leftJoin('partners as funder', 'funder.id', '=', 'b.funder_partner_id')
+            ->leftJoin('budgets as b', 'b.id', '=', 'd.budget_id')->leftJoin('partners as funder', 'funder.id', '=', 'b.funder_partner_id')->leftJoin('programs as bp', 'bp.id', '=', 'b.program_id')
             ->where('dp.id', $partnerId)->where('dp.center_id', $center)->where('d.center_id', $center)->whereNull('dp.deleted_at')->whereNull('d.deleted_at')
-            ->selectRaw('dp.id, dp.partner_program_id, dp.admin_cost, dp.list_approved, dp.list_approved_at, dp.receipt_approved, dp.receipt_approved_at, d.id as distribution_id, d.name, d.kind, d.audience, d.distributed_on, d.notes, d.location,
+            ->selectRaw('dp.id, dp.partner_program_id, dp.admin_cost, dp.list_approved, dp.list_approved_at, dp.receipt_approved, dp.receipt_approved_at, dp.submitted_at, d.id as distribution_id, d.name, d.kind, d.audience, d.distributed_on, d.notes, d.location,
                 COALESCE(pa.name_ar, dp.title) as partner_ar, COALESCE(pa.name_en, dp.title) as partner_en, pr.id as program_id, pr.code as program_code, pr.name_ar as program_ar, pr.name_en as program_en, pr.logo_path as program_logo,
-                b.id as budget_id, b.name as budget_name, COALESCE(funder.name_ar, b.funder_name) as budget_funder')
+                b.id as budget_id, b.name as budget_name, COALESCE(bp.code, funder.name_ar, b.funder_name) as budget_funder')
             ->first();
         abort_if($h === null, 404);
         $rows = $this->rows($center, $partnerId);
@@ -73,7 +73,11 @@ final class PayoutReceipts
         $h->total = (string) ((clone $rows)->sum('pl.amount') ?? '0');
         $h->received_total = (string) ((clone $rows)->where('pl.is_received', true)->sum('pl.amount') ?? '0');
         $h->slots = DB::table('distribution_slots')->where('distribution_partner_id', $partnerId)->whereNull('deleted_at')->whereNull('cancelled_at')->orderByRaw('slot_date IS NULL')->orderBy('slot_date')->orderBy('id')->get(['slot_date', 'slot_time']);
-        $h->can_receive = $h->state === 'approved' && ($this->access->check($actor, $center, 'payouts.receive') || app(PartnerScope::class)->allowsList($actor, $center, $partnerId));
+        $mine = app(PartnerScope::class)->allowsList($actor, $center, $partnerId);
+        // Once the partner handed the list in, only the center can still record on it.
+        $h->can_receive = $h->state === 'approved' && ($this->access->check($actor, $center, 'payouts.receive') || ($mine && $h->submitted_at === null));
+        $h->can_submit = $h->state === 'approved' && $mine && $h->submitted_at === null;
+        $h->can_return = $h->state === 'approved' && $h->submitted_at !== null && ($mine || $this->access->check($actor, $center, 'payouts.approve'));
         $h->can_approve_receipt = $h->state === 'approved' && $this->access->check($actor, $center, 'payouts.approve');
         $h->can_reopen = $h->state === 'receipt_approved' && $this->access->check($actor, $center, 'accounts.manage');
 
@@ -92,7 +96,7 @@ final class PayoutReceipts
 
         // Left join: an archived desktop row may have no family (schema v6); it still belongs to the list and its totals.
         return $this->rows($center, $partnerId)->leftJoin('families as f', 'f.id', '=', 'pl.family_id')->leftJoin('accounts as a', 'a.id', '=', 'pl.received_by')
-            ->leftJoin('cities as ci', 'ci.id', '=', 'f.city_id')->select(['pl.id', 'pl.family_id', DB::raw(FamilyCodes::sql('f').' as code'), 'pl.members_count', 'pl.amount', 'pl.items', 'pl.is_received', 'pl.received_at', 'pl.receipt_method', 'pl.manual_reason', 'pl.proxy_name', 'pl.proxy_relation', 'pl.proxy_outside', 'pl.legacy_id', 'a.name as received_by_name'])
+            ->leftJoin('cities as ci', 'ci.id', '=', 'f.city_id')->select(['pl.id', 'pl.family_id', DB::raw(FamilyCodes::sql('f').' as code'), 'pl.members_count', 'pl.amount', 'pl.items', 'pl.is_received', 'pl.received_at', 'pl.receipt_method', 'pl.manual_reason', 'pl.proxy_name', 'pl.proxy_relation', 'pl.proxy_outside', 'pl.legacy_id', 'pl.received_by', 'pl.updated_at', 'a.name as received_by_name'])
             ->selectSub((clone $receiver)->selectRaw("TRIM(CONCAT_WS(' ', p.first_name, p.father_name, p.last_name))"), 'receiver')
             ->orderBy('f.code')->orderBy('pl.id');
     }
@@ -183,8 +187,11 @@ final class PayoutReceipts
 
         return DB::transaction(function () use ($actor, $center, $partnerId, $familyId, $method, $reason, $path, $date, $how) {
             $partner = DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->where('dp.id', $partnerId)->where('dp.center_id', $center)
-                ->where('d.center_id', $center)->whereNull('dp.deleted_at')->whereNull('d.deleted_at')->lockForUpdate()->first(['dp.id', 'dp.partner_program_id', 'dp.list_approved', 'dp.receipt_approved']);
+                ->where('d.center_id', $center)->whereNull('dp.deleted_at')->whereNull('d.deleted_at')->lockForUpdate()->first(['dp.id', 'dp.partner_program_id', 'dp.list_approved', 'dp.receipt_approved', 'dp.submitted_at']);
             abort_if($partner === null, 404);
+            if ($partner->submitted_at !== null && ! $this->access->check($actor, $center, 'payouts.receive')) {
+                throw ValidationException::withMessages(['state' => __('payouts.errors.submitted')]);
+            }
             if (! $partner->list_approved || $partner->receipt_approved) {
                 throw ValidationException::withMessages(['state' => __('payouts.errors.receive_state')]);
             }
@@ -269,6 +276,88 @@ final class PayoutReceipts
         }
 
         return __('payouts.proxy_by', ['name' => $row->proxy_name, 'relation' => $row->proxy_relation]).($row->proxy_outside ? ' — '.__('payouts.proxy_outside') : '');
+    }
+
+    /** May this account take the receipt of this row back? Approvers always; whoever recorded it, on the same day. Desktop rows stay as they came. */
+    public function mayUndo(Account $actor, int $center, object $row): bool
+    {
+        return $row->is_received && $row->legacy_id === null && ($this->access->check($actor, $center, 'payouts.approve')
+            || ((int) $row->received_by === $actor->id && substr((string) $row->updated_at, 0, 10) === now()->toDateString()));
+    }
+
+    /** A receipt recorded by mistake goes back to "not received" while the list is open. What it said is kept in the audit log, and a signature file is not deleted. */
+    public function undoReceive(Account $actor, int $center, int $partnerId, int $familyId, mixed $reason): void
+    {
+        $this->authorizeList($actor, $center, $partnerId, 'payouts.receive');
+        $reason = Text::line($reason);
+        if (mb_strlen($reason) < 3 || mb_strlen($reason) > 255) {
+            throw ValidationException::withMessages(['undo_reason' => __('payouts.errors.reopen_reason')]);
+        }
+        DB::transaction(function () use ($actor, $center, $partnerId, $familyId, $reason) {
+            $list = $this->lockList($center, $partnerId);
+            if (! $list->list_approved || $list->receipt_approved) {
+                throw ValidationException::withMessages(['state' => __('payouts.errors.receive_state')]);
+            }
+            if ($list->submitted_at !== null && ! $this->access->check($actor, $center, 'payouts.receive')) {
+                throw ValidationException::withMessages(['state' => __('payouts.errors.submitted')]);
+            }
+            if ($this->balances->isClosedFor($center, $partnerId)) {
+                throw ValidationException::withMessages(['state' => __('balances.errors.closed')]);
+            }
+            $row = $this->rows($center, $partnerId)->where('pl.family_id', $familyId)->lockForUpdate()->first(['pl.*']);
+            abort_if($row === null, 404);
+            if (! $row->is_received) {
+                throw ValidationException::withMessages(['family_id' => __('payouts.errors.not_received')]);
+            }
+            abort_unless($this->mayUndo($actor, $center, $row), 403);
+            $empty = array_fill_keys(['received_at', 'received_by', 'receipt_method', 'signature_path', 'manual_reason', 'proxy_name', 'proxy_relation', 'proxy_outside'], null);
+            DB::table('payout_list_items')->where('id', $row->id)->update(['is_received' => false, 'updated_at' => now(), 'updated_by' => $actor->id] + $empty);
+            if ($list->partner_program_id !== null) {
+                $this->funding->forgetReceipt($center, $familyId, (int) $list->partner_program_id, substr((string) $row->received_at, 0, 10));
+            }
+            $changes = [['field' => 'family_id', 'before' => null, 'after' => $familyId], ['field' => 'reason', 'before' => null, 'after' => $reason]];
+            foreach (array_keys($empty) as $field) {
+                if ($row->{$field} !== null) {
+                    $changes[] = ['field' => $field, 'before' => (string) $row->{$field}, 'after' => null];
+                }
+            }
+            $this->audit->record($actor->id, 'payouts.receipt_undone', 'succeeded', $center, 'distribution_partners', $partnerId, $changes);
+        });
+    }
+
+    private function lockList(int $center, int $partnerId): object
+    {
+        $row = DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->where('dp.id', $partnerId)->where('dp.center_id', $center)
+            ->whereNull('dp.deleted_at')->whereNull('d.deleted_at')->lockForUpdate()->first(['dp.*']);
+        abort_if($row === null, 404);
+
+        return $row;
+    }
+
+    /** The partner says "we are done": the list goes to the center, which closes it. Nothing is lost and it can come back until then. */
+    public function submit(Account $actor, int $center, int $partnerId): void
+    {
+        $this->handIn($actor, $center, $partnerId, true);
+    }
+
+    /** Takes a handed-in list back: the partner itself, or the center returning it for a correction. */
+    public function unsubmit(Account $actor, int $center, int $partnerId): void
+    {
+        $this->handIn($actor, $center, $partnerId, false);
+    }
+
+    private function handIn(Account $actor, int $center, int $partnerId, bool $in): void
+    {
+        AccountAccess::forget();
+        abort_unless(app(PartnerScope::class)->allowsList($actor, $center, $partnerId) || (! $in && $this->access->check($actor, $center, 'payouts.approve')), 403);
+        DB::transaction(function () use ($actor, $center, $partnerId, $in) {
+            $list = $this->lockList($center, $partnerId);
+            if (! $list->list_approved || $list->receipt_approved || ($list->submitted_at !== null) === $in) {
+                throw ValidationException::withMessages(['state' => __('payouts.errors.submit_state')]);
+            }
+            DB::table('distribution_partners')->where('id', $partnerId)->update(['submitted_at' => $in ? now() : null, 'submitted_by' => $in ? $actor->id : null, 'updated_at' => now(), 'updated_by' => $actor->id]);
+            $this->audit->record($actor->id, $in ? 'payouts.submitted' : 'payouts.returned', 'succeeded', $center, 'distribution_partners', $partnerId, null);
+        });
     }
 
     /** Closes the list: receipts and late additions stop. */
