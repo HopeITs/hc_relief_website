@@ -21,6 +21,14 @@ class Index extends Component
     #[Url]
     public string $by = 'partner';
 
+    /** The second grouping, inside each row; empty = none. */
+    #[Url(except: '')]
+    public string $then = '';
+
+    /** @var list<string>|string */
+    #[Url]
+    public $kind = [];
+
     /** @var list<string>|string one value or several; always read through Multi */
     #[Url]
     public $year = [];
@@ -55,10 +63,11 @@ class Index extends Component
     {
         if ($property === 'centerId') {
             $this->report()->years(auth()->user(), $this->centerId);
-            $this->reset('year', 'program', 'budget', 'partner', 'exportDistribution');
+            $this->reset('kind', 'year', 'program', 'budget', 'partner', 'exportDistribution');
         }
-        if (in_array($property, ['year', 'by', 'program', 'budget', 'partner'], true)) {
+        if (in_array($property, ['year', 'by', 'then', 'kind', 'program', 'budget', 'partner'], true)) {
             $this->by = in_array($this->by, FinanceReport::GROUPS, true) ? $this->by : 'partner';
+            $this->then = $this->then !== $this->by && in_array($this->then, FinanceReport::GROUPS, true) ? $this->then : '';
             $this->exportDistribution = '';
         }
     }
@@ -73,10 +82,11 @@ class Index extends Component
 
         return [
             'by' => ['model' => 'by', 'label' => __('finance.by'), 'single' => true, 'options' => collect(FinanceReport::GROUPS)->mapWithKeys(fn ($g) => [$g => __('finance.by_'.$g)])->all(),
-                'words' => ['partner' => ['حسب الجهة', 'حسب الشريك', 'by partner'], 'program' => ['حسب البرنامج', 'by program'], 'year' => ['حسب السنة', 'حسب السنوات', 'by year'], 'budget' => ['حسب الميزانية', 'by budget']]],
+                'words' => ['partner' => ['حسب الجهة', 'حسب الشريك', 'by partner'], 'program' => ['حسب الممول', 'حسب البرنامج', 'by funder', 'by program'], 'kind' => ['حسب نوع التمويل', 'حسب النوع', 'by kind'], 'year' => ['حسب السنة', 'حسب السنوات', 'by year'], 'budget' => ['حسب الميزانية', 'by budget']]],
             'year' => ['model' => 'year', 'label' => __('finance.year'), 'options' => $years, 'chosen' => $this->year],
             'partner' => ['model' => 'partner', 'label' => __('operations.partner'), 'chosen' => $this->partner,
                 'options' => DB::table('partners')->where('center_id', $this->centerId)->whereNull('deleted_at')->orderBy('name_ar')->get(['id', 'name_ar', 'name_en'])->mapWithKeys(fn ($p) => [$p->id => $name($p)])->all()],
+            'kind' => ['model' => 'kind', 'label' => __('finance.kind'), 'options' => __('distributions.kinds'), 'chosen' => $this->kind],
             'program' => ['model' => 'program', 'label' => __('finance.program'), 'chosen' => $this->program,
                 'options' => DB::table('programs')->orderBy('sort_order')->get(['id', 'code', 'name_ar', 'name_en'])->mapWithKeys(fn ($p) => [$p->id => $p->code.' — '.$name($p)])->all()],
             'budget' => ['model' => 'budget', 'label' => __('finance.budget'), 'chosen' => $this->budget,
@@ -92,7 +102,7 @@ class Index extends Component
     /** @return array<mixed> */
     private function cacheKey(): array
     {
-        return ['finance', $this->centerId, $this->by, Multi::ids($this->year), Multi::ids($this->program), Multi::ids($this->budget), Multi::ids($this->partner)];
+        return ['finance', $this->centerId, $this->by, $this->then, Multi::clean($this->kind), Multi::ids($this->year), Multi::ids($this->program), Multi::ids($this->budget), Multi::ids($this->partner)];
     }
 
     public function render(): mixed
@@ -103,8 +113,8 @@ class Index extends Component
         $years = $r->years($user, $this->centerId);
         $chosenYears = Multi::ids($this->year);
         $year = count($chosenYears) === 1 ? $chosenYears[0] : null;
-        $filters = ['year' => $this->year, 'program' => $this->program, 'budget' => $this->budget, 'partner' => $this->partner];
-        ['data' => $report, 'at' => $at] = ReportCache::remember($this->cacheKey(), fn () => $r->report($user, $this->centerId, $this->by, $filters));
+        $filters = ['kind' => $this->kind, 'year' => $this->year, 'program' => $this->program, 'budget' => $this->budget, 'partner' => $this->partner];
+        ['data' => $report, 'at' => $at] = ReportCache::remember($this->cacheKey(), fn () => $r->report($user, $this->centerId, $this->by, $filters, $this->then));
 
         return view('livewire.reports.finance.index', [
             'report' => $report,

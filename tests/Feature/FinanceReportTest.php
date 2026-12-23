@@ -112,6 +112,32 @@ class FinanceReportTest extends TestCase
         $this->assertSame('107.50', $svc->report($admin, $this->center, 'year')['totals']['cash_planned']);
     }
 
+    public function test_grouping_by_kind_and_a_second_grouping_add_up(): void
+    {
+        $this->seedData();
+        $admin = $this->account('boss', 'administrator', $this->center);
+        $svc = app(FinanceReport::class);
+        $kinds = $svc->report($admin, $this->center, 'kind');
+        $this->assertSame(['cash', 'in_kind'], $kinds['rows']->pluck('key')->sort()->values()->all());
+        $this->assertSame('0.00', $kinds['rows']->firstWhere('key', 'in_kind')->cash_planned);
+        $this->assertCount(1, $svc->report($admin, $this->center, 'kind', ['kind' => 'cash'])['rows']);
+        $fields = ['lists', 'families', 'received_families', 'cash_planned', 'cash_delivered', 'cash_pending', 'incoming', 'admin'];
+        foreach (FinanceReport::GROUPS as $by) {
+            foreach (FinanceReport::GROUPS as $then) {
+                $report = $svc->report($admin, $this->center, $by, [], $then);
+                foreach ($report['rows'] as $row) {
+                    foreach ($by === $then ? [] : $fields as $f) {
+                        $this->assertEqualsWithDelta((float) $row->$f, $row->parts->sum(fn ($p) => (float) $p->$f), 0.001, "$by > $then: $f");
+                    }
+                    $this->assertSame($by === $then, $row->parts->isEmpty());
+                }
+            }
+        }
+        $this->actingAs($admin)->get('/ar/reports/finance?by=program&then=partner')->assertOk()->assertSee('hc-fin-part', false);
+        $this->get('/en/reports/finance?by=partner&then=kind')->assertOk()->assertSee('Then by');
+        Livewire::test(Index::class)->set('by', 'program')->set('then', 'program')->assertSet('then', '');
+    }
+
     public function test_reconcile_with_the_ledger_and_its_differences(): void
     {
         $this->seedData();

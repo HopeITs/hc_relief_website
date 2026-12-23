@@ -13,7 +13,9 @@
             <select id="fin-center" class="hc-select" wire:model.live="centerId">@foreach($centers as $c)<option value="{{ $c->id }}">{{ $ar ? $c->name_ar : $c->name_en }}</option>@endforeach</select></div>
         @endif
         <div class="hc-field"><label class="hc-label" for="fin-by">{{ __('finance.by') }}</label>
-            <select id="fin-by" class="hc-select" wire:model.live="by"><option value="partner">{{ __('finance.by_partner') }}</option><option value="program">{{ __('finance.by_program') }}</option><option value="year">{{ __('finance.by_year') }}</option><option value="budget">{{ __('finance.by_budget') }}</option></select></div>
+            <select id="fin-by" class="hc-select" wire:model.live="by">@foreach(\App\Services\Reports\Finance\FinanceReport::GROUPS as $g)<option value="{{ $g }}">{{ __('finance.by_'.$g) }}</option>@endforeach</select></div>
+        <div class="hc-field"><label class="hc-label" for="fin-then">{{ __('finance.then') }}</label>
+            <select id="fin-then" class="hc-select" wire:model.live="then"><option value="">{{ __('finance.then_none') }}</option>@foreach(\App\Services\Reports\Finance\FinanceReport::GROUPS as $g)@if($g !== $report['by'])<option value="{{ $g }}">{{ __('finance.by_'.$g) }}</option>@endif @endforeach</select></div>
     </x-filters.deck>
     <x-reports.stamp :at="$at"/>
 
@@ -40,13 +42,15 @@
                 </tr></thead>
                 <tbody>
                 @forelse($report['rows'] as $row)
-                    <tr wire:key="fin-{{ $row->key }}">
-                        <td data-label="{{ __('finance.group') }}"><strong dir="auto">{{ $row->label }}</strong></td>
-                        <td data-label="{{ __('finance.distributions') }}">{{ $row->distributions }}</td><td data-label="{{ __('finance.lists') }}">{{ $row->lists }}</td>
-                        <td data-label="{{ __('finance.families') }}">{{ number_format($row->families) }}</td><td data-label="{{ __('finance.received_families') }}">{{ number_format($row->received_families) }}</td>
-                        <td data-label="{{ __('finance.cash_planned') }}" class="ltr">{{ $fmt($row->cash_planned) }}</td><td data-label="{{ __('finance.cash_delivered') }}" class="ltr">{{ $fmt($row->cash_delivered) }}</td>
-                        <td data-label="{{ __('finance.cash_pending') }}" class="ltr">{{ $fmt($row->cash_pending) }}</td><td data-label="{{ __('finance.incoming') }}" class="ltr">{{ $fmt($row->incoming) }}</td><td data-label="{{ __('finance.admin') }}" class="ltr">{{ $fmt($row->admin) }}</td>
+                    @foreach([$row, ...$row->parts] as $line)
+                    <tr wire:key="fin-{{ $row->key }}-{{ $line->key }}-{{ $loop->index }}" @class(['hc-fin-part' => ! $loop->first])>
+                        <td data-label="{{ __('finance.group') }}">@if($loop->first)<strong dir="auto">{{ $line->label }}</strong>@else<span dir="auto">{{ $line->label }}</span>@endif</td>
+                        <td data-label="{{ __('finance.distributions') }}">{{ $line->distributions }}</td><td data-label="{{ __('finance.lists') }}">{{ $line->lists }}</td>
+                        <td data-label="{{ __('finance.families') }}">{{ number_format($line->families) }}</td><td data-label="{{ __('finance.received_families') }}">{{ number_format($line->received_families) }}</td>
+                        <td data-label="{{ __('finance.cash_planned') }}" class="ltr">{{ $fmt($line->cash_planned) }}</td><td data-label="{{ __('finance.cash_delivered') }}" class="ltr">{{ $fmt($line->cash_delivered) }}</td>
+                        <td data-label="{{ __('finance.cash_pending') }}" class="ltr">{{ $fmt($line->cash_pending) }}</td><td data-label="{{ __('finance.incoming') }}" class="ltr">{{ $fmt($line->incoming) }}</td><td data-label="{{ __('finance.admin') }}" class="ltr">{{ $fmt($line->admin) }}</td>
                     </tr>
+                    @endforeach
                 @empty
                     <tr><td colspan="10"><x-hc.empty :title="__('finance.empty')" icon="chart">{{ __('finance.empty_hint') }}</x-hc.empty></td></tr>
                 @endforelse

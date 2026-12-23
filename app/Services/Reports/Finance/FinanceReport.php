@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * T20: the finance report over approved payout lists, grouped by partner, program or year. Cash and in-kind are kept apart:
+ * T20: the finance report over approved payout lists, grouped by partner, funder (program), kind of aid, year or budget, and inside each group by a second one of them. Cash and in-kind are kept apart:
  * cash figures are money (planned = the frozen amounts of the list rows, delivered = rows confirmed received), in-kind figures are
  * quantities per item and unit, never added to money. Incoming money and admin costs come from the lists' own fields (once per list).
  * Totals are the sum of the group rows; `reconcile()` compares the partner figures of a year with the balances ledger (T19).
@@ -19,7 +19,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class FinanceReport
 {
-    public const GROUPS = ['partner', 'program', 'year', 'budget'];
+    public const GROUPS = ['partner', 'program', 'kind', 'year', 'budget'];
+
+    private const BLANK = ['distributions' => 0, 'lists' => 0, 'families' => 0, 'received_families' => 0, 'cash_planned' => 0, 'cash_delivered' => 0, 'incoming' => 0, 'admin' => 0];
 
     private const YEAR = 'YEAR(COALESCE(d.distributed_on, d.created_at))';
 
@@ -49,6 +51,7 @@ final class FinanceReport
         return match ($by) {
             'program' => ['COALESCE(pr.id, 0)', 'pr.name_ar'],
             'year' => [self::YEAR, self::YEAR],
+            'kind' => ['d.kind', 'd.kind'],
             'budget' => ['COALESCE(b.id, 0)', 'b.name'],
             default => ['COALESCE(pa.id, 0)', 'pa.name_ar'],
         };
@@ -63,6 +66,7 @@ final class FinanceReport
             ->leftJoin('partners as pa', 'pa.id', '=', 'pp.partner_id')->leftJoin('programs as pr', 'pr.id', '=', DB::raw('COALESCE(pp.program_id, d.program_id)'))
             ->leftJoin('budgets as b', fn ($j) => $j->on('b.id', '=', 'd.budget_id')->whereNull('b.deleted_at'))
             ->when($budgets !== [], fn ($q) => $q->whereIn('b.id', $budgets))
+            ->when(Multi::clean($filters['kind'] ?? null, ['cash' => 1, 'in_kind' => 1]), fn ($q, $kinds) => $q->whereIn('d.kind', $kinds))
             ->where('dp.center_id', $center)->where('d.center_id', $center)->where('dp.list_approved', true)->whereNull('dp.deleted_at')->whereNull('d.deleted_at')
             ->when($years !== [], fn ($q) => $q->whereIn(DB::raw(self::YEAR), $years))
             ->when($programs !== [], fn ($q) => $q->whereIn('pr.id', $programs))
@@ -70,20 +74,73 @@ final class FinanceReport
     }
 
     /**
-     * @param  array{year?: mixed, program?: mixed, partner?: mixed, budget?: mixed}  $filters
-     * @return array{rows: Collection, totals: array<string, mixed>, in_kind: Collection, by: string}
+     * @param  array{year?: mixed, program?: mixed, partner?: mixed, budget?: mixed, kind?: mixed}  $filters
+     * @param  string  $then  a second grouping; each row then carries its own rows in `parts`
+     * @return array{rows: Collection, totals: array<string, mixed>, in_kind: Collection, by: string, then: string}
      */
-    public function report(Account $actor, int $center, string $by = 'partner', array $filters = []): array
+    public function report(Account $actor, int $center, string $by = 'partner', array $filters = [], string $then = ''): array
     {
         $this->authorize($actor, $center);
         $by = in_array($by, self::GROUPS, true) ? $by : 'partner';
+        $then = $then !== $by && in_array($then, self::GROUPS, true) ? $then : '';
         [$key, $label] = $this->dimension($by);
+        $groups = $this->figures($center, $filters, $key, $label, $by);
+        $parts = [];
+        if ($then !== '') {
+            [$key2, $label2] = $this->dimension($then);
+            foreach ($this->figures($center, $filters, "CONCAT($key, '|', $key2)", $label2, $then) as $k => $part) {
+                [$parent, $own] = explode('|', (string) $k, 2);
+                $parts[$parent][] = ['key' => $own] + $part;
+            }
+        }
+
+        $inKind = [];
+        foreach ($this->lists($center, $filters)->where('d.kind', 'in_kind')->join('payout_list_items as pl', fn ($j) => $j->on('pl.distribution_partner_id', '=', 'dp.id')->whereNull('pl.deleted_at'))
+            ->selectRaw("$key as k, $label as label, pl.items, pl.is_received")->cursor() as $r) {
+            foreach (json_decode((string) $r->items, true) ?: [] as $line) {
+                $id = $r->k.'|'.$line['item_name'].'|'.$line['unit'];
+                $inKind[$id] ??= ['key' => $r->k, 'label' => $r->label, 'item_name' => $line['item_name'], 'unit' => $line['unit'], 'planned' => 0, 'delivered' => 0];
+                $q = self::cents($line['total']);
+                $inKind[$id]['planned'] += $q;
+                $inKind[$id]['delivered'] += $r->is_received ? $q : 0;
+            }
+        }
+
+        foreach ($inKind as &$item) {
+            $item['label'] = $this->label($by, $item['label']);
+        }
+        unset($item);
+
+        $sorted = $this->sorted($groups, $by);
+        $totals = self::BLANK;
+        foreach ($sorted as $g) {
+            foreach (array_keys($totals) as $f) {
+                $totals[$f] += $g[$f];
+            }
+        }
+        $money = fn (array $g) => array_merge($g, [
+            'cash_planned' => PartnerBalances::money($g['cash_planned']), 'cash_delivered' => PartnerBalances::money($g['cash_delivered']), 'incoming' => PartnerBalances::money($g['incoming']), 'admin' => PartnerBalances::money($g['admin']),
+        ], [
+            'cash_pending' => PartnerBalances::money($g['cash_planned'] - $g['cash_delivered']),
+        ]);
+
+        return [
+            'by' => $by,
+            'then' => $then,
+            'rows' => $sorted->map(fn ($g) => (object) ($money($g) + ['parts' => $this->sorted($parts[$g['key']] ?? [], $then)->map(fn ($p) => (object) $money($p))])),
+            'totals' => $money($totals),
+            'in_kind' => collect($inKind)->sortBy(fn ($i) => [$i['label'], $i['item_name']])->values()->map(fn ($i) => (object) array_merge($i, ['planned' => PartnerBalances::money($i['planned']), 'delivered' => PartnerBalances::money($i['delivered'])])),
+        ];
+    }
+
+    /** One line of figures per value of $key, in cents. @return array<int|string, array<string, mixed>> */
+    private function figures(int $center, array $filters, string $key, string $label, string $dimension): array
+    {
         $groups = [];
-        $blank = fn () => ['distributions' => 0, 'lists' => 0, 'families' => 0, 'received_families' => 0, 'cash_planned' => 0, 'cash_delivered' => 0, 'incoming' => 0, 'admin' => 0];
 
         foreach ($this->lists($center, $filters)->selectRaw("$key as k, MIN($label) as label, COUNT(DISTINCT d.id) as distributions, COUNT(dp.id) as lists, COALESCE(SUM(dp.received_amount), 0) as incoming, COALESCE(SUM(dp.admin_cost), 0) as admin")
             ->groupByRaw($key)->get() as $g) {
-            $groups[$g->k] = ['key' => $g->k, 'label' => $g->label] + $blank();
+            $groups[$g->k] = ['key' => $g->k, 'label' => $this->label($dimension, $g->label)] + self::BLANK;
             $groups[$g->k]['distributions'] = (int) $g->distributions;
             $groups[$g->k]['lists'] = (int) $g->lists;
             $groups[$g->k]['incoming'] = self::cents($g->incoming);
@@ -100,47 +157,21 @@ final class FinanceReport
             $groups[$r->k]['cash_delivered'] = self::cents($r->delivered);
         }
 
-        $inKind = [];
-        foreach ($this->lists($center, $filters)->where('d.kind', 'in_kind')->join('payout_list_items as pl', fn ($j) => $j->on('pl.distribution_partner_id', '=', 'dp.id')->whereNull('pl.deleted_at'))
-            ->selectRaw("$key as k, $label as label, pl.items, pl.is_received")->cursor() as $r) {
-            foreach (json_decode((string) $r->items, true) ?: [] as $line) {
-                $id = $r->k.'|'.$line['item_name'].'|'.$line['unit'];
-                $inKind[$id] ??= ['key' => $r->k, 'label' => $r->label, 'item_name' => $line['item_name'], 'unit' => $line['unit'], 'planned' => 0, 'delivered' => 0];
-                $q = self::cents($line['total']);
-                $inKind[$id]['planned'] += $q;
-                $inKind[$id]['delivered'] += $r->is_received ? $q : 0;
-            }
-        }
+        return $groups;
+    }
 
-        $none = ['partner' => __('finance.no_partner'), 'program' => __('finance.no_program'), 'budget' => __('finance.no_budget'), 'year' => ''][$by];
-        foreach ($groups as &$group) {
-            $group['label'] ??= $none;
-        }
-        unset($group);
-        foreach ($inKind as &$item) {
-            $item['label'] ??= $none;
-        }
-        unset($item);
+    private function label(string $by, mixed $label): string
+    {
+        return match (true) {
+            $by === 'kind' => __('distributions.kinds.'.$label),
+            $label !== null => (string) $label,
+            default => $by === 'year' ? '' : __('finance.no_'.$by),
+        };
+    }
 
-        $sorted = collect($groups)->sortBy($by === 'year' ? fn ($g) => -$g['key'] : fn ($g) => $g['label'])->values();
-        $totals = $blank();
-        foreach ($sorted as $g) {
-            foreach (array_keys($totals) as $f) {
-                $totals[$f] += $g[$f];
-            }
-        }
-        $money = fn (array $g) => array_merge($g, [
-            'cash_planned' => PartnerBalances::money($g['cash_planned']), 'cash_delivered' => PartnerBalances::money($g['cash_delivered']), 'incoming' => PartnerBalances::money($g['incoming']), 'admin' => PartnerBalances::money($g['admin']),
-        ], [
-            'cash_pending' => PartnerBalances::money($g['cash_planned'] - $g['cash_delivered']),
-        ]);
-
-        return [
-            'by' => $by,
-            'rows' => $sorted->map(fn ($g) => (object) $money($g)),
-            'totals' => $money($totals),
-            'in_kind' => collect($inKind)->sortBy(fn ($i) => [$i['label'], $i['item_name']])->values()->map(fn ($i) => (object) array_merge($i, ['planned' => PartnerBalances::money($i['planned']), 'delivered' => PartnerBalances::money($i['delivered'])])),
-        ];
+    private function sorted(array $groups, string $by): Collection
+    {
+        return collect($groups)->sortBy($by === 'year' ? fn ($g) => -$g['key'] : fn ($g) => $g['label'])->values();
     }
 
     /** Partner figures of a year against the balances ledger: returns the partners whose delivered, incoming or admin differ. */
