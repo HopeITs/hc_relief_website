@@ -204,9 +204,34 @@ class FinanceReportTest extends TestCase
         $this->get("/ar/reports/finance/export?center={$this->center}")->assertNotFound();
     }
 
+    public function test_the_report_itself_is_exported_as_it_is_grouped_and_filtered(): void
+    {
+        $this->seedData();
+        $this->actingAs($this->account('fin', 'finance', $this->center));
+        $url = "/ar/reports/finance/summary?center={$this->center}&by=program&then=partner";
+        [$sheets, $all] = $this->sheetNames($this->get($url)->assertOk()->streamedContent());
+        $this->assertCount(2, $sheets);
+        $this->assertStringContainsString('107.5', $all);
+        [$filtered, $text] = $this->sheetNames($this->get($url.'&program[]='.$this->program2.'&kind=cash')->assertOk()->streamedContent());
+        $this->assertCount(2, $filtered);
+        $this->assertStringContainsString('برنامج ثانٍ', $text);
+        $this->assertStringNotContainsString('107.5', $text);
+        $csv = $this->get($url.'&format=csv')->assertOk()->streamedContent();
+        $this->assertStringContainsString('الممول', $csv);
+        $this->assertStringContainsString('107.50', $csv);
+        $this->assertStringContainsString('107.50', $this->get("/en/reports/finance/summary?center={$this->center}&format=pdf&then[]=x&by=bogus")->assertOk()->streamedContent());
+        $this->get($url.'&format=exe')->assertNotFound();
+        $this->assertSame(4, DB::table('account_audit_events')->where('event_type', 'exports.finance')->where('outcome', 'succeeded')->count());
+        $this->get('/ar/reports/finance?by=program&then=partner')->assertOk()->assertSee('reports/finance/summary?center='.$this->center.'&amp;by=program&amp;then=partner', false);
+    }
+
     public function test_export_is_limited_by_capability_and_center(): void
     {
         $this->seedData();
+        $this->actingAs($this->account('look2', 'viewer', $this->center))->get("/ar/reports/finance/summary?center={$this->center}")->assertForbidden();
+        $this->assertDatabaseHas('account_audit_events', ['event_type' => 'exports.finance', 'outcome' => 'denied']);
+        $this->actingAs($this->account('away0', 'administrator', $this->secondCenter()))->get("/ar/reports/finance/summary?center={$this->center}")->assertForbidden();
+        DB::table('centers')->where('code', 'TST')->update(['code' => 'TS0']);
         $this->actingAs($this->account('look', 'viewer', $this->center))->get("/ar/reports/finance/export?center={$this->center}&year=2026")->assertForbidden();
         $this->assertDatabaseHas('account_audit_events', ['event_type' => 'exports.payouts', 'outcome' => 'denied']);
         $other = $this->secondCenter();

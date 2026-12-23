@@ -17,7 +17,18 @@
         <div class="hc-field"><label class="hc-label" for="fin-then">{{ __('finance.then') }}</label>
             <select id="fin-then" class="hc-select" wire:model.live="then"><option value="">{{ __('finance.then_none') }}</option>@foreach(\App\Services\Reports\Finance\FinanceReport::GROUPS as $g)@if($g !== $report['by'])<option value="{{ $g }}">{{ __('finance.by_'.$g) }}</option>@endif @endforeach</select></div>
     </x-filters.deck>
-    <x-reports.stamp :at="$at"/>
+    <div class="hc-fin-head">
+        <x-reports.stamp :at="$at"/>
+        @if($canExport && $report['rows']->isNotEmpty())
+        @php($file = fn ($format) => route('reports.finance.summary', array_filter(['locale' => app()->getLocale(), 'center' => $centerId, 'by' => $report['by'], 'then' => $report['then'], 'kind' => $kind, 'year' => $year, 'program' => $program, 'budget' => $budget, 'partner' => $partner, 'format' => $format])))
+        <div class="hc-fin-files" role="group" aria-label="{{ __('finance.export_report') }}">
+            <span class="hc-hint">{{ __('finance.export_report') }}</span>
+            <x-hc.button variant="secondary" size="sm" icon="download" :href="$file('xlsx')">Excel</x-hc.button>
+            <x-hc.button variant="secondary" size="sm" icon="printer" :href="$file('pdf')" target="_blank" rel="noopener">PDF</x-hc.button>
+            <x-hc.button variant="secondary" size="sm" icon="download" :href="$file('csv')">CSV</x-hc.button>
+        </div>
+        @endif
+    </div>
 
     <div class="hc-tiles">
         @foreach(['cash_planned' => $fmt($t['cash_planned']), 'cash_delivered' => $fmt($t['cash_delivered']), 'cash_pending' => $fmt($t['cash_pending']), 'incoming' => $fmt($t['incoming']), 'admin' => $fmt($t['admin']), 'received_families' => number_format($t['received_families'])] as $key => $value)

@@ -6,6 +6,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BudgetExportController;
 use App\Http\Controllers\FamilyCardController;
 use App\Http\Controllers\FinanceExportController;
+use App\Http\Controllers\FinanceReportExportController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NeedsExportController;
@@ -122,6 +123,7 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
         Route::get('/reports/export/{report}', OperationsExportController::class)->where('report', '[a-z_]{3,40}')->middleware('throttle:20,1')->name('reports.export');
         Route::get('/reports/statistics', App\Livewire\Reports\Statistics\Index::class)->name('reports.statistics');
         Route::get('/reports/finance', App\Livewire\Reports\Finance\Index::class)->name('reports.finance');
+        Route::get('/reports/finance/summary', FinanceReportExportController::class)->middleware('throttle:20,1')->name('reports.finance.summary');
         Route::get('/reports/finance/export', FinanceExportController::class)->middleware('throttle:20,1')->name('reports.finance.export');
         Route::get('/visits', App\Livewire\Visits\Index::class)->name('visits.index');
         Route::get('/visits/create/{center}/{family}', App\Livewire\Visits\Editor::class)->whereNumber('center')->whereNumber('family')->name('visits.create');

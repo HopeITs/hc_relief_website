@@ -354,5 +354,7 @@ table .hc-lboard-pick input,.hc-lboard th input{inline-size:20px;block-size:20px
 .hc-portal-actions{display:flex;flex-wrap:wrap;gap:8px;margin-block-start:4px}
 @media (max-width:520px){.hc-stat strong{font-size:clamp(1rem,4.6vw,1.75rem);overflow-wrap:anywhere}}
 @media (max-width:520px){.hc-portal-money{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hc-fin-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-block-end:12px}
+.hc-fin-files{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 tr.hc-fin-part{background:color-mix(in srgb,var(--surface-2) 45%,transparent)}
 @media (min-width:761px){.hc-fin-part td:first-child{padding-inline-start:36px}}

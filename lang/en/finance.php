@@ -36,6 +36,7 @@ return [
     'reconcile' => 'Reconciliation with the balances ledger',
     'reconcile_ok' => 'Partner totals match the balances ledger for this year.',
     'reconcile_diff' => 'Differences with the balances ledger (possibly unapproved lists with recorded amounts):',
+    'export_report' => 'Export this report:', 'all_of_group' => 'Total',
     'export' => 'Export payout lists',
     'export_hint' => 'An Excel file with one sheet per partner.',
     'export_year' => 'All lists of the year',
