@@ -179,7 +179,7 @@ final class EligibilityEvaluator
         $hits = [];
         foreach ($centers as $center) {
             $this->authorize($actor, (int) $center);
-            DB::table('families')->where('center_id', $center)->whereNull('deleted_at')->orderBy('id')->chunkById(2000, function ($rows) use ($actor, $center, $year, &$hits) {
+            DB::table('families')->where('center_id', $center)->whereNull('deleted_at')->orderBy('id')->select('id')->chunkById(2000, function ($rows) use ($actor, $center, $year, &$hits) {
                 foreach ($this->evaluate($actor, (int) $center, $rows->pluck('id')->map(fn ($i) => (int) $i)->all(), $year) as $id => $r) {
                     $r['eligible'] && $hits[$id] = ['criterion_id' => $r['criterion_id'], 'criterion' => $r['criterion']];
                 }

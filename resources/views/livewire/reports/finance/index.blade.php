@@ -45,7 +45,7 @@
 
     <x-hc.card flush>
         <div class="hc-table-wrap">
-            <table class="hc-table stack">
+            <table class="hc-table stack hc-fin-table">
                 <caption class="sr-only">{{ __('finance.title') }}</caption>
                 <thead><tr>
                     <th scope="col">{{ __('finance.group') }}</th><th scope="col">{{ __('finance.distributions') }}</th><th scope="col">{{ __('finance.lists') }}</th><th scope="col">{{ __('finance.families') }}</th><th scope="col">{{ __('finance.received_families') }}</th>

@@ -358,4 +358,4 @@ table .hc-lboard-pick input,.hc-lboard th input{inline-size:20px;block-size:20px
 .hc-fin-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-block-end:12px}
 .hc-fin-files{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 tr.hc-fin-part{background:color-mix(in srgb,var(--surface-2) 45%,transparent)}
-@media (min-width:761px){.hc-fin-part td:first-child{padding-inline-start:36px}}
+@media (min-width:761px){.hc-fin-table th,.hc-fin-table td{padding-inline:9px}.hc-fin-table :is(th,td):first-child{padding-inline-start:16px}.hc-fin-table :is(th,td):last-child{padding-inline-end:16px}.hc-fin-part td:first-child{padding-inline-start:32px}}

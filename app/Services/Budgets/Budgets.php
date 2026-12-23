@@ -33,7 +33,8 @@ final class Budgets
 
     public function __construct(private AccountAccess $access, private AccountAuditTrail $audit, private SpreadsheetWriter $writer) {}
 
-    private function authorize(Account $actor, int $center, bool $manage = false): void
+    /** Stops with 403 when the account cannot see (or manage) the budgets of the center. */
+    public function authorize(Account $actor, int $center, bool $manage = false): void
     {
         AccountAccess::forget();
         abort_unless($this->access->check($actor, $center, 'balances.view') && (! $manage || $this->access->check($actor, $center, 'distributions.manage')), 403);

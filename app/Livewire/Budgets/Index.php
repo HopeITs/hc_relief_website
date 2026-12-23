@@ -53,7 +53,7 @@ class Index extends Component
     public function mount(): void
     {
         $this->centerId = $this->centerId ?: (int) app(AccountAccess::class)->centers(auth()->user(), 'balances.view')->first()?->id;
-        $this->service()->list(auth()->user(), $this->centerId);
+        $this->service()->authorize(auth()->user(), $this->centerId);
         if ($this->new && $this->budgetId === null && $this->service()->canManage(auth()->user(), $this->centerId)) {
             $this->create();
         }
@@ -67,7 +67,7 @@ class Index extends Component
     /** @return array<string, array<string, mixed>> */
     protected function askFields(): array
     {
-        $this->service()->list(auth()->user(), $this->centerId);
+        $this->service()->authorize(auth()->user(), $this->centerId);
         // every year a budget's period touches; an open end runs to this year
         $years = DB::table('budgets')->where('center_id', $this->centerId)->whereNull('deleted_at')->get(['starts_on', 'ends_on'])
             ->flatMap(fn ($b) => range((int) substr($b->starts_on, 0, 4), max((int) substr($b->starts_on, 0, 4), (int) substr($b->ends_on ?? now()->toDateString(), 0, 4))))
@@ -86,7 +86,7 @@ class Index extends Component
     public function updated(string $property): void
     {
         if ($property === 'centerId') {
-            $this->service()->list(auth()->user(), $this->centerId);
+            $this->service()->authorize(auth()->user(), $this->centerId);
             $this->back();
         }
     }

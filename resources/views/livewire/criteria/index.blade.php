@@ -71,8 +71,8 @@
     <x-hc.card style="margin-block-end:16px">
         <h2 style="margin-block-end:4px">{{ __('eligibility.current', ['year' => $currentYear]) }}</h2>
         <p class="muted">{{ __('eligibility.current_hint') }}</p>
-        <p style="margin-block:12px"><strong class="num" style="font-size:1.75rem">{{ number_format(array_sum($matches)) }}</strong> {{ __('eligibility.families_matching') }}</p>
-        @if($canFamilies && array_sum($matches) > 0)<x-hc.button icon="eye" :href="route('families.index', ['locale' => app()->getLocale(), 'filters' => ['eligibility' => 'inside']])">{{ __('eligibility.show_families') }}</x-hc.button>@endif
+        <p style="margin-block:12px">@if($matches === null)<span class="muted" role="status" wire:init="countFamilies">{{ __('eligibility.counting') }}</span>@else<strong class="num" style="font-size:1.75rem">{{ number_format(array_sum($matches)) }}</strong> {{ __('eligibility.families_matching') }}@endif</p>
+        @if($canFamilies && $matches !== null && array_sum($matches) > 0)<x-hc.button icon="eye" :href="route('families.index', ['locale' => app()->getLocale(), 'filters' => ['eligibility' => 'inside']])">{{ __('eligibility.show_families') }}</x-hc.button>@endif
     </x-hc.card>
     @endif
 
@@ -85,7 +85,7 @@
                 <span class="muted num">{{ $c->valid_from }} → {{ $c->valid_to }}</span>
                 @php($inUse = app(\App\Services\Eligibility\EligibilityEvaluator::class)->isInForce($c))
                 <x-hc.badge :tone="$inUse ? 'ok' : null">{{ __($inUse ? 'eligibility.in_use' : ($c->is_active ? 'eligibility.older_year' : 'eligibility.inactive')) }}</x-hc.badge>
-                @if($inUse && $canFamilies)<a class="row-link" href="{{ route('families.index', ['locale' => app()->getLocale(), 'filters' => ['eligibility' => 'c'.$c->id]]) }}">{{ __('eligibility.families_count', ['count' => $matches[$c->id] ?? 0]) }}</a>@endif
+                @if($inUse && $canFamilies)<a class="row-link" href="{{ route('families.index', ['locale' => app()->getLocale(), 'filters' => ['eligibility' => 'c'.$c->id]]) }}">{{ $matches === null ? __('eligibility.show_families') : __('eligibility.families_count', ['count' => $matches[$c->id] ?? 0]) }}</a>@endif
                 @if($c->program_code)<x-hc.badge>{{ $c->program_code }}</x-hc.badge>@endif</div>
             <div style="display:flex;gap:6px">
                 <x-hc.button variant="secondary" size="sm" icon="edit" wire:click="edit({{ $c->id }})">{{ __('eligibility.edit') }}</x-hc.button>

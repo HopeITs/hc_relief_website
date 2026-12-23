@@ -7,9 +7,11 @@ use App\Livewire\Families\Index as Families;
 use App\Models\Account;
 use App\Services\Eligibility\CriteriaEditor;
 use App\Services\Eligibility\EligibilityEvaluator;
+use App\Services\Eligibility\EligibilityFacts;
 use App\Services\Eligibility\EligibilityFields;
 use Database\Seeders\EligibilityCriteriaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
@@ -273,9 +275,19 @@ class EligibilityTest extends TestCase
         $this->family('OUT01', $this->age(30));
         $admin = $this->account('boss', 'administrator', $this->center);
         $elderly = DB::table('eligibility_criteria')->where('sort_order', 1)->value('id');
-        Livewire::actingAs($admin)->test(Index::class)->assertSet('matches', [$elderly => 1])
+        Livewire::actingAs($admin)->test(Index::class)->assertSet('matches', null)->assertSee(__('eligibility.counting'))->assertSeeHtml('wire:init="countFamilies"')
+            ->call('countFamilies')->assertSet('matches', [$elderly => 1])->assertDontSee(__('eligibility.counting'))
+            ->call('toggle', $elderly)->assertSet('matches', null)->call('countFamilies')->assertSet('matches', [])
+            ->call('toggle', $elderly)->call('countFamilies')->assertSet('matches', [$elderly => 1])
             ->assertSee(__('eligibility.current', ['year' => 2026]))->assertSee(__('eligibility.show_families'));
         Livewire::actingAs($admin)->test(Families::class)->set('filters.eligibility', 'c'.$elderly)->assertSee('IN001')->assertDontSee('OUT01');
+    }
+
+    public function test_an_age_counts_full_years_only(): void
+    {
+        $f = $this->family('AGE01', '2000-02-29');
+        $age = fn (string $day) => app(EligibilityFacts::class)->forFamilies($this->center, [$f], Carbon::parse($day.' 23:00'))[$f]['head_age'];
+        $this->assertSame([25, 26, 27, 28], [$age('2026-02-28'), $age('2026-03-01'), $age('2027-12-31'), $age('2028-02-29')]);
     }
 
     public function test_the_screen_creates_a_criterion_and_explains_a_family(): void

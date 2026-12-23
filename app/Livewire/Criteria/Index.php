@@ -6,6 +6,7 @@ use App\Services\AccountAccess;
 use App\Services\Eligibility\CriteriaEditor;
 use App\Services\Eligibility\EligibilityEvaluator;
 use App\Services\Eligibility\EligibilityFields;
+use App\Services\Reports\ReportCache;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -28,21 +29,21 @@ class Index extends Component
 
     public ?array $check = null;
 
-    /** @var array<int, int> criterion id => families of this account's centers that meet it now */
+    /** @var array<int, int>|null null until counted, after the page is open; criterion id => families of this account's centers that meet it now */
     #[Locked]
-    public array $matches = [];
+    public ?array $matches = null;
 
     public function mount(): void
     {
         abort_unless(app(CriteriaEditor::class)->can(auth()->user()), 403);
         $this->checkCenter = (int) app(AccountAccess::class)->centers(auth()->user(), 'families.view')->first()?->id;
-        $this->countFamilies();
     }
 
-    private function countFamilies(): void
+    /** Reads every family, so the page asks for it once it is on screen (wire:init) and the answer is kept until something changes. */
+    public function countFamilies(): void
     {
         $centers = app(AccountAccess::class)->centers(auth()->user(), 'families.view')->pluck('id')->map(fn ($i) => (int) $i)->all();
-        $this->matches = array_count_values(app(EligibilityEvaluator::class)->matchedCriteria(auth()->user(), $centers));
+        $this->matches = ReportCache::remember(['criteria-matches', $centers], fn () => array_count_values(app(EligibilityEvaluator::class)->matchedCriteria(auth()->user(), $centers)))['data'];
     }
 
     private function editor(): CriteriaEditor
@@ -120,7 +121,7 @@ class Index extends Component
         $this->editor()->save(auth()->user(), $this->editing, $this->form, $this->conditions);
         session()->flash('criteria_status', __('eligibility.saved'));
         $this->cancel();
-        $this->countFamilies();
+        $this->matches = null;
     }
 
     public function toggle(int $id): void
@@ -128,13 +129,13 @@ class Index extends Component
         $row = DB::table('eligibility_criteria')->where('id', $id)->first();
         abort_if($row === null, 404);
         $this->editor()->setActive(auth()->user(), $id, ! $row->is_active);
-        $this->countFamilies();
+        $this->matches = null;
     }
 
     public function remove(int $id): void
     {
         $this->editor()->delete(auth()->user(), $id);
-        $this->countFamilies();
+        $this->matches = null;
         session()->flash('criteria_status', __('eligibility.deleted'));
         if ($this->editing === $id) {
             $this->cancel();
