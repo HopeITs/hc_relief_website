@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Reports;
 
 use Closure;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use stdClass;
 
 /**
  * Keeps the numbers of a report screen until something is recorded again. Every change made through the site writes an audit event, so
@@ -24,7 +26,10 @@ final class ReportCache
      */
     public static function remember(array $key, Closure $calculate): array
     {
-        return Cache::remember(self::key($key), self::TTL, fn () => ['data' => $calculate(), 'at' => now()->format('H:i')]);
+        // Kept as text and restored here: the cache itself refuses objects (cache.serializable_classes), and a report is made of rows.
+        $text = Cache::remember(self::key($key), self::TTL, fn () => serialize(['data' => $calculate(), 'at' => now()->format('H:i')]));
+
+        return unserialize($text, ['allowed_classes' => [stdClass::class, Collection::class]]);
     }
 
     /** @param  array<mixed>  $key */
@@ -41,6 +46,6 @@ final class ReportCache
             ->whereNotIn('event_type', ['attachments.downloaded', 'payouts.printed', 'payouts.signature_viewed'])
             ->orderByDesc('id')->value('id');
 
-        return 'report:'.sha1(serialize([$key, app()->getLocale(), now()->toDateString(), (int) $version]));
+        return 'report-text:'.sha1(serialize([$key, app()->getLocale(), now()->toDateString(), (int) $version]));
     }
 }

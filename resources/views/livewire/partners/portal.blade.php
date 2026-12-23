@@ -16,12 +16,12 @@
     @foreach($partners as $p)
     <section aria-label="{{ __('partner_portal.money', ['year' => $year]) }}" style="margin-block-end:20px">
         <h2 class="hc-portal-title">{{ __('partner_portal.money', ['year' => $year]) }}@if($several) — <span dir="auto">{{ $p->name }}</span>@endif</h2>
-        <div class="hc-portal-money">
+        <x-hc.figures class="hc-portal-money">
             <x-hc.stat :label="__('partner_portal.incoming')" :value="$money($p->money['incoming'])" :note="(float) $p->money['opening'] != 0 ? __('partner_portal.opening', ['amount' => $money($p->money['opening'])]) : null"/>
             <x-hc.stat :label="__('budgets.delivered')" :value="$money($p->money['delivered'])"/>
             <x-hc.stat :label="__('budgets.admin')" :value="$money($p->money['admin'])" :note="(float) $p->money['adjustments_total'] != 0 ? __('partner_portal.adjustments', ['amount' => $money($p->money['adjustments_total'])]) : null"/>
             <x-hc.stat :label="__('budgets.remaining')" :value="$money($p->money['closing'])"/>
-        </div>
+        </x-hc.figures>
     </section>
     @endforeach
 

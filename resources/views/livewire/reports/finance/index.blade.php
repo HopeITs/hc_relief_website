@@ -30,11 +30,11 @@
         @endif
     </div>
 
-    <div class="hc-tiles">
+    <x-hc.figures class="hc-tiles">
         @foreach(['cash_planned' => $fmt($t['cash_planned']), 'cash_delivered' => $fmt($t['cash_delivered']), 'cash_pending' => $fmt($t['cash_pending']), 'incoming' => $fmt($t['incoming']), 'admin' => $fmt($t['admin']), 'received_families' => number_format($t['received_families'])] as $key => $value)
-            <div class="hc-tile"><span>{{ __('finance.'.$key) }}</span><strong class="num ltr">{{ $value }}</strong>@if($key === 'received_families')<small>{{ __('finance.families') }}: {{ number_format($t['families']) }}</small>@endif</div>
+            <div class="hc-tile"><span>{{ __('finance.'.$key) }}</span><x-hc.figure class="num" :value="$value"/>@if($key === 'received_families')<small>{{ __('finance.families') }}: {{ number_format($t['families']) }}</small>@endif</div>
         @endforeach
-    </div>
+    </x-hc.figures>
     @if($report['rows']->isNotEmpty() && (float) $t['cash_planned'] > 0)
         <div class="hc-report-grid">
             <x-reports.card :title="__('finance.chart')" span="12">

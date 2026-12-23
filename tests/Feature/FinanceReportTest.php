@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Livewire\Reports\Finance\Index;
 use App\Services\Reports\Finance\FinanceReport;
+use App\Services\Reports\Operations\OperationsReports;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -223,6 +224,27 @@ class FinanceReportTest extends TestCase
         $this->get($url.'&format=exe')->assertNotFound();
         $this->assertSame(4, DB::table('account_audit_events')->where('event_type', 'exports.finance')->where('outcome', 'succeeded')->count());
         $this->get('/ar/reports/finance?by=program&then=partner')->assertOk()->assertSee('reports/finance/summary?center='.$this->center.'&amp;by=program&amp;then=partner', false);
+    }
+
+    public function test_every_report_opens_again_from_the_cache_the_site_uses(): void
+    {
+        $this->seedData();
+        config(['cache.default' => 'database']);
+        $this->actingAs($this->account('fin', 'administrator', $this->center));
+        $pages = ['reports/finance', 'reports/finance?by=program&then=partner'];
+        foreach (OperationsReports::REPORTS as $report) {
+            $pages[] = 'reports?report='.$report.'&year[]=2026';
+        }
+        foreach (['family', ...\App\Livewire\Reports\Statistics\Index::PERSON_GROUPS] as $group) {
+            $pages[] = 'reports/statistics?group='.$group;
+        }
+        foreach ($pages as $page) {
+            $this->get('/ar/'.$page)->assertOk();
+            $kept = DB::table('cache')->where('key', 'like', '%report-text:%')->count();
+            $this->assertGreaterThan(0, $kept, $page);
+            $this->get('/ar/'.$page)->assertOk();
+            $this->assertSame($kept, DB::table('cache')->where('key', 'like', '%report-text:%')->count(), $page);
+        }
     }
 
     public function test_export_is_limited_by_capability_and_center(): void

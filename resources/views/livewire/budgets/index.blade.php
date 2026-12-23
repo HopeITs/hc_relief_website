@@ -8,7 +8,7 @@
         <div>
             @if($budget || $editing)<nav class="distribution-breadcrumb" aria-label="{{ __('distributions.navigation') }}"><x-hc.button variant="secondary" size="sm" :href="route('budgets.index', ['locale' => app()->getLocale(), 'center' => $centerId])">{{ __('budgets.back') }}</x-hc.button></nav>@endif
             <h1 dir="auto">{{ $budget ? $budget->name : __($editing ? 'budgets.new' : 'budgets.title') }}</h1>
-            <p>@if($budget)<span dir="auto">{{ $budget->funder }}</span> @if($budget->kind)· {{ __('distributions.kinds.'.$budget->kind) }} @endif· {{ $currencyName($budget->currency) }} · <span class="ltr">{{ substr($budget->starts_on, 0, 10) }}{{ $budget->ends_on ? ' — '.substr($budget->ends_on, 0, 10) : '' }}</span>@else{{ __('budgets.intro') }}@endif</p>
+            <p>@if($budget)<span dir="auto">{{ $budget->funder }}</span> @if($budget->kind)· {{ __('distributions.kinds.'.$budget->kind) }} @endif· {{ $currencyName($budget->currency) }} · <bdi dir="ltr" style="white-space:nowrap">{{ substr($budget->starts_on, 0, 10) }}{{ $budget->ends_on ? ' — '.substr($budget->ends_on, 0, 10) : '' }}</bdi>@else{{ __('budgets.intro') }}@endif</p>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px">
             @if($budget && !$editing)
@@ -98,14 +98,14 @@
     @elseif($budget)
     @if($budget->unallocated < 0)<div style="margin-block-end:16px"><x-hc.alert type="warning">{{ __('budgets.over', ['amount' => $money(-$budget->unallocated), 'currency' => $currencyName($budget->currency)]) }}</x-hc.alert></div>@endif
     @if($budget->issues)<div style="margin-block-end:16px"><x-hc.alert type="warning">{{ __('budgets.incomplete', ['count' => $budget->issues]) }}</x-hc.alert></div>@endif
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-block-end:16px">
+    <x-hc.figures style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-block-end:16px">
         <x-hc.stat :label="__('budgets.fields.amount')" :value="$money($budget->amount_cents)" />
         <x-hc.stat :label="__('budgets.planned')" :value="$money($budget->planned)" :note="$budget->draft ? __('budgets.draft_note', ['amount' => $money($budget->draft)]) : null" />
         <x-hc.stat :label="__('budgets.delivered')" :value="$money($budget->delivered)" />
         <x-hc.stat :label="__('budgets.admin')" :value="$money($budget->admin)" />
         <x-hc.stat :label="__('budgets.remaining')" :value="$money($budget->remaining)" />
         <x-hc.stat :label="__('budgets.unallocated')" :value="$money($budget->unallocated)" />
-    </div>
+    </x-hc.figures>
     <p class="hc-hint" style="margin-block-end:12px">{{ __('budgets.figures_hint') }}</p>
     @if($budget->notes)<p dir="auto" style="margin-block-end:12px">{{ $budget->notes }}</p>@endif
     <x-hc.card flush>

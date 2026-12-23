@@ -85,14 +85,14 @@
     <div style="margin-block-end:16px"><x-hc.alert type="warning">{{ __('payouts.open_event_draft') }}</x-hc.alert></div>
     @endif
 
-    <div class="hc-norecv" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-block-end:16px">
+    <x-hc.figures class="hc-norecv" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-block-end:16px">
         <x-hc.stat :label="__('payouts.rows')" :value="number_format($h->rows)" />
         <x-hc.stat :label="__('payouts.received_count')" :value="number_format($h->received)" />
         @if($isCash)
         <x-hc.stat :label="__('payouts.total')" :value="number_format((float) $h->total, 2)" />
         <x-hc.stat :label="__('payouts.received_total')" :value="number_format((float) $h->received_total, 2)" />
         @endif
-    </div>
+    </x-hc.figures>
     @if($h->rows > 0 && $h->state !== 'draft')
     <div class="hc-recv">
         <div class="hc-recv-text">{{ __('payouts.progress', ['received' => number_format($h->received), 'rows' => number_format($h->rows)]) }}</div>
