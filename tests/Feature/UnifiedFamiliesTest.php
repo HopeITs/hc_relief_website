@@ -142,7 +142,7 @@ class UnifiedFamiliesTest extends TestCase
 
     public function test_ticks_are_applied_together_and_an_unknown_word_in_a_sentence_does_not_empty_the_list(): void
     {
-        \Livewire\Livewire::actingAs($this->admin)->test(\App\Livewire\Families\Index::class)
+        Livewire::actingAs($this->admin)->test(Index::class)
             ->call('applyChoices', ['filters.active' => ['no'], 'filters.program' => [(string) $this->program], 'filters.nope' => ['1']])
             ->assertSet('filters.active', 'no')->assertSee('UF-B')->assertDontSee('UF-C')
             ->call('clearTable')->set('search', 'العائلات غير الفعالة قزحية')->call('runSearchBox')
