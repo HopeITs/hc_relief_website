@@ -85,6 +85,8 @@ class FamilyCardTest extends TestCase
 
         $this->assertSame([], $cards->card($user, $this->center, $this->family, $year + 1, 'ar')->months);
         $this->assertSame($token, DB::table('families')->where('id', $this->family)->value('qr_token'), 'the token is made once');
+        DB::table('families')->where('id', $this->family)->update(['mobile' => '0999111222']);
+        $this->get('/ar/families/'.$this->center.'/'.$this->family.'/card')->assertOk()->assertSee('الرقم')->assertDontSee('0999111222');
         $this->get('/ar/families/'.$this->center.'/'.$this->family.'/card?note='.urlencode('ساحة <b>فرحات'))->assertOk()->assertSee('AA0001')->assertSee('كانون الثاني')
             ->assertSee('caritas-poland.png')->assertSee('105mm 148mm')->assertSee('ساحة <b>فرحات');
     }

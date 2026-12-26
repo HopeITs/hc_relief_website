@@ -36,7 +36,8 @@
                 <div class="line">رمز العائلة: <b><span class="ltr">{{ $c->code }}</span></b></div>
                 <div class="line">اسم المستفيد: <b @class(['long' => mb_strlen($c->receiver) > 20])>{{ $c->receiver }}&nbsp;</b></div>
                 <div class="line">اسم المستفيد الثاني: <b @class(['long' => mb_strlen($c->second) > 15])>{{ $c->second }}&nbsp;</b></div>
-                <div class="line">الرقم: <b><span class="ltr">{{ $c->mobile }}</span>&nbsp;</b></div>
+                {{-- Left for the pen until it is known which number is meant (task board, K1). --}}
+                <div class="line">الرقم: <b>&nbsp;</b></div>
             </div>
             {!! $c->svg !!}
         </div>

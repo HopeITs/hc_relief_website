@@ -124,7 +124,7 @@ final class FamilyCards
         $families = DB::table('families as f')->join('family_enrollments as e', 'e.family_id', '=', 'f.id')
             ->join('partner_programs as pp', 'pp.id', '=', 'e.partner_program_id')->join('partners as pa', 'pa.id', '=', 'pp.partner_id')->join('programs as pr', 'pr.id', '=', 'pp.program_id')
             ->where('f.center_id', $center)->whereIn('f.id', $ids ?: [0])->whereNull('f.deleted_at')->where('e.is_active', true)->whereNull('e.deleted_at')
-            ->get(['f.id', 'f.code', 'f.city_id', 'f.mobile', 'pr.id as program_id', 'pr.code as program', 'pr.name_ar as program_name', 'pr.logo_path as program_logo',
+            ->get(['f.id', 'f.code', 'f.city_id', 'pr.id as program_id', 'pr.code as program', 'pr.name_ar as program_name', 'pr.logo_path as program_logo',
                 'pa.id as partner_id', 'pa.name_ar as partner', 'pa.logo_path as partner_logo'])->keyBy('id');
         $receivers = DB::table('family_members as fm')->join('people as p', 'p.id', '=', 'fm.person_id')->whereIn('fm.family_id', $ids ?: [0])->where('fm.is_receiver', true)->whereNull('fm.deleted_at')->whereNull('fm.left_on')
             ->orderBy('fm.id')->selectRaw("fm.family_id, TRIM(CONCAT_WS(' ', p.first_name, p.father_name, p.last_name)) as n")->get()->groupBy('family_id');
@@ -140,7 +140,7 @@ final class FamilyCards
             // Only what this card's funder gives: a family that moved from one program to another keeps the other card's payments off this one.
             $rows = ($payouts[$id] ?? collect())->where('program_id', $f->program_id)->values();
             $names = ($receivers[$id] ?? collect())->pluck('n');
-            $cards[] = (object) ['design' => $design, 'code' => FamilyCodes::show($f->code, $f->city_id), 'receiver' => (string) $names->get(0), 'second' => (string) $names->get(1), 'mobile' => (string) $f->mobile,
+            $cards[] = (object) ['design' => $design, 'code' => FamilyCodes::show($f->code, $f->city_id), 'receiver' => (string) $names->get(0), 'second' => (string) $names->get(1),
                 'partner' => $f->partner, 'partner_logo' => AttachmentStore::logoUrl('partner', (int) $f->partner_id, $f->partner_logo),
                 'program' => $f->program_name, 'program_logo' => AttachmentStore::logoUrl('program', (int) $f->program_id, $f->program_logo),
                 'svg' => $this->svg(route('scan.show', ['locale' => $locale, 'token' => $this->tokenFor($actor, $center, $id)]), $design === 'mcc' ? '#1f6fb2' : '#000000'),
