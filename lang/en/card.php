@@ -1,7 +1,8 @@
 <?php
 
 return [
-    'how_many' => 'How many distributions go on the back of the card?', 'make_back' => 'Make the card', 'members' => 'Members', 'distributions' => 'Distributions',
+    'print' => 'Print', 'bulk' => 'Print cards', 'center' => 'Center', 'partner' => 'Partner', 'pick' => 'Choose a partner', 'year' => 'Year', 'paper' => 'Paper', 'paper_a4' => 'A4 (several cards to a page)', 'paper_card' => 'Card size', 'note' => 'Extra line in the instructions (optional)', 'show' => 'Show', 'empty' => 'This partner has no active families.',
+    'range' => 'Cards :from to :to of :total', 'previous' => 'Previous', 'next' => 'Next', 'duplex' => 'Print on both sides, flipped on the long edge, at 100% with no margins.',
     'title' => 'Scan a receipt card', 'intro' => 'Scan the QR code on the family card (or type the family code) and its receipt is recorded in the current list.',
     'code_label' => 'Code or link', 'scan_button' => 'Record receipt', 'camera' => 'Open the camera', 'camera_off' => 'Stop the camera', 'camera_denied' => 'Camera permission was refused; allow the camera for this site in the browser settings and try again.', 'camera_none' => 'No camera was found on this device.', 'camera_failed' => 'The camera could not start; type the code instead.',
     'list_label' => 'List', 'auto_list' => 'Automatic (today\'s appointment or this month\'s distribution)',

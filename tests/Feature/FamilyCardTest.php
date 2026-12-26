@@ -61,24 +61,61 @@ class FamilyCardTest extends TestCase
         $this->assertSame('A0001', DB::table('families')->where('id', $this->family)->value('code'), 'the stored code never changes');
     }
 
-    public function test_a_card_makes_one_token_with_a_qr_and_asks_for_the_count_when_nothing_is_generated(): void
+    public function test_a_card_makes_one_token_and_marks_the_months_of_the_family(): void
     {
         $user = auth()->user();
         $cards = app(FamilyCards::class);
-        $card = $cards->card($user, $this->center, $this->family, null, 'ar');
-        $this->assertSame('AA0001', $card['code']);
-        $this->assertStringContainsString('<svg', $card['svg']);
+        $year = (int) now()->year;
+        $card = $cards->card($user, $this->center, $this->family, $year, 'ar');
+        $this->assertSame(['cp', 'AA0001', 'جهة'], [$card->design, $card->code, $card->partner]);
+        $this->assertStringStartsWith('<svg', $card->svg);
         $token = DB::table('families')->where('id', $this->family)->value('qr_token');
         $this->assertSame(24, strlen($token));
-        $cards->card($user, $this->center, $this->family, null, 'ar');
-        $this->assertSame($token, DB::table('families')->where('id', $this->family)->value('qr_token'), 'the token is made once');
-        $this->assertCount(1, $card['rows']);
-        $this->get('/ar/families/'.$this->center.'/'.$this->family.'/card')->assertOk()->assertSee('AA0001');
+        $this->assertSame([now()->month], array_keys($card->months));
+        $this->assertNull($card->months[now()->month]->date, 'no appointment yet: the date is left for the pen');
+        $this->assertFalse($card->months[now()->month]->received);
 
-        DB::table('payout_list_items')->where('family_id', $this->family)->delete();
-        $empty = $cards->card($user, $this->center, $this->family, null, 'ar');
-        $this->assertTrue($empty['needs_count']);
-        $this->assertSame(8, $cards->card($user, $this->center, $this->family, 8, 'ar')['blank']);
+        $slot = ['center_id' => $this->center, 'distribution_partner_id' => $this->list, 'slot_date' => now()->toDateString(), 'start_time' => '15:30', 'created_at' => now(), 'updated_at' => now()];
+        DB::table('distribution_slots')->insert($slot);
+        DB::table('payout_list_items')->where('family_id', $this->family)->update(['is_received' => true]);
+        $month = $cards->card($user, $this->center, $this->family, $year, 'ar')->months[now()->month];
+        $this->assertSame([now()->toDateString(), '15:30', true], [$month->date, $month->time, $month->received]);
+        DB::table('distribution_slots')->insert(['slot_date' => now()->addDay()->toDateString()] + $slot);
+        $this->assertNull($cards->card($user, $this->center, $this->family, $year, 'ar')->months[now()->month]->date, 'two appointments: which one is the family\'s is not known');
+
+        $this->assertSame([], $cards->card($user, $this->center, $this->family, $year + 1, 'ar')->months);
+        $this->assertSame($token, DB::table('families')->where('id', $this->family)->value('qr_token'), 'the token is made once');
+        $this->get('/ar/families/'.$this->center.'/'.$this->family.'/card?note='.urlencode('ساحة <b>فرحات'))->assertOk()->assertSee('AA0001')->assertSee('كانون الثاني')
+            ->assertSee('caritas-poland.png')->assertSee('105mm 148mm')->assertSee('ساحة <b>فرحات');
+    }
+
+    public function test_an_mcc_family_gets_the_mcc_card_without_the_other_funders_payments(): void
+    {
+        $mcc = (int) DB::table('programs')->where('code', 'MCC')->value('id');
+        $link = DB::table('partner_programs')->insertGetId(['center_id' => $this->center, 'partner_id' => DB::table('partners')->value('id'), 'program_id' => $mcc, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('family_enrollments')->where('family_id', $this->family)->update(['partner_program_id' => $link]);
+        $card = app(FamilyCards::class)->card(auth()->user(), $this->center, $this->family, (int) now()->year, 'ar');
+        $this->assertSame(['mcc', []], [$card->design, $card->payments]);
+        $this->get('/ar/families/'.$this->center.'/'.$this->family.'/card')->assertOk()->assertSee('Cash Aid Program')->assertSee('الدفعة التاسعة')->assertDontSee('caritas-poland.png')->assertSee('105mm 74mm');
+    }
+
+    public function test_all_the_cards_of_a_partner_are_printed_together_by_center(): void
+    {
+        $link = (int) DB::table('partner_programs')->value('id');
+        $url = '/ar/families/cards?center='.$this->center.'&link='.$link;
+        $this->get('/ar/families/cards')->assertOk()->assertSee('جهة')->assertDontSee('AA0001');
+        $this->get($url)->assertOk()->assertSee('210mm 297mm')->assertSeeInOrder(['AA0001', 'AA0002']);
+        $this->assertSame(2, DB::table('families')->whereNotNull('qr_token')->count());
+        $this->assertSame(1, DB::table('account_audit_events')->where('event_type', 'families.cards_printed')->count());
+
+        DB::table('family_enrollments')->where('family_id', $this->other)->update(['is_active' => false]);
+        $this->get($url)->assertOk()->assertDontSee('AA0002');
+
+        $foreign = $this->secondCenter();
+        $this->get('/ar/families/cards?center='.$foreign.'&link='.$link)->assertForbidden();
+        $this->actingAs($this->account('elsewhere', 'administrator', $foreign));
+        $this->get($url)->assertForbidden();
+        $this->get('/ar/families/cards?center='.$foreign.'&link='.$link)->assertOk()->assertDontSee('AA0001');
     }
 
     public function test_a_family_without_an_active_program_gets_no_card(): void
