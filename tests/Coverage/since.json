@@ -3,7 +3,20 @@
         "command:accounts:scoped": "N10",
         "command:reports:reference": "N10",
         "command:site:save": "N10",
-        "command:site:restore": "N10"
+        "command:site:restore": "N10",
+        "screen:Visits/FromVisit": "C13",
+        "action:Visits/FromVisit@show": "C13",
+        "button:Visits/FromVisit@show": "C13",
+        "action:Visits/FromVisit@attachmentsChanged": "C16",
+        "action:Families/Profile@editFlag": "C11",
+        "button:Families/Profile@editFlag": "C11",
+        "action:Families/Profile@close": "C11",
+        "button:Families/Profile@close": "C11",
+        "action:Families/Profile@openLink": "C12",
+        "button:Families/Profile@openLink": "C12"
     },
-    "moved": {}
+    "moved": {
+        "action:Families/Profile@selectTab": "screen:Families/Profile",
+        "button:Families/Profile@selectTab": "screen:Families/Profile"
+    }
 }

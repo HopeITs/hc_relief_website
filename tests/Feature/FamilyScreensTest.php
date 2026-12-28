@@ -90,7 +90,7 @@ class FamilyScreensTest extends TestCase
         [$center,$editor,$viewer,$id] = $this->setupFamilies();
         $page = Livewire::actingAs($editor)->test(Profile::class, ['center' => $center, 'family' => $id])
             ->set('flagStates.approval', true)->set('flagNotes.approval', 'Approved screen note')->call('saveFlag', 'approval')->assertHasNoErrors();
-        $page->call('saveFlag', 'approval')->call('selectTab', 'history')->assertSee('Approved screen note');
+        $page->call('saveFlag', 'approval')->assertSee('Approved screen note');
         $this->assertSame(1, DB::table('family_status_events')->where('family_id', $id)->count());
         Livewire::actingAs($viewer)->test(Profile::class, ['center' => $center, 'family' => $id])->call('saveFlag', 'approval')->assertForbidden();
     }
@@ -99,7 +99,7 @@ class FamilyScreensTest extends TestCase
     {
         [$center,$editor,,$id] = $this->setupFamilies();
         $other = app(FamilyService::class)->save($editor, $center, null, ['code' => 'F010']);
-        $page = Livewire::actingAs($editor)->test(Profile::class, ['center' => $center, 'family' => $id])->set('relatedSearch', 'F010')->assertSee('F010')
+        $page = Livewire::actingAs($editor)->test(Profile::class, ['center' => $center, 'family' => $id])->call('openLink')->set('relatedSearch', 'F010')->assertSee('F010')
             ->set('otherFamily', $other)->set('cohabitationNote', 'Shared address')->call('linkFamily')->assertHasNoErrors()->assertSee('Shared address');
         $this->assertDatabaseHas('families', ['id' => $id, 'lives_with_other_family' => true]);
         $page->call('unlinkFamily', $other)->assertHasNoErrors();
@@ -122,10 +122,10 @@ class FamilyScreensTest extends TestCase
         [$center,$editor,$viewer,$id] = $this->setupFamilies();
         $person = DB::table('people')->insertGetId(['center_id' => $center, 'first_name' => 'UI Person', 'national_number' => 'SECRET-ID', 'is_beneficiary' => true]);
         DB::table('family_members')->insert(['center_id' => $center, 'family_id' => $id, 'person_id' => $person, 'is_receiver' => true]);
-        Livewire::actingAs($viewer)->test(Profile::class, ['center' => $center, 'family' => $id])->call('selectTab', 'people')->assertSee('UI Person')->assertDontSee('SECRET-ID');
+        Livewire::actingAs($viewer)->test(Profile::class, ['center' => $center, 'family' => $id])->assertSee('UI Person')->assertDontSee('SECRET-ID');
         DB::table('account_center_capabilities')->where('account_id', $viewer->id)->where('capability', 'people.view')->update(['revoked_at' => now()]);
         AccountAccess::forget();
-        Livewire::actingAs($viewer)->test(Profile::class, ['center' => $center, 'family' => $id])->call('selectTab', 'people')->assertForbidden();
+        Livewire::actingAs($viewer)->test(Profile::class, ['center' => $center, 'family' => $id])->assertDontSee('UI Person')->assertDontSee('id="family-people"', false);
     }
 
     public function test_stale_form_cannot_save_after_manage_permission_is_revoked(): void

@@ -100,7 +100,7 @@ class ModuleIntegrationTest extends TestCase
         }
     }
 
-    public function test_family_tabs_link_to_the_actual_related_module_pages(): void
+    public function test_family_sections_link_to_the_actual_related_module_pages(): void
     {
         $this->actingAs($this->admin);
         foreach (['ar', 'en'] as $locale) {
@@ -109,7 +109,7 @@ class ModuleIntegrationTest extends TestCase
             $links = ['people' => ['people.show', 'person'], 'visits' => ['visits.show', 'visit'],
                 'payouts' => ['payouts.show', 'distributionPartner'], 'complaints' => ['complaints.show', 'complaint']];
             foreach (array_keys(Workspace::TABS) as $tab) {
-                $page->call('selectTab', $tab)->assertOk();
+                $page->assertSee('id="family-'.$tab.'"', false);
                 if (isset($links[$tab])) {
                     [$route, $record] = $links[$tab];
                     $parameter = $record === 'distributionPartner' ? 'partner' : $record;
