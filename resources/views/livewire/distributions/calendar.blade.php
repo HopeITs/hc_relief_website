@@ -19,21 +19,21 @@
     .cal-date{display:flex;justify-content:space-between;align-items:center;gap:4px;border:0;background:none;color:inherit;cursor:pointer;padding:2px 4px;border-radius:6px;font-weight:700;font-variant-numeric:tabular-nums}
     .cal-date:hover{background:var(--brand-soft)}.cal-day.is-today .cal-date{background:var(--brand-fill);color:var(--brand-ink)}
     .cal-count{display:none;font-size:.7rem;border-radius:999px;padding:0 6px;background:var(--brand-soft);color:var(--brand)}
-    .cal-chip,.cal-more{border:0;border-inline-start:3px solid var(--line-strong);background:var(--surface-2);color:inherit;border-radius:4px;padding:2px 6px;font-size:.74rem;text-align:start;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .cal-chip,.cal-more{border:1px solid var(--line-strong);background:var(--surface-2);color:inherit;border-radius:4px;padding:2px 6px;font-size:.74rem;text-align:start;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .cal-more{border:0;background:none;color:var(--muted)}
-    .cal-screen .cal-f2f,.cal-f2f{border-inline-start-color:var(--brand)}.cal-screen .cal-mpc,.cal-mpc{border-inline-start-color:var(--ink-2)}
+    .cal-screen .cal-f2f,.cal-f2f{border-color:var(--brand)}.cal-screen .cal-mpc,.cal-mpc{border-color:var(--ink-2)}
     .cal-screen .is-cancelled{opacity:.55;text-decoration:line-through}
     .cal-flag{display:inline-block;font-weight:700;color:var(--warn);margin-inline-end:4px}
     .cal-agenda section{padding:12px 16px;border-block-start:1px solid var(--line)}.cal-agenda h2{font-weight:700;margin-block-end:8px}
     .cal-agenda ul,.cal-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-    .cal-agenda li,.cal-list li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-inline-start:3px solid var(--line-strong);padding-inline-start:10px}
+    .cal-agenda li,.cal-list li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line-strong);border-radius:var(--radius-sm);padding:4px 10px}
     .cal-row{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;border:0;background:none;color:inherit;cursor:pointer;text-align:start;padding:4px 0}
     .cal-badges{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
     .cal-form{display:grid;gap:12px;margin-block-start:20px;padding-block-start:16px;border-block-start:1px solid var(--line)}.cal-form h3{font-weight:700}
     .cal-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
     .cal-day[data-add]{cursor:pointer;position:relative}.cal-day[data-add]::after{content:attr(data-add);position:absolute;inset-block-end:4px;inset-inline-end:8px;font-size:1.3rem;line-height:1;color:var(--brand);opacity:0;transition:opacity .15s;pointer-events:none}.cal-day[data-add]:hover::after{opacity:1}
     .cal-partners{border:0;margin:0;padding:0;min-width:0;display:grid;gap:8px}.cal-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-    .cal-partner{display:grid;gap:2px;justify-items:start;text-align:start;min-height:52px;padding:6px 10px;border:1px solid var(--line-strong);border-inline-start-width:3px;border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);font:inherit;font-weight:700;font-size:.88rem;cursor:pointer;transition:background .15s,border-color .15s}
+    .cal-partner{display:grid;gap:2px;justify-items:start;text-align:start;min-height:52px;padding:6px 10px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);font:inherit;font-weight:700;font-size:.88rem;cursor:pointer;transition:background .15s,border-color .15s}
     .cal-partner:hover{background:var(--surface-2)}.cal-partner small{font-weight:400;font-size:.76rem;color:var(--ok)}.cal-partner small.is-none{color:var(--muted)}
     .cal-partner.is-on{background:var(--brand-soft);border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
     .cal-many{display:flex;gap:8px;align-items:center;font-size:.85rem;color:var(--muted);cursor:pointer;min-height:32px}
@@ -43,7 +43,8 @@
     .cal-busy{grid-column:1/-1;display:flex;gap:6px;align-items:center;margin:0;font-size:.82rem;color:var(--warn);font-weight:700}
     .cal-more-times,.cal-submit{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
     @keyframes cal-in{from{opacity:0;transform:translateY(-4px)}}@media (prefers-reduced-motion:reduce){.cal-time{animation:none}}
-    @media (max-width:767px){.cal-day{min-height:56px}.cal-chip,.cal-more{display:none}.cal-count{display:inline}.cal-weekday{font-size:.62rem;padding:4px 0;text-align:center;text-overflow:clip;letter-spacing:-.02em}}
+    .cal-short{display:none}
+    @media (max-width:767px){.cal-long{display:none}.cal-short{display:inline}.cal-screen .hc-card:has(.cal-grid){margin-inline:-14px;border-inline:0}.cal-day{min-height:56px;padding-inline:0}.cal-date{min-width:44px}.cal-chip,.cal-more{display:none}.cal-count{display:inline}.cal-weekday{padding:4px 0;text-align:center}}
     </style>
     @endonce
     <header class="hc-page-head">
@@ -95,7 +96,7 @@
 
         @if($view === 'month')
         <div class="cal-grid">
-            @for($i = 0; $i < 7; $i++)<div class="cal-weekday">{{ $from->addDays($i)->locale($loc)->isoFormat('dddd') }}</div>@endfor
+            @for($i = 0; $i < 7; $i++)<div class="cal-weekday"><span class="cal-long">{{ $from->addDays($i)->locale($loc)->isoFormat('dddd') }}</span><span class="cal-short">{{ $from->addDays($i)->locale($loc)->isoFormat('ddd') }}</span></div>@endfor
             @for($date = $from; $date <= $to; $date = $date->addDay())
                 @php($iso = $date->toDateString())
                 @php($slots = $byDay->get($iso, collect()))

@@ -62,7 +62,7 @@
 .hc-guided-anchor { scroll-margin-block-start: calc(var(--header-h) + 72px); }
 
 /* X7 T1b: "what this stage needs" under the next-step box (same card look as .hc-pj-attention, calm accent). */
-.hc-pj-needs { display: grid; gap: 8px; padding: 12px 18px; background: var(--surface); border: 1px solid var(--line); border-inline-start: 4px solid var(--line); border-radius: var(--radius); }
+.hc-pj-needs { display: grid; gap: 8px; padding: 12px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .hc-pj-needs h2 { font-size: .95rem; }
 .hc-pj-needs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
 .hc-pj-needs li { display: flex; align-items: flex-start; gap: 10px; min-height: 30px; font-size: .92rem; }

@@ -37,7 +37,7 @@ nav[role="navigation"] :is(a, button, span[aria-disabled] > span, span[aria-curr
     :is(.hc-check, .hc-column-list label, .hc-ms-panel li label, .hc-all-check, .hc-all-options label, .people-check, .hc-choice label, .hc-list-filters label, .cal-many, .hc-filter-option) { min-height: 44px; align-items: center; }
     .hc-ms-panel input[type="checkbox"] { margin-block-start: 0; }
     .hc-lboard-pick { min-height: 44px; }
-    :is(.people-check, .people-radios label, label:has(> input[type="checkbox"], > input[type="radio"])) { min-height: 44px; }
+    :is(.people-check, .people-radios label, label:has(> input[type="checkbox"], > input[type="radio"])) { min-width: 44px; min-height: 44px; }
     /* a tick box alone in a table cell: the empty space around it presses it too */
     .hc-table :is(td, th) > input[type="checkbox"], .hc-field > input[type="checkbox"] { appearance: none; inline-size: 44px; block-size: 44px; margin: -8px; border: 0; background: linear-gradient(var(--surface), var(--surface)) center / 18px 18px no-repeat, linear-gradient(var(--field-border), var(--field-border)) center / 20px 20px no-repeat; }
     .hc-table :is(td, th) > input[type="checkbox"]:checked, .hc-field > input[type="checkbox"]:checked { background: linear-gradient(var(--brand-fill), var(--brand-fill)) center / 20px 20px no-repeat; }

@@ -59,11 +59,8 @@
 .hc-w-more { align-self: center; margin-block: 4px 12px; }
 
 .hc-queue { list-style: none; margin: 0; padding: 0; }
-.hc-task { display: flex; align-items: center; gap: 12px; padding: 10px 20px; border-block-start: 1px solid var(--line); text-decoration: none; color: inherit; border-inline-start: 3px solid transparent; }
+.hc-task { display: flex; align-items: center; gap: 12px; padding: 10px 20px; border-block-start: 1px solid var(--line); text-decoration: none; color: inherit; }
 .hc-task:hover { background: var(--surface-2); }
-.hc-task.is-overdue { border-inline-start-color: var(--danger); }
-.hc-task.is-today { border-inline-start-color: var(--warn); }
-.hc-task.is-week { border-inline-start-color: var(--info); }
 .hc-task-icon { display: inline-grid; place-items: center; inline-size: 34px; block-size: 34px; border-radius: 10px; background: var(--surface-2); color: var(--ink-2); flex: none; }
 .hc-task.is-overdue .hc-task-icon { background: var(--danger-soft); color: var(--danger); }
 .hc-task.is-today .hc-task-icon { background: var(--warn-soft); color: var(--warn); }

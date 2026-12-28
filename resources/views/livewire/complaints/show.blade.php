@@ -75,7 +75,7 @@
         <h2 style="margin-block-end:8px">{{ __('complaints.timeline') }}</h2>
         <ol style="list-style:none;padding:0;margin:0;display:grid;gap:10px">
             @foreach($updates as $u)
-            <li wire:key="u-{{ $u->id }}" style="padding-inline-start:12px;border-inline-start:3px solid var(--line-strong)">
+            <li wire:key="u-{{ $u->id }}" style="padding-block-start:10px;border-block-start:1px solid var(--line)">
                 <div class="muted">{{ $u->occurred_at }} · {{ $u->account_name ?: __('complaints.unknown_actor') }}@if($u->status) · {{ __('complaints.statuses.'.$u->status) }}@endif</div>
                 <div dir="auto" style="white-space:pre-line">{{ $line($u) }}</div>
             </li>

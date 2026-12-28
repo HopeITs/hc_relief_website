@@ -128,7 +128,14 @@
 .hc-pages small { color: var(--muted); }
 .hc-pin { flex: none; }
 .hc-header .hc-brand { min-width: 44px; justify-content: center; }
-@media (max-width: 767px) { .hc-header { gap: 4px; padding-inline: 10px; } .hc-header-actions { gap: 0; } }
+/* On a phone the language is in the account menu, so the logo keeps a readable width. */
+.hc-lang-menu { display: none; }
+@media (max-width: 767px) {
+    .hc-header { gap: 4px; padding-inline: 10px; }
+    .hc-header-actions { gap: 0; }
+    .hc-header .hc-lang-top { display: none; }
+    .hc-dropdown .hc-lang-menu { display: flex; }
+}
 .hc-pin[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
 @media (min-width: 1024px) {
     body:is(.is-rail, html.rail-pending *) .hc-nav-title { display: none; }
