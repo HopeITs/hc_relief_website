@@ -156,7 +156,9 @@ window.__audit = (options = {}) => {
         if ((field || el.matches('button')) && !off(el)) {
             const around = backdrop(el.parentElement);
             const inside = backdrop(el);
-            if (around && inside && (field || (parseFloat(s.borderTopWidth) > 0 && (rgba(s.borderTopColor)[3] ?? 1) > 0))) {
+            // A field without a line of its own inside a framed box (the search box): the box is its edge.
+            const framed = field && parseFloat(s.borderTopWidth) === 0 && [el.parentElement, el.parentElement?.parentElement].some((p) => p && parseFloat(style(p).borderTopWidth) > 0 && backdrop(p.parentElement) && ratio(over(rgba(style(p).borderTopColor), backdrop(p.parentElement)), backdrop(p.parentElement)) >= 2.98);
+            if (!framed && around && inside && (field || (parseFloat(s.borderTopWidth) > 0 && (rgba(s.borderTopColor)[3] ?? 1) > 0))) {
                 const edge = parseFloat(s.borderTopWidth) > 0 ? ratio(over(rgba(s.borderTopColor), around), around) : 1;
                 const best = Math.max(edge, ratio(inside, around));
                 if (best < 2.98) add('border', el, `${best.toFixed(2)} of 3`);

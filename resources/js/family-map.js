@@ -77,11 +77,12 @@ if (!customElements.get('family-locations-map')) customElements.define('family-l
             canvas.setAttribute('aria-label', this.getAttribute('hint')); this.append(canvas);
             this.map = L.map(canvas, {preferCanvas: true}).setView([36.2021, 37.1343], 12);
             L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(this.map);
+            const brand = getComputedStyle(document.documentElement).getPropertyValue('--brand-fill').trim();
             const bounds = [];
             for (const point of points) {
                 const pair = [point.latitude, point.longitude]; bounds.push(pair);
                 const link = document.createElement('a'); link.textContent = point.code; link.href = point.url;
-                L.circleMarker(pair, {radius: 7, color: '#BE1F24', fillColor: '#BE1F24', fillOpacity: 0.75, weight: 2})
+                L.circleMarker(pair, {radius: 7, color: brand, fillColor: brand, fillOpacity: 0.75, weight: 2})
                     .addTo(this.map).bindPopup(link).bindTooltip(point.code);
             }
             if (bounds.length) this.map.fitBounds(bounds, {padding: [25, 25], maxZoom: 16});

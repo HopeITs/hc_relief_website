@@ -10,7 +10,7 @@ document.addEventListener('alpine:init', () => {
             c.width = Math.round(w * ratio); c.height = Math.round(h * ratio);
             this.ctx = c.getContext('2d');
             this.ctx.scale(ratio, ratio);
-            this.ctx.lineWidth = 2.5; this.ctx.lineCap = 'round'; this.ctx.lineJoin = 'round'; this.ctx.strokeStyle = '#111';
+            this.ctx.lineWidth = 2.5; this.ctx.lineCap = 'round'; this.ctx.lineJoin = 'round'; this.ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--paper-ink').trim();
             c.style.touchAction = 'none';
         },
         point(e) { const r = this.$refs.pad.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; },

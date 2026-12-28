@@ -1,0 +1,50 @@
+/* R05: what every page shares, imported last. Second text on the grey background is darker, everything pressed by a finger is 44px. */
+
+/* ------------------------------------------------------------------ second text on grey */
+.hc-table th, .hc-table tfoot, .hc-chip, .hc-filter-panel, .hc-badge, .hc-week li, .survey-retired, .balance-editing-row, .balance-editor, .hc-desk-editbar, .hc-list-bar, .cal-day.is-outside, .hc-calc { --muted: var(--muted-on-soft); }
+::placeholder, .hc-input::placeholder, .hc-ask input::placeholder { color: var(--placeholder); opacity: 1; }
+
+/* ------------------------------------------------------------------ a button looks like a button, a link is underlined */
+.hc-btn-ghost.hc-btn { background: var(--surface); }
+.hc-tabs button, .hc-stage-tabs .hc-btn { border: 1px solid var(--field-border); }
+.hc-tabs { padding: 0; gap: 8px; border: 0; background: none; }
+.hc-tabs button { background: var(--surface); min-height: 44px; }
+:is(.hc-tabs button, .hc-stage-tabs .hc-btn, .survey-tabs .hc-btn):is([aria-pressed="true"], [aria-selected="true"], [aria-current]) { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.hc-chip { border-color: var(--field-border); }
+.hc-column-reset.hc-column-reset { border: 1px solid var(--field-border); border-radius: var(--radius-sm); justify-content: center; }
+.hc-link, .hc-ms-clear, .row-link:hover { text-decoration: underline; }
+
+/* ------------------------------------------------------------------ pages of a long list (Livewire's own pager) */
+nav[role="navigation"] :is(a, button, span[aria-disabled] > span, span[aria-current] > span) { min-width: 40px; min-height: 40px; align-items: center; justify-content: center; }
+
+/* ------------------------------------------------------------------ phone: a list of choices stands above the bottom bar, never past the edge */
+@media (max-width: 767px) {
+    .hc-ms-panel { position: fixed; z-index: 45; inset-inline: 12px; inset-block: auto calc(var(--bottombar-h, 0px) + 12px); width: auto; max-height: 70dvh; overflow-y: auto; box-shadow: var(--shadow-lg); }
+}
+.hc-guided-step .t, .hc-task-text strong, .hc-task-text small { white-space: normal; overflow: visible; }
+.hc-table td .hc-input:not([type="checkbox"]) { min-width: 120px; }
+
+/* ------------------------------------------------------------------ touch */
+@media (max-width: 1279px), (pointer: coarse) {
+    .hc-btn, .hc-btn-sm, .hc-chip, .hc-filter-chip, .hc-ms-button, .hc-dropdown button, .hc-dropdown a, .hc-guided-step, .hc-cmdk-item, .hc-tabs button, .hc-nav-section > .hc-nav-group { min-height: 44px; }
+    :is(.hc-input, .hc-select, .hc-textarea, .hc-ts .hc-input, .hc-ts .hc-select, .hc-sort-mobile .hc-select, .hc-ask input, .hc-ts-box .hc-ts-search, .hc-col-filters .hc-input) { min-height: 44px; }
+    .hc-icon-btn, .hc-password-toggle, .hc-w-tools .hc-btn { min-width: 44px; min-height: 44px; }
+    .hc-brand { min-height: 44px; }
+    .hc-w-tools { inset-block-start: -22px; }
+    .hc-table th .hc-sort { min-width: 44px; min-height: 44px; }
+    .hc-table th:has(.hc-sort) { padding-block: 0; }
+    .row-link, .hc-link, .hc-ms-clear, .hc-stamp button, .hc-auth-row a, a.hc-hint, .hc-attn a, .hc-card a:not(.hc-btn, .hc-nav-link, .hc-stat-w, .hc-link-w, .hc-task, .hc-chip), .hc-table td > a:not(.hc-btn) { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
+    :is(.hc-check, .hc-column-list label, .hc-ms-panel li label, .hc-all-check, .hc-all-options label, .people-check, .hc-choice label, .hc-list-filters label, .cal-many, .hc-filter-option) { min-height: 44px; align-items: center; }
+    .hc-ms-panel input[type="checkbox"] { margin-block-start: 0; }
+    .hc-lboard-pick { min-height: 44px; }
+    :is(.people-check, .people-radios label, label:has(> input[type="checkbox"], > input[type="radio"])) { min-height: 44px; }
+    /* a tick box alone in a table cell: the empty space around it presses it too */
+    .hc-table :is(td, th) > input[type="checkbox"], .hc-field > input[type="checkbox"] { appearance: none; inline-size: 44px; block-size: 44px; margin: -8px; border: 0; background: linear-gradient(var(--surface), var(--surface)) center / 18px 18px no-repeat, linear-gradient(var(--field-border), var(--field-border)) center / 20px 20px no-repeat; }
+    .hc-table :is(td, th) > input[type="checkbox"]:checked, .hc-field > input[type="checkbox"]:checked { background: linear-gradient(var(--brand-fill), var(--brand-fill)) center / 20px 20px no-repeat; }
+    .hc-table :is(td, th) > input[type="checkbox"]:checked::after, .hc-field > input[type="checkbox"]:checked::after { content: ''; display: block; inline-size: 6px; block-size: 11px; margin: 14px auto 0; border: solid var(--brand-ink); border-width: 0 2px 2px 0; rotate: 45deg; }
+    .hc-field:has(> input[type="checkbox"]) { justify-items: start; }
+    details > summary { min-height: 44px; align-content: center; }
+    nav[role="navigation"] :is(a, button, span[aria-disabled] > span, span[aria-current] > span) { min-width: 44px; min-height: 44px; }
+    .cal-date, .cal-chip, .cal-has button { min-height: 44px; }
+}
+input[type="checkbox"], input[type="radio"] { inline-size: 20px; block-size: 20px; flex: none; accent-color: var(--brand-fill); }

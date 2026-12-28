@@ -50,7 +50,7 @@
 .balances-screen .balance-adjustments li{display:flex;gap:16px;flex-wrap:wrap;padding-block:12px;border-block-end:1px solid var(--line)}
 .balances-screen .balance-adjustments p{margin:0;overflow-wrap:anywhere}
 .balances-screen .balance-adjustment-amount{font-weight:600;min-width:120px;text-align:end}
-@media(max-width:700px){
+@media(max-width:767px){
     .balances-screen .balance-heading{align-items:flex-start}
     .balances-screen .balance-controls{width:100%}
     .balances-screen .balance-ledger{grid-template-columns:minmax(0,1fr)}

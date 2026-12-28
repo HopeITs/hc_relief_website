@@ -18,6 +18,6 @@
 .accounts-module .accounts-wide { grid-column:1/-1; }
 .accounts-module .accounts-notice { margin-block-end:18px; }
 .accounts-module .hc-input:disabled { background:var(--surface-2); opacity:.8; }
-@media(max-width:700px) { .accounts-module .accounts-filters,.accounts-module .accounts-fields { grid-template-columns:minmax(0,1fr); } .accounts-module .accounts-role-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 12px; } .accounts-module .accounts-footer .hc-btn { flex:1; } }
+@media(max-width:767px) { .accounts-module .accounts-filters,.accounts-module .accounts-fields { grid-template-columns:minmax(0,1fr); } .accounts-module .accounts-role-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 12px; } .accounts-module .accounts-footer .hc-btn { flex:1; } }
 </style>
 @endonce

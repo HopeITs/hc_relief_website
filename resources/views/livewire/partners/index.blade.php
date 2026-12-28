@@ -33,7 +33,7 @@
                         <td data-label="{{ __('partners.fields.name_ar') }}">
                             <div style="display:flex;gap:12px;align-items:center">
                                 @php($logo = App\Services\Attachments\AttachmentStore::logoUrl('partner', $row->id, $row->logo_path))
-                                @if($logo)<img src="{{ $logo }}" alt="" width="36" height="36" loading="lazy" style="object-fit:contain;border-radius:var(--radius-sm);background:var(--surface)">@else<span aria-hidden="true" style="display:inline-grid;place-items:center;width:36px;height:36px;border-radius:var(--radius-sm);background:var(--brand-soft);color:var(--brand-ink);font-weight:600">{{ mb_substr($row->name_ar, 0, 1) }}</span>@endif
+                                @if($logo)<img src="{{ $logo }}" alt="" width="36" height="36" loading="lazy" style="object-fit:contain;border-radius:var(--radius-sm);background:var(--surface)">@else<span aria-hidden="true" style="display:inline-grid;place-items:center;width:36px;height:36px;border-radius:var(--radius-sm);background:var(--brand-soft);color:var(--ink);font-weight:600">{{ mb_substr($row->name_ar, 0, 1) }}</span>@endif
                                 <div><strong dir="rtl">{{ $row->name_ar }}</strong>@if($row->name_en)<div class="muted" dir="ltr" style="font-size:.85rem">{{ $row->name_en }}</div>@endif</div>
                             </div>
                         </td>

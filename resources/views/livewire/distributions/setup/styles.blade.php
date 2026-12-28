@@ -21,7 +21,7 @@
 .distribution-screen .distribution-editor .hc-field{min-width:0}
 .distribution-screen .distribution-editor li{min-width:0;overflow-wrap:anywhere}
 .distribution-screen .distribution-editor .hc-btn{white-space:normal}
-@media(max-width:700px){
+@media(max-width:767px){
  .distribution-screen .distribution-editor{padding:16px}
  .distribution-screen .distribution-editor-head{align-items:flex-start}
  .distribution-screen .distribution-editor-head>div:first-child{width:100%}

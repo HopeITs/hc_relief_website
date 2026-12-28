@@ -1,6 +1,6 @@
 {{--
-    X7: drawer. A side drawer for a short form inside a Livewire component: rendered only while open (the component decides), slides from
-    the inline end (left in Arabic, right in English) and becomes a bottom sheet on phones. Focus is trapped while open and returns to the
+    A window in the middle of the screen for a short form or details inside a Livewire component (R05; it was a side drawer): rendered
+    only while open (the component decides). Focus is trapped while open and returns to the
     button that opened it; Esc, the backdrop and the close button call the component's `close` method. Built on the shared .hc-drawer.
 --}}
 @props(['id', 'title', 'close' => 'close', 'closeLabel' => __('ui.close')])

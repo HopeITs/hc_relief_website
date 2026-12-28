@@ -251,7 +251,7 @@
             <div x-show="mode === 'signature'" x-data="signaturePad()" x-cloak wire:ignore.self data-empty="{{ __('payouts.sign_empty') }}"><div style="display:grid;gap:12px">
                 <p class="hc-hint">{{ __('payouts.sign_hint') }}</p>
                 <div wire:ignore>
-                    <canvas x-ref="pad" role="img" aria-label="{{ __('payouts.sign_pad') }}" style="width:100%;height:260px;border:2px dashed var(--line);border-radius:var(--radius-sm);background:#fff;cursor:crosshair;touch-action:none"
+                    <canvas x-ref="pad" role="img" aria-label="{{ __('payouts.sign_pad') }}" style="width:100%;height:260px;border:2px dashed var(--line);border-radius:var(--radius-sm);background:var(--paper);cursor:crosshair;touch-action:none"
                             @pointerdown.prevent="start($event)" @pointermove.prevent="move($event)" @pointerup="end()" @pointercancel="end()" @pointerleave="end()"></canvas>
                 </div>
                 @error('signature')<x-hc.alert type="danger">{{ $message }}</x-hc.alert>@enderror
