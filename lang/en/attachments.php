@@ -3,7 +3,7 @@
 return [
     'title' => 'Attachments',
     'page_title' => 'All attachments',
-    'page_intro' => 'Scanned paper documents of every family, person, visit, partner, program, distribution and complaint, in one place.',
+    'page_intro' => 'Scanned paper documents of every family, person, visit, partner, donor, distribution and complaint, in one place.',
     'private_hint' => 'Files are private. Only staff allowed to view this section in the center can open them.',
     'button' => 'Attachments', 'button_count' => 'Attachments · :count', 'button_label' => 'Attachments of :name',
     'file' => 'file', 'choose' => 'Choose files', 'upload' => 'Upload', 'uploading' => 'Uploading…',
@@ -25,7 +25,7 @@ return [
     'empty_filtered' => 'No attachments match the search.', 'clear_filters' => 'Clear filters',
     'owners' => [
         'family' => 'Family', 'person' => 'Person', 'visit' => 'Visit', 'partner' => 'Partner',
-        'program' => 'Program / donor', 'distribution' => 'Distribution', 'complaint' => 'Complaint',
+        'program' => 'Donor', 'distribution' => 'Distribution', 'complaint' => 'Complaint',
     ],
     'logo' => 'Logo', 'no_logo' => 'No logo', 'add_logo' => 'Add logo', 'replace_logo' => 'Replace logo', 'remove_logo' => 'Remove logo',
     'logo_rules' => 'PNG, JPG or WEBP, up to :size MB.',

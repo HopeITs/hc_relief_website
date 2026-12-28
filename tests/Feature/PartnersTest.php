@@ -65,7 +65,7 @@ class PartnersTest extends TestCase
         $center = $this->seedBase();
         $this->partner($center, 'كنيسة مار إلياس');
         $viewer = $this->account('reader', 'viewer', $center);
-        $this->actingAs($viewer)->get('/ar/partners')->assertOk()->assertSee('الجهات')->assertSee('كنيسة مار إلياس')->assertDontSee('إضافة جهة');
+        $this->actingAs($viewer)->get('/ar/partners')->assertOk()->assertSee('الشركاء')->assertSee('كنيسة مار إلياس')->assertDontSee('إضافة شريك');
         $this->get('/en/partners')->assertOk()->assertSee('Partners')->assertSee('dir="ltr"', false);
         $this->get('/ar')->assertSee(route('partners.index', ['locale' => 'ar']), false);
 

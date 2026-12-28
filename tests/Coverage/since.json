@@ -3,7 +3,19 @@
         "command:accounts:scoped": "N10",
         "command:reports:reference": "N10",
         "command:site:save": "N10",
-        "command:site:restore": "N10"
+        "command:site:restore": "N10",
+        "screen:Pages/Index": "A16",
+        "screen:Pages/Pinned": "A16",
+        "action:Pages/Index@togglePin": "A16",
+        "button:Pages/Index@togglePin": "A16",
+        "address:GET /{locale}/pages": "A16",
+        "route:pages.index": "A16",
+        "menu:all_pages": "A16",
+        "menu:complaints_report": "A5",
+        "menu:funders": "A5",
+        "menu:indicators": "A5",
+        "menu:receipts": "A5",
+        "menu:team_output": "A5"
     },
     "moved": {}
 }

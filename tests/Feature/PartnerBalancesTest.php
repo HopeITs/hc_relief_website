@@ -168,7 +168,7 @@ class PartnerBalancesTest extends TestCase
     {
         $dp = $this->list('2026-03-01', '300', '20', ['100']);
         $this->actingAs($this->admin);
-        $this->get('/ar/balances?year=2026')->assertOk()->assertSee('أرصدة الجهات')->assertSee('كنيسة الأمل')->assertSee('180.00');
+        $this->get('/ar/balances?year=2026')->assertOk()->assertSee('أرصدة الشركاء')->assertSee('كنيسة الأمل')->assertSee('180.00');
         $this->get('/en/balances?year=2026')->assertOk()->assertSee('Partner balances')->assertSee('dir="ltr"', false);
         $t = Livewire::test(Index::class)->set('year', 2026)->call('select', $this->partner)->assertSee('توزيع 2026');
         $t->set("figures.$dp.admin_cost", '30')->call('saveFigures', $dp)->assertHasNoErrors();

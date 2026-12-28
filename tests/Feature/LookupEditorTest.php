@@ -24,8 +24,8 @@ class LookupEditorTest extends TestCase
         $this->get('/en/lookups')->assertRedirect('/en/login');
         $this->actingAs($this->account('viewer', 'viewer', $center))->get('/en/lookups')->assertForbidden();
         $this->actingAs($this->account('editor', 'data_entry', $center));
-        $this->get('/en/lookups')->assertOk()->assertSee('Lists and programs')->assertSee('shared by all centers');
-        $this->get('/ar/lookups')->assertOk()->assertSee('القوائم والبرامج')->assertSee('dir="rtl"', false);
+        $this->get('/en/lookups')->assertOk()->assertSee('Lookup lists')->assertSee('shared by all centers');
+        $this->get('/ar/lookups')->assertOk()->assertSee('القوائم المساعدة')->assertSee('dir="rtl"', false);
     }
 
     public function test_every_approved_list_can_be_created_with_its_special_fields(): void

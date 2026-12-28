@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Livewire\Families\Profile;
+use App\Livewire\Reports\Operations\Index as Operations;
 use App\Models\Account;
 use App\Services\AccessRoles;
 use App\Services\AccountAccess;
@@ -86,13 +87,14 @@ class ModuleIntegrationTest extends TestCase
                             || (isset($definition['or']) && in_array($definition['or'], AccessRoles::capabilities($role), true));
                         $allowed = $allowed && ! (isset($definition['not']) && in_array($definition['not'], AccessRoles::capabilities($role), true));
                         $this->assertSame($allowed, $items->has($definition['key']), $role.': '.$definition['key']);
-                        $url = route($definition['route'], ['locale' => $locale]);
+                        $url = route($definition['route'], ['locale' => $locale] + ($definition['query'] ?? []));
                         if ($allowed) {
                             $this->assertSame($url, $items[$definition['key']]['url']);
-                            $this->assertNull($items[$definition['key']]['task']);
                             $this->get($url)->assertOk();
                         } else {
-                            $this->get($url)->assertForbidden();
+                            // A choice on a page the role may open (team output is one report) falls back to that page's own choice.
+                            isset($definition['query']) && in_array('reports.view', AccessRoles::capabilities($role), true) && $definition['route'] === 'reports.index'
+                                ? Livewire::withQueryParams($definition['query'])->test(Operations::class)->assertSet('report', 'age_gender') : $this->get($url)->assertForbidden();
                         }
                     }
                 }

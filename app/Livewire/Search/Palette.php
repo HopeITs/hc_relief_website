@@ -47,8 +47,9 @@ class Palette extends Component
         foreach (Navigation::for(auth()->user()) as $group) {
             foreach ($group as $page) {
                 $title = __('hc.nav_'.$page['key']);
-                if ($page['url'] !== null && ($term === '' || mb_stripos($title, $term) !== false)) {
-                    $items['pages'][] = ['title' => $title, 'meta' => null, 'url' => $page['url'], 'icon' => $page['icon']];
+                $about = __('hc.about_'.$page['key']);
+                if ($term === '' ? $page['list'] : mb_stripos($title.' '.$about, $term) !== false) {
+                    $items['pages'][] = ['title' => $title, 'meta' => $term === '' ? null : $about, 'url' => $page['url'], 'icon' => $page['icon']];
                 }
             }
         }

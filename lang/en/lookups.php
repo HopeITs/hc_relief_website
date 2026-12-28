@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Lists and programs',
+    'title' => 'Lookup lists',
     'intro' => 'Maintain Arabic and English names, display order and availability.',
     'list' => 'List', 'center' => 'Permission center', 'search' => 'Search names',
     'global_scope' => 'This list is shared by all centers. Changes apply everywhere.',
@@ -28,14 +28,14 @@ return [
     ],
     'fields' => [
         'name_ar' => 'Arabic name', 'name_en' => 'English name', 'sort_order' => 'Display order',
-        'is_active' => 'Active', 'code' => 'Code', 'funder_name' => 'Funder name',
+        'is_active' => 'Active', 'code' => 'Code', 'funder_name' => 'Donor name',
         'disease_category_id' => 'Disease category', 'is_fatal' => 'Serious disease',
         'is_disability' => 'Disability', 'severity_scale' => 'Severity scale',
         'is_active_member' => 'Counts as an active family member', 'min_age' => 'Minimum age', 'max_age' => 'Maximum age',
     ],
     'scales' => ['none' => 'None', 'general' => 'General', 'motor' => 'Motor', 'visual' => 'Visual', 'hearing' => 'Hearing', 'cancer' => 'Cancer'],
     'tables' => [
-        'programs' => 'Programs', 'attachment_categories' => 'Attachment categories', 'denominations' => 'Denominations', 'areas' => 'Areas',
+        'programs' => 'Donors', 'attachment_categories' => 'Attachment categories', 'denominations' => 'Denominations', 'areas' => 'Areas',
         'nationalities' => 'Nationalities', 'relations' => 'Family relationships', 'marital_statuses' => 'Marital statuses',
         'education_levels' => 'Education levels', 'education_types' => 'Education types', 'education_fields' => 'Education fields',
         'home_types' => 'Home types', 'displacement_statuses' => 'Displacement statuses', 'bed_statuses' => 'Bed statuses',

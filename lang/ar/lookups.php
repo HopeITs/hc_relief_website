@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'القوائم والبرامج',
+    'title' => 'القوائم المساعدة',
     'intro' => 'إدارة الأسماء بالعربية والإنجليزية وترتيب العرض والتفعيل.',
     'list' => 'القائمة', 'center' => 'مركز الصلاحية', 'search' => 'البحث في الأسماء',
     'global_scope' => 'هذه القائمة مشتركة بين جميع المراكز. تطبّق التغييرات في كل المراكز.',
@@ -28,14 +28,14 @@ return [
     ],
     'fields' => [
         'name_ar' => 'الاسم بالعربية', 'name_en' => 'الاسم بالإنجليزية', 'sort_order' => 'ترتيب العرض',
-        'is_active' => 'مفعّل', 'code' => 'الرمز', 'funder_name' => 'الجهة الممولة',
+        'is_active' => 'مفعّل', 'code' => 'الرمز', 'funder_name' => 'اسم الجهة الممولة',
         'disease_category_id' => 'تصنيف المرض', 'is_fatal' => 'مرض خطير',
         'is_disability' => 'إعاقة', 'severity_scale' => 'مقياس الشدة',
         'is_active_member' => 'يُحتسب فرداً فعالاً في العائلة', 'min_age' => 'العمر الأدنى', 'max_age' => 'العمر الأقصى',
     ],
     'scales' => ['none' => 'دون مقياس', 'general' => 'عام', 'motor' => 'حركي', 'visual' => 'بصري', 'hearing' => 'سمعي', 'cancer' => 'سرطان'],
     'tables' => [
-        'programs' => 'البرامج', 'attachment_categories' => 'تصنيفات المرفقات', 'denominations' => 'الطوائف', 'areas' => 'المناطق',
+        'programs' => 'الممولون', 'attachment_categories' => 'تصنيفات المرفقات', 'denominations' => 'الطوائف', 'areas' => 'المناطق',
         'nationalities' => 'الجنسيات', 'relations' => 'صلة القرابة', 'marital_statuses' => 'الحالات الاجتماعية',
         'education_levels' => 'المستويات التعليمية', 'education_types' => 'أنواع التعليم', 'education_fields' => 'مجالات التعليم',
         'home_types' => 'أنواع السكن', 'displacement_statuses' => 'حالات النزوح', 'bed_statuses' => 'حالات الأسرّة',
@@ -47,6 +47,6 @@ return [
         'residences' => 'أماكن الإقامة', 'visit_types' => 'أنواع الزيارات', 'visitors' => 'الزوار',
         'work_kinds' => 'أنواع العمل', 'work_positions' => 'المناصب', 'work_places' => 'أماكن العمل',
         'work_sectors' => 'قطاعات العمل', 'experience_levels' => 'مستويات الخبرة', 'employment_types' => 'أنواع التوظيف',
-        'partner_groups' => 'مجموعات الجهات', 'age_ranges' => 'الفئات العمرية', 'cities' => 'المدن',
+        'partner_groups' => 'مجموعات الشركاء', 'age_ranges' => 'الفئات العمرية', 'cities' => 'المدن',
     ],
 ];

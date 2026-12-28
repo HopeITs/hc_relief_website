@@ -73,7 +73,7 @@ final class DeskWidgets
         }
         foreach (Navigation::for($actor) as $items) {
             foreach ($items as $item) {
-                if ($item['url'] !== null && $item['key'] !== 'home') {
+                if ($item['key'] !== 'home') {
                     $out['go:'.$item['key']] = ['group' => 'shortcuts', 'kind' => 'link', 'size' => 's', 'icon' => $item['icon'], 'route' => null, 'url' => $item['url'], 'nav' => $item['key']];
                 }
             }
@@ -130,7 +130,7 @@ final class DeskWidgets
 
     public function reset(Account $actor): void
     {
-        DB::table('account_desk_layouts')->where('account_id', $actor->id)->delete();
+        DB::table('account_desk_layouts')->where('account_id', $actor->id)->update(['widgets' => null, 'updated_at' => now()]);
     }
 
     // ---------------------------------------------------------------- data

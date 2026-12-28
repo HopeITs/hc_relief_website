@@ -31,7 +31,7 @@ return [
         'tasks' => 'Visits, complaints, approvals and appointments, most urgent first.', 'stage' => 'Where the distribution stands and how much is received.', 'attention' => 'Things that look missing or late, each with a page to fix it.', 'week' => 'Distribution appointments in the next seven days.',
         'activity' => 'The latest entries of the event log.', 'partner_lists' => 'The payout lists of your partner and their receipt progress.',
         'suitable_unvisited' => 'No completed visit in a year', 'visits_due' => 'Scheduled for today or earlier', 'visits_week' => 'Scheduled within 7 days', 'visits_month' => 'Completed since the start of the month', 'my_complaints' => 'Assigned to you', 'unassigned_complaints' => 'New or under review', 'open_complaints' => 'New or under review',
-        'active_families' => 'Linked to a program', 'new_families' => 'Since the start of the month', 'families_total' => 'All registered', 'people_total' => 'All registered',
+        'active_families' => 'Linked to a donor', 'new_families' => 'Since the start of the month', 'families_total' => 'All registered', 'people_total' => 'All registered',
         'lists_pending' => 'Payout lists not yet approved', 'receipts_month' => 'Recorded since the start of the month', 'slots_upcoming' => 'Within 7 days', 'slots_unapproved' => 'Within 3 days', 'slots_overdue' => 'Date passed within the last 60 days',
         'orphan_payouts' => 'Payout rows waiting for a family code', 'distributions_year' => 'Since the start of the year', 'denied_today' => 'Recorded in the event log',
     ],

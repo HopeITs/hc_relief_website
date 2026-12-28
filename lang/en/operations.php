@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Operations reports', 'intro' => 'People by age and gender, distribution comparison, work schedule, operating indicators and staff productivity. Finance reports have their own page and complaint reports live under Complaints.',
-    'reports_label' => 'Reports', 'center' => 'Center', 'program' => 'Program', 'all_programs' => 'All programs', 'partner' => 'Partner', 'all_partners' => 'All partners', 'distribution' => 'Distribution', 'choose' => 'Choose…', 'year' => 'Year', 'from' => 'From', 'to' => 'To',
+    'reports_label' => 'Reports', 'center' => 'Center', 'program' => 'Donor', 'all_programs' => 'All donors', 'partner' => 'Partner', 'all_partners' => 'All partners', 'distribution' => 'Distribution', 'choose' => 'Choose…', 'year' => 'Year', 'from' => 'From', 'to' => 'To',
     'reports' => ['age_gender' => 'People by age and gender', 'distribution_age_gender' => 'Distribution by age and gender', 'compare' => 'Distribution comparison', 'schedule' => 'Work schedule', 'indicators' => 'Operating indicators', 'productivity' => 'Staff productivity', 'received_families' => 'Families that received, by date'],
     'scope' => 'Families', 'scope_all' => 'All families', 'scope_active' => 'Active families only',
     'age_range' => 'Age range', 'age_unknown' => 'No birth date', 'male' => 'Male', 'female' => 'Female', 'unspecified' => 'Unspecified', 'total' => 'Total',
@@ -16,7 +16,7 @@ return [
     'chart_cash_note' => 'Bars compare counts. Cash delivered is shown separately in the table.',
     'groups' => ['families' => 'Families', 'people' => 'People', 'visits' => 'Visits', 'distributions' => 'Distributions', 'complaints' => 'Complaints'],
     'indicators' => [
-        'families_total' => 'All families', 'families_active' => 'Active families (linked to a program)', 'families_inactive' => 'Inactive families', 'families_shared_housing' => 'Families sharing housing', 'families_visited' => 'Families with a completed visit', 'families_never_visited' => 'Families without a completed visit', 'families_inside_criteria' => 'Families inside the criteria',
+        'families_total' => 'All families', 'families_active' => 'Active families (linked to a donor)', 'families_inactive' => 'Inactive families', 'families_shared_housing' => 'Families sharing housing', 'families_visited' => 'Families with a completed visit', 'families_never_visited' => 'Families without a completed visit', 'families_inside_criteria' => 'Families inside the criteria',
         'members_active' => 'Active members', 'members_beneficiaries' => 'Beneficiary members', 'members_male' => 'Male', 'members_female' => 'Female', 'members_children' => 'Children under 18', 'members_elderly' => 'Aged 65 and over',
         'visits_total' => 'All visits', 'visits_done' => 'Completed visits', 'visits_scheduled' => 'Scheduled visits', 'visits_cancelled' => 'Cancelled visits',
         'distributions_total' => 'Distributions', 'lists_approved' => 'Approved lists', 'families_received' => 'Families that received', 'cash_delivered' => 'Cash delivered',

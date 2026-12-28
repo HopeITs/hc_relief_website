@@ -90,8 +90,11 @@ class CenterAccessTest extends TestCase
         $viewer = $this->account('viewer', 'viewer', $aleppo);
         $admin = $this->account('admin', 'administrator', $aleppo);
         $this->actingAs($viewer)->get('/ar');
-        $this->assertArrayNotHasKey('admin', Navigation::for($viewer));
-        $this->assertArrayHasKey('admin', Navigation::for($admin));
+        $keys = fn ($account) => collect(Navigation::for($account))->flatten(1)->pluck('key');
+        foreach (['accounts', 'lookups', 'audit', 'budgets', 'scan', 'micro_check'] as $key) {
+            $this->assertNotContains($key, $keys($viewer), $key);
+            $this->assertContains($key, $keys($admin), $key);
+        }
         $this->actingAs($admin)->get('/ar')->assertOk()->assertSee(__('hc.nav_accounts', [], 'ar'));
     }
 }

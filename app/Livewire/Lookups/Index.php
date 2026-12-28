@@ -9,6 +9,7 @@ use App\Services\Lookups\LookupEditor;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -16,6 +17,7 @@ class Index extends Component
 {
     use WithPagination;
 
+    #[Url]
     public string $table = 'programs';
 
     public int $centerId = 0;

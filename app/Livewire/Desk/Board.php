@@ -120,7 +120,7 @@ class Board extends Component
             'catalogue' => $catalogue,
             'buckets' => $desk->buckets($user, $this->centerId),
             'partnerLists' => isset($available['partner_lists']) ? count($desk->partnerLists($user, $this->centerId)) : 0,
-            'isDefault' => ! DB::table('account_desk_layouts')->where('account_id', $user->id)->exists(),
+            'isDefault' => ! DB::table('account_desk_layouts')->where('account_id', $user->id)->whereNotNull('widgets')->exists(),
         ]);
     }
 }

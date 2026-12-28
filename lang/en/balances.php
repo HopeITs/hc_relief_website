@@ -28,7 +28,7 @@ return [
     'empty' => 'No movements in this year',
     'empty_hint' => 'Partners appear when amounts of their distributions, adjustments or a closing are recorded.',
     'distribution' => 'Distribution',
-    'program' => 'Program',
+    'program' => 'Donor',
     'date' => 'Date',
     'running' => 'Remaining after',
     'save_figures' => 'Save amounts',

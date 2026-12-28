@@ -58,6 +58,15 @@ document.addEventListener('alpine:init', () => {
     }));
 });
 
+// A group of the menu: open when the open page is in it, otherwise as it was left on this device.
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('hcNavGroup', (key, here) => ({
+        open: here,
+        init() { try { const left = localStorage.getItem('hc.nav.' + key); if (!here && left !== null) this.open = left === '1'; } catch { /* storage is off: the server's choice stays */ } },
+        toggle() { this.open = !this.open; try { localStorage.setItem('hc.nav.' + key, this.open ? '1' : '0'); } catch { /* same */ } },
+    }));
+});
+
 // "My desk": the cards an account hides or reorders, remembered in this browser.
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('deskCards', (store, keys) => ({

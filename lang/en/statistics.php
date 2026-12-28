@@ -7,7 +7,7 @@ return [
     'open' => 'Detailed statistics',
     'groups_label' => 'Statistic groups',
     'groups' => ['family' => 'Families', 'energy' => 'Energy', 'aid' => 'Aid', 'people' => 'People', 'work' => 'Work', 'health' => 'Health', 'migration' => 'Migration'],
-    'filters' => ['city' => 'City', 'religion' => 'Religion', 'round' => 'Visit', 'program' => 'Program', 'state' => 'Family state', 'status' => 'Person status', 'sex' => 'Sex',
+    'filters' => ['city' => 'City', 'religion' => 'Religion', 'round' => 'Visit', 'program' => 'Donor', 'state' => 'Family state', 'status' => 'Person status', 'sex' => 'Sex',
         'age' => 'Age range', 'marital' => 'Marital status', 'year_from' => 'Status year from', 'year_to' => 'Status year to', 'aid' => 'Aid type'],
     'all' => 'All', 'christian' => 'Christian', 'muslim' => 'Muslim', 'active' => 'Active', 'inactive' => 'Inactive',
     'tables' => [

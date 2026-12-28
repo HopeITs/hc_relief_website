@@ -70,6 +70,7 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
         Route::get('/', HomeController::class)->name('home');
         Route::get('/help', [HelpController::class, 'show'])->name('help');
         Route::post('/help/seen', [HelpController::class, 'dismiss'])->name('help.dismiss');
+        Route::get('/pages', App\Livewire\Pages\Index::class)->name('pages.index');
         Route::get('/families', App\Livewire\Families\Index::class)->name('families.index');
         Route::get('/families/map', Map::class)->name('families.map');
         Route::get('/families/create', Editor::class)->name('families.create');

@@ -6,6 +6,8 @@
     $route = request()->route();
     $languageUrl = $route?->getName() ? route($route->getName(), array_merge($route->parameters(), ['locale' => $other])).(request()->getQueryString() ? '?'.request()->getQueryString() : '') : url($other);
     $nav = $account ? \App\Support\Navigation::for($account) : [];
+    $firstGroup = collect(array_keys($nav))->first(fn ($group) => $group !== 'main');
+    $anyHere = collect($nav)->except(['main', 'help'])->flatten(1)->contains('current', true);
 @endphp
 <!DOCTYPE html>
 <html lang="{{ $locale }}" dir="{{ $locale === 'ar' ? 'rtl' : 'ltr' }}">
@@ -70,16 +72,27 @@
 <aside id="hc-sidebar" class="hc-sidebar" :class="{ 'is-open': nav }">
     <nav aria-label="{{ __('hc.navigation') }}">
         @foreach($nav as $group => $items)
-            @if($group === 'main')
-                @foreach($items as $item)
+            @php($shown = array_values(array_filter($items, fn ($item) => $item['list'])))
+            @continue($shown === [])
+            @if($group === 'main' || $group === 'help')
+                @if($group === 'help')
+                    <div class="hc-nav-end">
+                @endif
+                @foreach($shown as $item)
                     @include('partials.nav-link')
                 @endforeach
+                @if($group === 'help')
+                    </div>
+                @else
+                    <livewire:pages.pinned/>
+                @endif
             @else
-                @php $open = true; @endphp
-                <div class="hc-nav-section is-open" data-nav-group="{{ $group }}" x-data="{ open: true }" :class="{ 'is-open': open }">
-                    <button type="button" class="hc-nav-group" @click="open = !open" :aria-expanded="open" aria-controls="nav-group-{{ $group }}"><span>{{ __('hc.group_'.$group) }}</span><x-hc.icon name="chevron" :size="16"/></button>
+                {{-- The group of the open page is open; the others stay as the reader left them on this device. --}}
+                @php($here = collect($items)->contains('current', true) || ($group === $firstGroup && ! $anyHere))
+                <div class="hc-nav-section {{ $here ? 'is-open' : '' }}" data-nav-group="{{ $group }}" x-data="hcNavGroup(@js($group), @js($here))" :class="{ 'is-open': open }">
+                    <button type="button" class="hc-nav-group" @click="toggle()" aria-expanded="{{ $here ? 'true' : 'false' }}" :aria-expanded="open ? 'true' : 'false'" aria-controls="nav-group-{{ $group }}"><span>{{ __('hc.group_'.$group) }}</span><x-hc.icon name="chevron" :size="16"/></button>
                     <div class="hc-nav-items" id="nav-group-{{ $group }}">
-                        @foreach($items as $item)
+                        @foreach($shown as $item)
                             @include('partials.nav-link')
                         @endforeach
                     </div>
@@ -96,9 +109,9 @@
 @if($account)
 <nav class="hc-bottombar" aria-label="{{ __('hc.bottom_navigation') }}">
     @foreach(\App\Support\Navigation::bottomBar($nav) as $item)
-        <a href="{{ $item['url'] }}" @if($item['current']) aria-current="page" @endif><span class="hc-bottombar-icon"><x-hc.icon :name="$item['icon']" :size="22"/></span><span>{{ __('hc.nav_'.$item['key']) }}</span></a>
+        <a href="{{ $item['url'] }}" @if($item['current']) aria-current="page" @endif><span class="hc-bottombar-icon"><x-hc.icon :name="$item['icon']" :size="22"/></span><span>{{ __(Lang::has('hc.short_'.$item['key']) ? 'hc.short_'.$item['key'] : 'hc.nav_'.$item['key']) }}</span></a>
     @endforeach
-    <button type="button" @click="nav = !nav" :aria-expanded="nav" aria-controls="hc-sidebar"><span class="hc-bottombar-icon"><x-hc.icon name="menu" :size="22"/></span><span>{{ __('hc.bottom_more') }}</span></button>
+    <a href="{{ route('pages.index', ['locale' => $locale]) }}" @if(request()->routeIs('pages.index')) aria-current="page" @endif><span class="hc-bottombar-icon"><x-hc.icon name="table" :size="22"/></span><span>{{ __('hc.nav_all_pages') }}</span></a>
 </nav>
 @endif
 @livewireScripts

@@ -13,11 +13,11 @@
                     @foreach($tables as $key => $definition)<option value="{{ $key }}">{{ __('lookups.tables.'.$key) }}</option>@endforeach
                 </select>
             </div>
-            <div class="hc-field"><label class="hc-label" for="lookup-center">{{ __('lookups.center') }}</label>
+            @if($centers->count() > 1)<div class="hc-field"><label class="hc-label" for="lookup-center">{{ __('lookups.center') }}</label>
                 <select id="lookup-center" class="hc-select" wire:model.live="centerId">
                     @foreach($centers as $center)<option value="{{ $center->id }}">{{ app()->getLocale() === 'ar' ? $center->name_ar : $center->name_en }}</option>@endforeach
                 </select>
-            </div>
+            </div>@endif
             <div class="hc-field"><label class="hc-label" for="lookup-search">{{ __('lookups.search') }}</label><input id="lookup-search" type="search" class="hc-input" wire:model.live.debounce.300ms="search" maxlength="255"></div>
         </div>
         <p class="hc-hint" style="margin-block:12px">{{ __($scoped ? 'lookups.center_scope' : 'lookups.global_scope') }}</p>

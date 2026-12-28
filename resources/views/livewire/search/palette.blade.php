@@ -1,7 +1,7 @@
 {{-- Ctrl+K (or "/") from any page: families, people and pages. Arrows move, Enter opens, Escape closes. --}}
 <div class="hc-cmdk-root" x-data="commandPalette" x-on:keydown.window="globalKey($event)">
-    <button type="button" class="hc-icon-btn" x-on:click="show()" aria-haspopup="dialog" aria-keyshortcuts="Control+K"
-            aria-label="{{ __('search.quick') }}" title="{{ __('search.quick') }} (Ctrl+K)"><x-hc.icon name="search"/></button>
+    <button type="button" class="hc-icon-btn hc-top-search" x-on:click="show()" aria-haspopup="dialog" aria-keyshortcuts="Control+K"
+            aria-label="{{ __('search.quick') }}" title="{{ __('search.quick') }} (Ctrl+K)"><x-hc.icon name="search"/><span aria-hidden="true">{{ __('search.quick_placeholder') }}</span><kbd class="ltr" aria-hidden="true">Ctrl K</kbd></button>
     <div class="hc-cmdk-backdrop" x-show="open" x-cloak x-on:click="hide()"></div>
     <div class="hc-cmdk" role="dialog" aria-modal="true" aria-label="{{ __('search.quick') }}" x-show="open" x-cloak x-on:keydown.escape.prevent.stop="hide()">
         <div class="hc-cmdk-field">

@@ -1,7 +1,17 @@
 <?php
 
 return [
-    'nav_family_map' => 'Family map',
+    'nav_family_map' => 'Family map', 'nav_all_pages' => 'All pages', 'nav_receipts' => 'Receipts', 'nav_funders' => 'Donors', 'nav_indicators' => 'Indicators', 'nav_team_output' => 'Team output', 'nav_complaints_report' => 'Complaints report',
+    'group_main' => 'Every day', 'group_finance' => 'Finance', 'group_results' => 'Results and reports',
+    'pinned_pages' => 'My pinned pages', 'pin' => 'Pin', 'pinned' => 'Pinned', 'unpin' => 'Unpin',
+    'all_pages_intro' => 'Everything your account may open, in the order of the work. Pin what you use every day and it moves to the top of the menu.',
+    'short_distribution_lists' => 'Lists', 'short_scan' => 'Scan card', 'short_partner_home' => 'My lists',
+    'about_home' => 'Your tasks and numbers today', 'about_partner_home' => 'Your partner\'s share and delivery lists', 'about_distribution_calendar' => 'Distribution dates of every partner',
+    'about_families' => 'All families, with search and filters', 'about_people' => 'Every person, their file and family', 'about_visits' => 'Done and scheduled', 'about_forms' => 'Forms and their answers, or build a new one', 'about_complaints' => 'What families raised, and who follows it', 'about_family_map' => 'Families by area', 'about_micro_check' => 'Is this person registered in Micro Projects?',
+    'about_distributions' => 'Running and finished, from setup to closing', 'about_distribution_lists' => 'Every list and its stage', 'about_scan' => 'Quick hand-out by the card code', 'about_receipts' => 'Everything families received', 'about_partners' => 'Churches and organisations, and their families', 'about_orphans' => 'Old receipts whose family is not known', 'about_balances' => 'Each partner\'s balance, and closing the year',
+    'about_funders' => 'The donors and their logos', 'about_budgets' => 'Set aside, handed out and left', 'about_finance_report' => 'By donor, partner and year',
+    'about_reports' => 'Age and gender, comparison, work schedule, families that received', 'about_indicators' => 'All breakdowns and statistics', 'about_complaints_report' => 'Complaints by type, state and time taken', 'about_team_output' => 'What each person recorded',
+    'about_accounts' => 'Who signs in and what they do', 'about_criteria' => 'Eligibility rules per year', 'about_payout_scales' => 'Amount by family size', 'about_catalogue' => 'What each basket holds, and the items', 'about_lookups' => 'Every list the forms choose from: areas, housing, diseases', 'about_attachments' => 'Search every uploaded file', 'about_audit' => 'Who changed what and when', 'about_help' => 'What changed, and the support address',
     'brand' => 'Hope Relief', 'brand_short' => 'Hope Relief', 'organization' => 'Hope Center', 'skip' => 'Skip to content', 'menu' => 'Menu', 'close_menu' => 'Close menu',
     'collapse_menu' => 'Collapse menu', 'expand_menu' => 'Expand menu',
     'navigation' => 'Main navigation', 'bottom_navigation' => 'Quick navigation', 'bottom_more' => 'More',
@@ -14,10 +24,10 @@ return [
     'center' => 'Center', 'center_switch' => 'Switch center',
 
     'group_families' => 'Families and visits', 'group_distributions' => 'Distributions and partners', 'group_follow' => 'Follow-up', 'group_admin' => 'Administration', 'group_help' => 'Help',
-    'nav_home' => 'Home', 'nav_forms' => 'Forms', 'nav_families' => 'Families', 'nav_active_families' => 'Active families', 'nav_people' => 'People', 'nav_visits' => 'Visits',
-    'nav_partner_home' => 'My budget and lists', 'nav_scan' => 'Scan receipt card', 'nav_orphans' => 'Payouts without a family', 'nav_distribution_lists' => 'Distribution lists', 'nav_distribution_calendar' => 'Distribution calendar', 'nav_partners' => 'Partners and programs', 'nav_distributions' => 'Distributions', 'nav_balances' => 'Partner balances', 'nav_budgets' => 'Budgets', 'nav_finance_report' => 'Finance reports', 'nav_payout_scales' => 'Payout scales', 'nav_catalogue' => 'Item catalogue',
-    'nav_attachments' => 'Attachments', 'nav_complaints' => 'Complaints', 'nav_criteria' => 'Criteria', 'nav_reports' => 'Reports', 'nav_search' => 'Search',
-    'nav_accounts' => 'Accounts and permissions', 'nav_lookups' => 'Lists', 'nav_audit' => 'Event log', 'nav_help' => 'What\'s new',
+    'nav_home' => 'My desk', 'nav_forms' => 'Forms', 'nav_families' => 'Families', 'nav_active_families' => 'Active families', 'nav_people' => 'People', 'nav_visits' => 'Visits',
+    'nav_partner_home' => 'My budget and lists', 'nav_scan' => 'Scan receipt card', 'nav_orphans' => 'Payouts without a family', 'nav_distribution_lists' => 'Partner lists', 'nav_distribution_calendar' => 'Calendar', 'nav_partners' => 'Partners', 'nav_distributions' => 'Distributions', 'nav_balances' => 'Partner balances', 'nav_budgets' => 'Budgets', 'nav_finance_report' => 'Finance report', 'nav_payout_scales' => 'Payout scales', 'nav_catalogue' => 'Baskets and items',
+    'nav_attachments' => 'All attachments', 'nav_complaints' => 'Complaints', 'nav_criteria' => 'Criteria', 'nav_reports' => 'Reports', 'nav_search' => 'Search',
+    'nav_accounts' => 'Accounts and roles', 'nav_lookups' => 'Lookup lists', 'nav_audit' => 'Event log', 'nav_help' => 'What\'s new',
 
     'login_title' => 'Sign in', 'login_heading' => 'Relief System',
     'login_intro' => 'Families, visits, distributions, signature lists and reports in one place.',
@@ -28,7 +38,7 @@ return [
     'home_title' => 'Welcome, :name', 'home_intro' => 'Summary of the :center center.',
     'stat_families' => 'Families', 'stat_active_families' => 'Active families', 'stat_people' => 'People', 'stat_beneficiaries' => 'Beneficiaries',
     'stat_visits' => 'Visits', 'stat_visits_scheduled' => 'Scheduled visits', 'stat_distributions' => 'Distributions', 'stat_open_complaints' => 'Open complaints',
-    'home_programs' => 'Programs', 'home_next' => 'Find your workspace', 'home_next_note' => 'Use the menu to open the families, visits, distributions and reports available to your account, or follow the My desk cards to continue your work.',
+    'home_programs' => 'Donors', 'home_next' => 'Find your workspace', 'home_next_note' => 'Use the menu to open the families, visits, distributions and reports available to your account, or follow the My desk cards to continue your work.',
     'not_set' => '—',
 
     'back_home' => 'Go to the home page', 'error_code' => 'Error :code',
@@ -36,7 +46,7 @@ return [
     'error_404_title' => 'Page not found', 'error_404_message' => 'We could not find the page you requested. Check the address or go to the home page.',
     'error_419_title' => 'Your session has expired', 'error_419_message' => 'Open the page again, signing in if asked, then retry your request.',
     'error_429_title' => 'Please try again later', 'error_429_message' => 'There have been too many requests. Wait a little before trying again.',
-    'nav_micro_check' => 'National number check',
+    'nav_micro_check' => 'National ID check',
     'stage_preliminary' => 'Preliminary',
     'stage_full' => 'Full',
 ];
