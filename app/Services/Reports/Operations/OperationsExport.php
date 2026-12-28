@@ -28,7 +28,7 @@ final class OperationsExport
         };
 
         return match ($report) {
-            'age_gender' => [$ageHeads, $ageRows($r->ageGender($actor, $center, ['scope' => $p['scope'] ?? 'all', 'program' => $p['program'] ?? null]))],
+            'age_gender' => [$ageHeads, $ageRows($r->ageGender($actor, $center, ['scope' => $p['scope'] ?? 'all', 'program' => $p['program'] ?? null, 'city' => $p['city'] ?? null]))],
             'distribution_age_gender' => [$ageHeads, $ageRows($r->ageGender($actor, $center, ['distribution' => $p['distribution'] ?? null, 'partner' => $p['partner'] ?? null]))],
             'compare' => (function () use ($r, $actor, $center, $p) {
                 $d = $r->compare($actor, $center, (int) ($p['distribution'] ?? 0), $p['partner'] ?? null);
@@ -43,14 +43,14 @@ final class OperationsExport
                 return [[__('operations.kind'), __('operations.family'), __('operations.receiver')], $rows];
             })(),
             'schedule' => (function () use ($r, $actor, $center, $p) {
-                $d = $r->schedule($actor, $center, $p['year'] ?? (int) now()->year, $p['program'] ?? null);
+                $d = $r->schedule($actor, $center, $p['year'] ?? (int) now()->year, $p['program'] ?? null, $p['city'] ?? null);
 
                 return [[__('operations.partner'), __('operations.program'), ...array_values($d['distributions'])],
                     array_map(fn ($row) => [$row['partner'], $row['program'], ...array_map(fn ($c) => $c ?? __('operations.no_date'), array_values($row['cells']))], $d['rows'])];
             })(),
             'indicators' => (function () use ($r, $actor, $center, $p) {
                 $rows = [];
-                foreach ($r->indicators($actor, $center, $p['year'] ?? null) as $group => $items) {
+                foreach ($r->indicators($actor, $center, $p['year'] ?? null, $p['city'] ?? null) as $group => $items) {
                     foreach ($items as $key => $value) {
                         $rows[] = [__('operations.groups.'.$group), __('operations.indicators.'.$key), $value];
                     }
@@ -65,7 +65,7 @@ final class OperationsExport
                 return [[__('operations.account'), __('operations.cols.families'), __('operations.cols.people'), __('operations.cols.visits'), __('operations.cols.complaints'), __('operations.cols.closed'), __('operations.cols.receipts'), __('operations.cols.events')], $rows];
             })(),
             'received_families' => [[__('operations.family'), __('operations.receiver'), __('operations.times_received'), __('operations.received_dates')],
-                $r->receivedFamilies($actor, $center, (string) ($p['from'] ?? now()->startOfMonth()->toDateString()), (string) ($p['to'] ?? now()->toDateString()), $p['partner'] ?? null, $p['distribution'] ?? null)
+                $r->receivedFamilies($actor, $center, (string) ($p['from'] ?? now()->startOfMonth()->toDateString()), (string) ($p['to'] ?? now()->toDateString()), $p['partner'] ?? null, $p['distribution'] ?? null, $p['city'] ?? null)
                     ->map(fn ($x) => [$x->code, $x->receiver, $x->times, $x->dates])->all()],
             default => abort(404),
         };

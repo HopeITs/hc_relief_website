@@ -20,7 +20,7 @@
     <div class="hc-fin-head">
         <x-reports.stamp :at="$at"/>
         @if($canExport && $report['rows']->isNotEmpty())
-        @php($file = fn ($format) => route('reports.finance.summary', array_filter(['locale' => app()->getLocale(), 'center' => $centerId, 'by' => $report['by'], 'then' => $report['then'], 'kind' => $kind, 'year' => $year, 'program' => $program, 'budget' => $budget, 'partner' => $partner, 'format' => $format])))
+        @php($file = fn ($format) => route('reports.finance.summary', array_filter(['locale' => app()->getLocale(), 'center' => $centerId, 'by' => $report['by'], 'then' => $report['then'], 'kind' => $kind, 'year' => $year, 'program' => $program, 'budget' => $budget, 'partner' => $partner, 'city' => $city, 'place' => $place, 'format' => $format])))
         <div class="hc-fin-files" role="group" aria-label="{{ __('finance.export_report') }}">
             <span class="hc-hint">{{ __('finance.export_report') }}</span>
             <x-hc.button variant="secondary" size="sm" icon="download" :href="$file('xlsx')">Excel</x-hc.button>

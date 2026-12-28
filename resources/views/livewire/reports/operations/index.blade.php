@@ -3,7 +3,7 @@
     $ar = app()->getLocale() === 'ar';
     $name = fn ($row) => $ar ? $row->name_ar : ($row->name_en ?: $row->name_ar);
     $reports = array_values(array_filter(\App\Services\Reports\Operations\OperationsReports::REPORTS, fn ($r) => $r !== 'productivity' || $canProductivity));
-    $params = ['locale' => app()->getLocale(), 'report' => $report, 'center' => $centerId, 'scope' => $scope, 'program' => $program, 'distribution' => $distribution, 'partner' => $partner, 'year' => $year, 'from' => $from, 'to' => $to];
+    $params = ['locale' => app()->getLocale(), 'report' => $report, 'center' => $centerId, 'scope' => $scope, 'program' => $program, 'distribution' => $distribution, 'partner' => $partner, 'city' => $city, 'year' => $year, 'from' => $from, 'to' => $to];
     $ready = ! (in_array($report, ['distribution_age_gender', 'compare'], true) && $distribution === []);
 @endphp
 <div>

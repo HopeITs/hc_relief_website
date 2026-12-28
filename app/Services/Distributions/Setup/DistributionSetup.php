@@ -64,7 +64,7 @@ final class DistributionSetup
             ->exists();
     }
 
-    /** @param array{search?: string, kind?: mixed, program?: mixed, year?: mixed} $filters kind, program and year: one value or several */
+    /** @param array{search?: string, kind?: mixed, program?: mixed, year?: mixed, city?: mixed} $filters kind, program, year and city: one value or several */
     public function list(Account $actor, int $center, array $filters = []): LengthAwarePaginator
     {
         $this->authorize($actor, $center);
@@ -72,6 +72,7 @@ final class DistributionSetup
         $kinds = array_values(array_intersect(Multi::clean($filters['kind'] ?? null), self::KINDS));
         $programs = Multi::ids($filters['program'] ?? null);
         $years = Multi::ids($filters['year'] ?? null);
+        $cities = Multi::ids($filters['city'] ?? null);
 
         return $this->distributions($center)->leftJoin('programs as p', 'p.id', '=', 'distributions.program_id')->leftJoin('payout_scales as s', 's.id', '=', 'distributions.payout_scale_id')
             ->select(['distributions.id', 'distributions.name', 'distributions.kind', 'distributions.audience', 'distributions.distributed_on', 'distributions.exchange_rate', 'distributions.legacy_id',
@@ -81,6 +82,7 @@ final class DistributionSetup
             ->when($search !== '', fn (Builder $q) => $q->where(ArabicSearch::column('distributions.name'), 'like', '%'.ArabicSearch::fold($search).'%'))
             ->when($kinds !== [], fn (Builder $q) => $q->whereIn('distributions.kind', $kinds))
             ->when($programs !== [], fn (Builder $q) => $q->whereIn('distributions.program_id', $programs))
+            ->when($cities !== [], fn (Builder $q) => $q->whereIn('distributions.city_id', $cities))
             ->when($years !== [], fn (Builder $q) => $q->whereIn(DB::raw('YEAR(distributions.distributed_on)'), $years))
             ->orderByRaw('distributions.distributed_on IS NULL')->orderByDesc('distributions.distributed_on')->orderByDesc('distributions.id')->paginate(25);
     }
@@ -186,7 +188,7 @@ final class DistributionSetup
     /** Budgets a distribution can be put on. */
     public function budgetOptions(int $center): Collection
     {
-        return DB::table('budgets')->where('center_id', $center)->whereNull('deleted_at')->orderByDesc('starts_on')->orderByDesc('id')->get(['id', 'name', 'currency', 'program_id', 'kind', 'payout_scale_id', 'kit_id']);
+        return DB::table('budgets')->where('center_id', $center)->whereNull('deleted_at')->orderByDesc('starts_on')->orderByDesc('id')->get(['id', 'name', 'currency', 'program_id', 'kind', 'city_id', 'payout_scale_id', 'kit_id']);
     }
 
     // The distribution ----------------------------------------------------------------------------------------------

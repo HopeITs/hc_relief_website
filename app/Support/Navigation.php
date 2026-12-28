@@ -25,6 +25,7 @@ final class Navigation
             ['key' => 'people', 'icon' => 'user', 'route' => 'people.index', 'capability' => 'people.view', 'task' => 'M4.4'],
             ['key' => 'micro_check', 'icon' => 'id', 'route' => 'micro.check', 'capability' => 'contacts.view'],
             ['key' => 'visits', 'icon' => 'calendar', 'route' => 'visits.index', 'capability' => 'visits.view'],
+            ['key' => 'forms', 'icon' => 'clipboard', 'route' => 'forms.index', 'capability' => 'families.view'],
         ],
         'distributions' => [
             // In the order of the work: the money, the distribution, its lists, the day of delivery; then what they are set up from.

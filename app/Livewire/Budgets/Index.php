@@ -5,6 +5,7 @@ namespace App\Livewire\Budgets;
 use App\Livewire\Concerns\AsksFilters;
 use App\Services\AccountAccess;
 use App\Services\Budgets\Budgets;
+use App\Support\Cities;
 use App\Support\Filters\Multi;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
@@ -34,6 +35,10 @@ class Index extends Component
     /** @var list<string>|string */
     #[Url]
     public $kind = [];
+
+    /** @var list<string>|string */
+    #[Url]
+    public $city = [];
 
     #[Locked]
     #[Url(as: 'budget')]
@@ -77,6 +82,7 @@ class Index extends Component
             'program' => ['model' => 'program', 'label' => __('budgets.fields.funder'), 'chosen' => $this->program,
                 'options' => DB::table('programs')->orderBy('sort_order')->get(['id', 'code', 'name_ar'])->mapWithKeys(fn ($p) => [$p->id => $p->code.' — '.$p->name_ar])->all()],
             'kind' => ['model' => 'kind', 'label' => __('budgets.fields.kind'), 'chosen' => $this->kind, 'options' => collect(Budgets::KINDS)->mapWithKeys(fn ($k) => [$k => __('distributions.kinds.'.$k)])->all()],
+            'city' => ['model' => 'city', 'label' => __('distributions.fields.city_id'), 'chosen' => $this->city, 'options' => Cities::options()],
             'year' => ['model' => 'year', 'label' => __('distributions.year'), 'chosen' => $this->year, 'options' => $years->mapWithKeys(fn ($y) => [$y => (string) $y])->all()],
             'currency' => ['model' => 'currency', 'label' => __('budgets.fields.currency'), 'chosen' => $this->currency,
                 'options' => collect(Budgets::CURRENCIES)->mapWithKeys(fn ($c) => [$c => __('budgets.currencies.'.$c)])->all()],
@@ -102,7 +108,7 @@ class Index extends Component
         abort_unless($this->service()->canManage(auth()->user(), $this->centerId), 403);
         $this->back();
         $this->editing = true;
-        $this->form = ['name' => '', 'program_id' => (string) DB::table('programs')->where('is_active', true)->orderBy('sort_order')->orderBy('id')->value('id'), 'kind' => 'cash',
+        $this->form = ['name' => '', 'program_id' => (string) DB::table('programs')->where('is_active', true)->orderBy('sort_order')->orderBy('id')->value('id'), 'kind' => 'cash', 'city_id' => '',
             'payout_scale_id' => (string) DB::table('payout_scales')->where('center_id', $this->centerId)->whereNull('deleted_at')->where('is_default', true)->value('id'), 'kit_id' => '', 'funder_partner_id' => '', 'funder_name' => '', 'amount' => '', 'currency' => 'SYP', 'starts_on' => now()->toDateString(), 'ends_on' => '', 'notes' => ''];
     }
 
@@ -112,7 +118,7 @@ class Index extends Component
         $b = $this->service()->find(auth()->user(), $this->centerId, $this->budgetId);
         $this->resetValidation();
         $this->editing = true;
-        $this->form = ['name' => $b->name, 'program_id' => (string) $b->program_id, 'kind' => (string) $b->kind, 'payout_scale_id' => (string) $b->payout_scale_id, 'kit_id' => (string) $b->kit_id, 'funder_partner_id' => (string) $b->funder_partner_id, 'funder_name' => (string) $b->funder_name, 'amount' => (string) $b->amount,
+        $this->form = ['name' => $b->name, 'program_id' => (string) $b->program_id, 'kind' => (string) $b->kind, 'city_id' => (string) $b->city_id, 'payout_scale_id' => (string) $b->payout_scale_id, 'kit_id' => (string) $b->kit_id, 'funder_partner_id' => (string) $b->funder_partner_id, 'funder_name' => (string) $b->funder_name, 'amount' => (string) $b->amount,
             'currency' => $b->currency, 'starts_on' => substr($b->starts_on, 0, 10), 'ends_on' => $b->ends_on ? substr($b->ends_on, 0, 10) : '', 'notes' => (string) $b->notes];
     }
 
@@ -171,7 +177,7 @@ class Index extends Component
         return view('livewire.budgets.index', [
             'budget' => $budget,
             'fields' => $budget || $this->editing ? [] : $this->askFields(),
-            'rows' => $budget || $this->editing ? collect() : $service->list($user, $this->centerId, ['year' => $this->year, 'currency' => $this->currency, 'program' => $this->program, 'kind' => $this->kind]),
+            'rows' => $budget || $this->editing ? collect() : $service->list($user, $this->centerId, ['year' => $this->year, 'currency' => $this->currency, 'program' => $this->program, 'kind' => $this->kind, 'city' => $this->city]),
             'canManage' => $canManage,
             'canExport' => app(AccountAccess::class)->check($user, $this->centerId, 'reports.export'),
             'centers' => app(AccountAccess::class)->centers($user, 'balances.view'),

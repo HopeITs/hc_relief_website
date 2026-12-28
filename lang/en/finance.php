@@ -8,6 +8,7 @@ return [
     'by_program' => 'By funder',
     'by_kind' => 'By kind of aid', 'kind' => 'Kind of aid', 'then' => 'Then by', 'then_none' => 'No second grouping',
     'by_year' => 'By year',
+    'by_city' => 'By city', 'city' => 'City', 'no_city' => 'No city', 'by_place' => 'By place of delivery', 'place' => 'Place of delivery', 'no_place' => 'Place not set',
     'by_budget' => 'By budget', 'budget' => 'Budget', 'all_budgets' => 'All budgets', 'no_partner' => 'No partner', 'no_program' => 'No funder', 'no_budget' => 'No budget',
     'year' => 'Year',
     'all_years' => 'All years',

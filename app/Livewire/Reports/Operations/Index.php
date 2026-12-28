@@ -6,6 +6,7 @@ use App\Livewire\Concerns\AsksFilters;
 use App\Services\AccountAccess;
 use App\Services\Reports\Operations\OperationsReports;
 use App\Services\Reports\ReportCache;
+use App\Support\Cities;
 use App\Support\Filters\Multi;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
@@ -39,6 +40,10 @@ class Index extends Component
     /** @var list<string>|string */
     #[Url]
     public $year = [];
+
+    /** @var list<string>|string */
+    #[Url]
+    public $city = [];
 
     #[Url]
     public string $from = '';
@@ -74,6 +79,7 @@ class Index extends Component
         }
         $this->year = Multi::clean($this->year, pattern: '/\A20\d{2}\z/') ?: [(string) now()->year];
         $this->program = Multi::clean($this->program, pattern: '/\A\d+\z/');
+        $this->city = Multi::clean($this->city, pattern: '/\A\d+\z/');
         $this->partner = Multi::clean($this->partner, pattern: '/\A\d+\z/');
         $this->distribution = Multi::clean($this->distribution, pattern: '/\A\d+\z/');
     }
@@ -100,6 +106,7 @@ class Index extends Component
                 'options' => $this->service()->distributions($user, $this->centerId)->mapWithKeys(fn ($d) => [$d->id => $d->name])->all()],
             'partner' => ['model' => 'partner', 'label' => __('operations.partner'), 'chosen' => $this->partner, 'hidden' => $uses('distribution_age_gender', 'compare', 'received_families'),
                 'options' => DB::table('partners')->where('center_id', $this->centerId)->whereNull('deleted_at')->orderBy('name_ar')->get(['id', 'name_ar', 'name_en'])->mapWithKeys(fn ($p) => [$p->id => $name($p)])->all()],
+            'city' => ['model' => 'city', 'label' => __('distributions.fields.city_id'), 'chosen' => $this->city, 'hidden' => $uses('age_gender', 'schedule', 'indicators', 'received_families'), 'options' => Cities::options()],
             'year' => ['model' => 'year', 'label' => __('operations.year'), 'chosen' => $this->year, 'hidden' => $uses('schedule', 'indicators'),
                 'options' => array_combine($years = array_map('strval', range((int) now()->year + 1, 2012)), $years)],
         ];
@@ -108,7 +115,7 @@ class Index extends Component
     public function updated(string $property): void
     {
         if ($property === 'centerId') {
-            $this->reset('program', 'distribution', 'partner');
+            $this->reset('program', 'distribution', 'partner', 'city');
         }
         $this->normalize();
     }
@@ -121,7 +128,7 @@ class Index extends Component
     /** @return array<mixed> */
     private function cacheKey(): array
     {
-        return ['operations', $this->centerId, auth()->id(), $this->report, $this->scope, $this->program, $this->distribution, $this->partner, $this->year, $this->from, $this->to];
+        return ['operations', $this->centerId, auth()->id(), $this->report, $this->scope, $this->program, $this->distribution, $this->partner, $this->city, $this->year, $this->from, $this->to];
     }
 
     private function calculate(): mixed
@@ -131,13 +138,13 @@ class Index extends Component
         $c = $this->centerId;
 
         return match ($this->report) {
-            'age_gender' => $s->ageGender($user, $c, ['scope' => $this->scope, 'program' => $this->program]),
+            'age_gender' => $s->ageGender($user, $c, ['scope' => $this->scope, 'program' => $this->program, 'city' => $this->city]),
             'distribution_age_gender' => $this->distribution === [] ? null : $s->ageGender($user, $c, ['distribution' => $this->distribution, 'partner' => $this->partner]),
             'compare' => $this->distribution === [] ? null : $s->compare($user, $c, (int) $this->distribution[0], $this->partner),
-            'schedule' => $s->schedule($user, $c, $this->year, $this->program),
-            'indicators' => $s->indicators($user, $c, $this->year),
+            'schedule' => $s->schedule($user, $c, $this->year, $this->program, $this->city),
+            'indicators' => $s->indicators($user, $c, $this->year, $this->city),
             'productivity' => $s->productivity($user, $c, $this->from, $this->to),
-            'received_families' => $s->receivedFamilies($user, $c, $this->from, $this->to, $this->partner, $this->distribution),
+            'received_families' => $s->receivedFamilies($user, $c, $this->from, $this->to, $this->partner, $this->distribution, $this->city),
         };
     }
 

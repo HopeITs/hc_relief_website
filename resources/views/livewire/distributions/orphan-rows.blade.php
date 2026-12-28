@@ -38,7 +38,7 @@
                         <td data-label="{{ __('orphans.row') }}">{{ $row->id }}</td>
                         <td data-label="{{ __('orphans.distribution') }}" dir="auto">{{ $row->distribution_name }}</td>
                         <td data-label="{{ __('orphans.date') }}">{{ substr((string) $row->distributed_on, 0, 7) }}</td>
-                        <td data-label="{{ __('orphans.partner') }}" dir="auto">{{ $row->partner_name }}</td>
+                        <td data-label="{{ __('orphans.partner') }}" dir="auto">{{ $row->partner_name }}@if($row->manual_reason)<div class="hc-hint">{{ $row->manual_reason }}</div>@endif</td>
                         <td data-label="{{ __('orphans.members') }}">{{ $row->members_count }}</td>
                         <td data-label="{{ __('orphans.amount') }}">{{ number_format((float) $row->amount) }}</td>
                         <td data-label="{{ __('orphans.received') }}"><x-hc.badge :tone="$row->is_received ? 'ok' : 'warn'">{{ __($row->is_received ? 'orphans.yes' : 'orphans.no') }}</x-hc.badge></td>

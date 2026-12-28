@@ -42,6 +42,8 @@
         </x-hc.card>
     @elseif($tab==='funding')
         <livewire:funding.panel :center-id="$centerId" :family-id="$familyId" :key="'funding-'.$centerId.'-'.$familyId"/>
+    @elseif($tab==='forms')
+        <livewire:forms.family-panel :center-id="$centerId" :family-id="$familyId" :key="'forms-'.$centerId.'-'.$familyId"/>
     @elseif($tab==='history')
         <x-hc.card :title="__('family-ui.history')" flush><div class="hc-table-wrap"><table class="hc-table stack"><thead><tr>@foreach(['date','state','note','actor'] as $key)<th>{{ __('family-ui.'.$key) }}</th>@endforeach</tr></thead><tbody>@forelse($history as $event)<tr><td>{{ $event->occurred_at }}</td><td>{{ __('families.flags.'.$event->flag) }} · {{ $event->is_on?__('family-ui.on'):__('family-ui.off') }}</td><td>{{ $event->note }}</td><td>{{ $actors[$event->account_id]??__('family-ui.unknown_actor') }}</td></tr>@empty<tr><td colspan="4"><x-hc.empty :title="__('family-ui.empty')"/></td></tr>@endforelse</tbody></table></div><x-hc.live-pager :rows="$history"/></x-hc.card>
     @else

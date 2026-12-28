@@ -36,7 +36,7 @@ final class StatisticsReports
         'migration' => ['migration_year', 'migration_country'],
     ];
 
-    public const FILTERS = ['religion', 'round', 'program', 'state', 'status', 'sex', 'age', 'marital', 'year_from', 'year_to', 'aid'];
+    public const FILTERS = ['religion', 'city', 'round', 'program', 'state', 'status', 'sex', 'age', 'marital', 'year_from', 'year_to', 'aid'];
 
     /** Aid choice that is not an aid type: support from relatives or friends (a household question). */
     public const RELATIVES = 'relatives';
@@ -142,6 +142,9 @@ final class StatisticsReports
             $muslim = $this->legacy('parish', 12);
             $q->whereNotNull('fa.denomination_id');
             count($this->f['religion']) === 1 && $q->where('fa.denomination_id', $this->f['religion'][0] === 'muslim' ? '=' : '<>', $muslim);
+        }
+        if (isset($this->f['city'])) {
+            $q->whereIn('fa.city_id', array_map('intval', $this->f['city']));
         }
         if (isset($this->f['round'])) {
             $q->whereExists(fn ($s) => $s->selectRaw('1')->from('visits as rv')->whereColumn('rv.family_id', 'fa.id')->whereIn('rv.name', $this->f['round'])->whereNull('rv.deleted_at'));

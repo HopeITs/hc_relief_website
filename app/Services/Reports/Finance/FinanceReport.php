@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * T20: the finance report over approved payout lists, grouped by partner, funder (program), kind of aid, year or budget, and inside each group by a second one of them. Cash and in-kind are kept apart:
+ * T20: the finance report over approved payout lists, grouped by partner, funder (program), kind of aid, year, budget, city or place of delivery, and inside each group by a second one of them. Cash and in-kind are kept apart:
  * cash figures are money (planned = the frozen amounts of the list rows, delivered = rows confirmed received), in-kind figures are
  * quantities per item and unit, never added to money. Incoming money and admin costs come from the lists' own fields (once per list).
  * Totals are the sum of the group rows; `reconcile()` compares the partner figures of a year with the balances ledger (T19).
@@ -19,7 +19,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class FinanceReport
 {
-    public const GROUPS = ['partner', 'program', 'kind', 'year', 'budget'];
+    public const GROUPS = ['partner', 'program', 'kind', 'year', 'budget', 'city', 'place'];
+
+    /** Where a list was handed out: the place of its appointment, or else the one written on the distribution. '|' separates two groupings. */
+    private const PLACE = "NULLIF(REPLACE(TRIM(COALESCE(sl.place, d.location, '')), '|', '/'), '')";
 
     private const BLANK = ['distributions' => 0, 'lists' => 0, 'families' => 0, 'received_families' => 0, 'cash_planned' => 0, 'cash_delivered' => 0, 'incoming' => 0, 'admin' => 0];
 
@@ -53,6 +56,8 @@ final class FinanceReport
             'year' => [self::YEAR, self::YEAR],
             'kind' => ['d.kind', 'd.kind'],
             'budget' => ['COALESCE(b.id, 0)', 'b.name'],
+            'city' => ['COALESCE(d.city_id, 0)', 'ci.name_ar'],
+            'place' => ['COALESCE('.self::PLACE.", '0')", self::PLACE],
             default => ['COALESCE(pa.id, 0)', 'pa.name_ar'],
         };
     }
@@ -60,11 +65,16 @@ final class FinanceReport
     /** Each of the filters takes one value or several; any of the values matches. */
     private function lists(int $center, array $filters): Builder
     {
-        [$years, $programs, $partners, $budgets] = array_map(fn (string $key) => Multi::ids($filters[$key] ?? null), ['year', 'program', 'partner', 'budget']);
+        [$years, $programs, $partners, $budgets, $cities] = array_map(fn (string $key) => Multi::ids($filters[$key] ?? null), ['year', 'program', 'partner', 'budget', 'city']);
+        $places = Multi::clean($filters['place'] ?? null);
+        $slots = DB::table('distribution_slots')->whereNull('deleted_at')->whereNull('cancelled_at')->where('location', '<>', '')->groupBy('distribution_partner_id')->selectRaw('distribution_partner_id, MIN(location) as place');
 
         return DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
             ->leftJoin('partners as pa', 'pa.id', '=', 'pp.partner_id')->leftJoin('programs as pr', 'pr.id', '=', DB::raw('COALESCE(pp.program_id, d.program_id)'))
             ->leftJoin('budgets as b', fn ($j) => $j->on('b.id', '=', 'd.budget_id')->whereNull('b.deleted_at'))
+            ->leftJoin('cities as ci', 'ci.id', '=', 'd.city_id')->leftJoinSub($slots, 'sl', 'sl.distribution_partner_id', '=', 'dp.id')
+            ->when($cities !== [], fn ($q) => $q->whereIn('d.city_id', $cities))
+            ->when($places !== [], fn ($q) => $q->whereIn(DB::raw(self::PLACE), $places))
             ->when($budgets !== [], fn ($q) => $q->whereIn('b.id', $budgets))
             ->when(Multi::clean($filters['kind'] ?? null, ['cash' => 1, 'in_kind' => 1]), fn ($q, $kinds) => $q->whereIn('d.kind', $kinds))
             ->where('dp.center_id', $center)->where('d.center_id', $center)->where('dp.list_approved', true)->whereNull('dp.deleted_at')->whereNull('d.deleted_at')
@@ -74,7 +84,7 @@ final class FinanceReport
     }
 
     /**
-     * @param  array{year?: mixed, program?: mixed, partner?: mixed, budget?: mixed, kind?: mixed}  $filters
+     * @param  array{year?: mixed, program?: mixed, partner?: mixed, budget?: mixed, kind?: mixed, city?: mixed, place?: mixed}  $filters
      * @param  string  $then  a second grouping; each row then carries its own rows in `parts`
      * @return array{rows: Collection, totals: array<string, mixed>, in_kind: Collection, by: string, then: string}
      */
@@ -139,7 +149,7 @@ final class FinanceReport
         $groups = [];
 
         foreach ($this->lists($center, $filters)->selectRaw("$key as k, MIN($label) as label, COUNT(DISTINCT d.id) as distributions, COUNT(dp.id) as lists, COALESCE(SUM(dp.received_amount), 0) as incoming, COALESCE(SUM(dp.admin_cost), 0) as admin")
-            ->groupByRaw($key)->get() as $g) {
+            ->groupBy('k')->get() as $g) {
             $groups[$g->k] = ['key' => $g->k, 'label' => $this->label($dimension, $g->label)] + self::BLANK;
             $groups[$g->k]['distributions'] = (int) $g->distributions;
             $groups[$g->k]['lists'] = (int) $g->lists;
@@ -149,7 +159,7 @@ final class FinanceReport
         $rows = $this->lists($center, $filters)->join('payout_list_items as pl', fn ($j) => $j->on('pl.distribution_partner_id', '=', 'dp.id')->whereNull('pl.deleted_at'))
             ->selectRaw("$key as k, COUNT(pl.id) as families, COALESCE(SUM(pl.is_received), 0) as received_families,
                 COALESCE(SUM(CASE WHEN d.kind = 'cash' THEN pl.amount END), 0) as planned, COALESCE(SUM(CASE WHEN d.kind = 'cash' AND pl.is_received = 1 THEN pl.amount END), 0) as delivered")
-            ->groupByRaw($key)->get();
+            ->groupBy('k')->get();
         foreach ($rows as $r) {
             $groups[$r->k]['families'] = (int) $r->families;
             $groups[$r->k]['received_families'] = (int) $r->received_families;
@@ -195,6 +205,14 @@ final class FinanceReport
         $this->authorize($actor, $center);
 
         return $this->lists($center, [])->selectRaw('DISTINCT '.self::YEAR.' as y')->orderByDesc('y')->pluck('y')->map(fn ($y) => (int) $y);
+    }
+
+    /** Places that have approved lists, for the filter. @return Collection<int, string> */
+    public function places(Account $actor, int $center): Collection
+    {
+        $this->authorize($actor, $center);
+
+        return $this->lists($center, [])->whereRaw(self::PLACE.' IS NOT NULL')->selectRaw('DISTINCT '.self::PLACE.' as place')->orderBy('place')->pluck('place');
     }
 
     /** Distributions with approved lists in the year, for the export choice. */

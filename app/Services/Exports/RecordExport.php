@@ -9,6 +9,7 @@ use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
 use App\Services\Families\FamilyService;
 use App\Services\FamilyScreens\Workspace;
+use App\Services\Forms\FamilyForms;
 use App\Services\Payouts\PayoutReceipts;
 use App\Services\People\PersonProfile;
 use Illuminate\Support\Facades\DB;
@@ -71,6 +72,11 @@ final class RecordExport
         if (in_array('visits', $tabs, true)) {
             $sheets[] = $this->sheet(__('family-ui.visits'), [__('family-ui.type'), __('family-ui.state'), __('visits.fields.scheduled_on'), __('visits.fields.visited_on')],
                 $workspace->all($actor, $center, $id, 'visits')->map(fn ($r) => [$r->type, __('family-ui.status_'.$r->state), $r->scheduled_on, $r->visited_on]));
+        }
+        if (in_array('forms', $tabs, true)) {
+            $sheets[] = $this->sheet(__('family-ui.forms'), [__('forms.name'), __('forms.filled_on'), __('forms.person'), __('forms.question'), __('forms.answer')],
+                app(FamilyForms::class)->of($actor, $center, $id)->flatMap(fn ($r) => $r->answers->map(fn ($a) => [$r->form_name, substr($r->filled_on, 0, 10), $r->person_name, $a->question,
+                    implode('، ', array_map(fn ($v) => FamilyForms::text($a->type, $v), $a->values))])));
         }
         if (in_array('payouts', $tabs, true)) {
             $sheets[] = $this->sheet(__('family-ui.payouts'), [__('family-ui.payouts'), __('family-ui.date'), __('family-ui.members'), __('family-ui.amount'), __('family-ui.received'), __('finance.x_proxy')],

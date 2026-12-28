@@ -8,6 +8,7 @@ use App\Services\AccountAuditTrail;
 use App\Services\Exports\SpreadsheetWriter;
 use App\Services\Reports\ReportCache;
 use App\Services\Reports\Statistics\StatisticsReports;
+use App\Support\Cities;
 use App\Support\Filters\Multi;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
@@ -22,7 +23,7 @@ class Index extends Component
     /** Groups where the filters on a person (status, sex, age, marital status, status year) are offered. */
     public const PERSON_GROUPS = ['people', 'work', 'health', 'migration'];
 
-    private const FAMILY_FILTERS = ['religion', 'round', 'program', 'state'];
+    private const FAMILY_FILTERS = ['religion', 'city', 'round', 'program', 'state'];
 
     private const PERSON_FILTERS = ['status', 'sex', 'age', 'marital', 'year_from', 'year_to'];
 
@@ -92,6 +93,7 @@ class Index extends Component
                 'work' => ['العمل', 'work'], 'health' => ['الصحة', 'الأمراض', 'health'], 'migration' => ['السفر', 'الهجرة', 'migration'],
             ]],
             'religion' => $field('religion', ['christian' => __('statistics.christian'), 'muslim' => __('statistics.muslim')], more: ['words' => ['christian' => ['مسيحيين', 'مسيحية'], 'muslim' => ['مسلمين', 'مسلمة', 'اسلام']]]),
+            'city' => $field('city', Cities::options()),
             'round' => $field('round', array_combine($choices['rounds'], $choices['rounds'])),
             'program' => $field('program', DB::table('programs')->orderBy('sort_order')->get(['id', 'code', 'name_ar', 'name_en'])->mapWithKeys(fn ($p) => [$p->id => $p->code.' — '.$name($p)])->all()),
             'state' => $field('state', ['active' => __('statistics.active'), 'inactive' => __('statistics.inactive')], more: ['words' => ['active' => ['فعالة', 'الفعالة'], 'inactive' => ['غير فعالة', 'الموقوفة']]]),

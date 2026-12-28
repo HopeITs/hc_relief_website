@@ -52,7 +52,7 @@ final class Budgets
         return $v === null || $v === '' ? 0 : (int) round(((float) $v) * 100);
     }
 
-    /** @param array{year?: mixed, currency?: mixed, program?: mixed, kind?: mixed} $filters */
+    /** @param array{year?: mixed, currency?: mixed, program?: mixed, kind?: mixed, city?: mixed} $filters */
     public function list(Account $actor, int $center, array $filters = []): Collection
     {
         $this->authorize($actor, $center);
@@ -62,7 +62,12 @@ final class Budgets
         $programs = Multi::ids($filters['program'] ?? null);
         $kinds = array_values(array_intersect(Multi::clean($filters['kind'] ?? null), self::KINDS));
 
+        $cities = Multi::ids($filters['city'] ?? null);
+
         return $this->query($center)
+            // A budget with no city of its own belongs to the cities of its distributions.
+            ->when($cities !== [], fn ($q) => $q->where(fn ($w) => $w->whereIn('b.city_id', $cities)->orWhere(fn ($o) => $o->whereNull('b.city_id')
+                ->whereExists(fn ($e) => $e->selectRaw('1')->from('distributions as cd')->whereColumn('cd.budget_id', 'b.id')->whereNull('cd.deleted_at')->whereIn('cd.city_id', $cities)))))
             // A budget belongs to every year its period touches; an open end runs on.
             ->when($years !== [], fn ($q) => $q->where(function ($w) use ($years) {
                 foreach ($years as $year) {
@@ -79,9 +84,9 @@ final class Budgets
     private function query(int $center): Builder
     {
         return DB::table('budgets as b')->leftJoin('partners as pa', 'pa.id', '=', 'b.funder_partner_id')->leftJoin('programs as pr', 'pr.id', '=', 'b.program_id')
-            ->leftJoin('payout_scales as s', 's.id', '=', 'b.payout_scale_id')->leftJoin('kits as k', 'k.id', '=', 'b.kit_id')
+            ->leftJoin('payout_scales as s', 's.id', '=', 'b.payout_scale_id')->leftJoin('kits as k', 'k.id', '=', 'b.kit_id')->leftJoin('cities as bc', 'bc.id', '=', 'b.city_id')
             ->where('b.center_id', $center)->whereNull('b.deleted_at')
-            ->selectRaw('b.id, b.name, b.program_id, b.kind, b.payout_scale_id, b.kit_id, s.name as scale_name, k.name as kit_name, b.funder_partner_id, b.funder_name, COALESCE(CONCAT(pr.code, " — ", pr.name_ar), pa.name_ar, b.funder_name) as funder, b.amount, b.currency, b.starts_on, b.ends_on, b.notes');
+            ->selectRaw('b.id, b.name, b.city_id, bc.name_ar as city_ar, bc.name_en as city_en, b.program_id, b.kind, b.payout_scale_id, b.kit_id, s.name as scale_name, k.name as kit_name, b.funder_partner_id, b.funder_name, COALESCE(CONCAT(pr.code, " — ", pr.name_ar), pa.name_ar, b.funder_name) as funder, b.amount, b.currency, b.starts_on, b.ends_on, b.notes');
     }
 
     public function find(Account $actor, int $center, int $id): object
@@ -209,7 +214,7 @@ final class Budgets
         return DB::table('partners')->where('center_id', $center)->whereNull('deleted_at')->orderBy('name_ar')->get(['id', 'name_ar', 'name_en']);
     }
 
-    /** @param array<string, mixed> $input name, kind, program_id|funder_partner_id|funder_name, payout_scale_id (cash), kit_id (in kind), amount, currency, starts_on, ends_on, notes */
+    /** @param array<string, mixed> $input name, kind, program_id|funder_partner_id|funder_name, city_id, payout_scale_id (cash), kit_id (in kind), amount, currency, starts_on, ends_on, notes */
     public function save(Account $actor, int $center, ?int $id, array $input): int
     {
         $this->authorize($actor, $center, true);
@@ -235,6 +240,10 @@ final class Budgets
         $kit = $kind === 'in_kind' && filled($input['kit_id'] ?? null) ? (int) $input['kit_id'] : null;
         if ($partner !== null && ! DB::table('partners')->where('id', $partner)->where('center_id', $center)->whereNull('deleted_at')->exists()) {
             $errors['funder_partner_id'] = __('budgets.errors.funder');
+        }
+        $city = filled($input['city_id'] ?? null) ? (int) $input['city_id'] : null;
+        if ($city !== null && ! DB::table('cities')->where('id', $city)->exists()) {
+            $errors['city_id'] = __('distributions.errors.city');
         }
         $amount = str_replace(',', '', $text('amount'));
         if (preg_match('/\A\d{1,12}(\.\d{1,2})?\z/', $amount) !== 1 || (float) $amount <= 0) {
@@ -268,7 +277,7 @@ final class Budgets
             $errors['notes'] = __('budgets.errors.notes');
         }
 
-        return DB::transaction(function () use ($actor, $center, $id, $errors, $name, $program, $kind, $scale, $kit, $partner, $funder, $amount, $currency, $from, $to, $notes) {
+        return DB::transaction(function () use ($actor, $center, $id, $errors, $name, $program, $kind, $city, $scale, $kit, $partner, $funder, $amount, $currency, $from, $to, $notes) {
             $before = $id === null ? null : DB::table('budgets')->where('id', $id)->where('center_id', $center)->whereNull('deleted_at')->lockForUpdate()->first();
             abort_if($id !== null && $before === null, 404);
             // The name is unique per center even among deleted budgets, like distribution names.
@@ -299,7 +308,7 @@ final class Budgets
             if ($errors) {
                 throw ValidationException::withMessages($errors);
             }
-            $values = ['name' => $name, 'program_id' => $program, 'kind' => $kind, 'payout_scale_id' => $scale, 'kit_id' => $kit, 'funder_partner_id' => $partner, 'funder_name' => $funder === '' ? null : $funder, 'amount' => number_format((float) $amount, 2, '.', ''),
+            $values = ['name' => $name, 'program_id' => $program, 'kind' => $kind, 'city_id' => $city, 'payout_scale_id' => $scale, 'kit_id' => $kit, 'funder_partner_id' => $partner, 'funder_name' => $funder === '' ? null : $funder, 'amount' => number_format((float) $amount, 2, '.', ''),
                 'currency' => $currency, 'starts_on' => $from, 'ends_on' => $to, 'notes' => $notes === '' ? null : $notes];
             $changes = AccountAuditTrail::changes($before ?? [], $values);
             if ($before && $changes === null) {

@@ -26,7 +26,7 @@ final class FinanceReportExport
             $this->audit->record($actor->id, self::EVENT, 'denied', DB::table('centers')->where('id', $center)->exists() ? $center : null);
             abort(403);
         }
-        $filters = array_intersect_key($input, array_flip(['kind', 'year', 'program', 'budget', 'partner']));
+        $filters = array_intersect_key($input, array_flip(['kind', 'year', 'program', 'budget', 'partner', 'city', 'place']));
         $text = fn (string $key) => is_string($input[$key] ?? null) ? $input[$key] : '';
         $r = $this->report->report($actor, $center, $text('by'), $filters, $text('then'));
         $two = $r['then'] !== '';
@@ -78,6 +78,8 @@ final class FinanceReportExport
             'program' => DB::table('programs')->whereIn('id', Multi::ids($filters['program'] ?? null))->selectRaw($name)->pluck('n')->all(),
             'partner' => DB::table('partners')->where('center_id', $center)->whereIn('id', Multi::ids($filters['partner'] ?? null))->selectRaw($name)->pluck('n')->all(),
             'budget' => DB::table('budgets')->where('center_id', $center)->whereIn('id', Multi::ids($filters['budget'] ?? null))->pluck('name')->all(),
+            'city' => DB::table('cities')->whereIn('id', Multi::ids($filters['city'] ?? null))->selectRaw($name)->pluck('n')->all(),
+            'place' => Multi::clean($filters['place'] ?? null),
         ];
         $out = [];
         foreach (array_filter($names) as $key => $values) {

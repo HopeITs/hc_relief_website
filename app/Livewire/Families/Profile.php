@@ -133,7 +133,7 @@ class Profile extends Component
         $tabs = $workspace->tabs(auth()->user(), $this->centerId);
         abort_unless(in_array($this->tab, $tabs, true), 403);
         $canManage = app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'families.manage');
-        $rows = in_array($this->tab, ['overview', 'history', 'funding'], true) ? null : $workspace->rows(auth()->user(), $this->centerId, $this->familyId, $this->tab);
+        $rows = in_array($this->tab, ['overview', 'history', 'funding', 'forms'], true) ? null : $workspace->rows(auth()->user(), $this->centerId, $this->familyId, $this->tab);
         $history = $this->tab === 'history' ? app(FamilyFlags::class)->history(auth()->user(), $this->centerId, $this->familyId) : null;
         $candidates = $canManage && $this->tab === 'overview' ? $workspace->candidates(auth()->user(), $this->centerId, $this->familyId, $this->relatedSearch) : [];
         $name = app()->getLocale() === 'ar' ? 'name_ar' : 'name_en';

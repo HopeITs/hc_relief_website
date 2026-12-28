@@ -47,6 +47,9 @@
                         @foreach(\App\Services\Budgets\Budgets::KINDS as $k)<option value="{{ $k }}">{{ __('distributions.kinds.'.$k) }}</option>@endforeach
                     </select>
                 </x-hc.field>
+                <x-hc.field :label="__('distributions.fields.city_id')" for="budget-city" :error="$errors->first('city_id')">
+                    <select id="budget-city" class="hc-select" wire:model="form.city_id"><option value="">{{ __('budgets.all_cities') }}</option>@foreach(\App\Support\Cities::options() as $id => $city)<option value="{{ $id }}">{{ $city }}</option>@endforeach</select>
+                </x-hc.field>
                 @if(($form['kind'] ?? '') === 'cash')
                 <x-hc.field :label="__('budgets.fields.payout_scale_id')" for="budget-scale" :error="$errors->first('payout_scale_id')" :hint="__('budgets.default_hint')">
                     <select id="budget-scale" class="hc-select" wire:model="form.payout_scale_id"><option value="">{{ __('budgets.no_default') }}</option>@foreach($scales as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach</select>
@@ -174,7 +177,7 @@
                         <td data-label="{{ __('budgets.fields.name') }}"><a class="row-link" dir="auto" href="{{ route('budgets.index', ['locale' => app()->getLocale(), 'center' => $centerId, 'budget' => $b->id]) }}">{{ $b->name }}</a>
                             @if($b->unallocated < 0)<x-hc.badge tone="warn">{{ __('budgets.over_badge') }}</x-hc.badge>@endif
                             @if($b->issues)<x-hc.badge tone="warn">{{ __('budgets.incomplete_badge') }}</x-hc.badge>@endif</td>
-                        <td data-label="{{ __('budgets.fields.funder') }}"><span dir="auto">{{ $b->funder }}</span>@if($b->kind)<div class="hc-hint">{{ __('distributions.kinds.'.$b->kind) }}</div>@endif</td>
+                        <td data-label="{{ __('budgets.fields.funder') }}"><span dir="auto">{{ $b->funder }}</span>@if($b->kind)<div class="hc-hint">{{ __('distributions.kinds.'.$b->kind) }}</div>@endif @if($b->city_id)<div class="hc-hint">{{ $ar ? $b->city_ar : ($b->city_en ?: $b->city_ar) }}</div>@endif</td>
                         <td data-label="{{ __('budgets.fields.period') }}" class="ltr">{{ substr($b->starts_on, 0, 10) }}{{ $b->ends_on ? ' — '.substr($b->ends_on, 0, 10) : '' }}</td>
                         <td data-label="{{ __('budgets.fields.amount') }}"><span class="ltr">{{ $money($b->amount_cents) }}</span> <span class="hc-hint">{{ $currencyName($b->currency) }}</span></td>
                         <td data-label="{{ __('budgets.planned') }}" class="ltr">{{ $money($b->planned) }}</td>

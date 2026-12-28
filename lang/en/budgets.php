@@ -6,6 +6,7 @@ return [
     'saved' => 'Budget saved.', 'deleted' => 'Budget deleted.', 'linked' => 'Distribution added to the budget.', 'unlinked' => 'Distribution removed from the budget.',
     'confirm_delete' => 'Delete this budget? One with distributions cannot be deleted.', 'confirm_unlink' => 'Remove this distribution from the budget? Its in-kind cost is cleared.',
     'currencies' => ['SYP' => 'Syrian pound', 'USD' => 'US dollar', 'EUR' => 'Euro'],
+    'all_cities' => 'All cities',
     'fields' => ['name' => 'Budget name', 'kind' => 'Kind of funding', 'payout_scale_id' => 'Usual payout scale', 'kit_id' => 'Usual basket', 'funder' => 'Funder', 'funder_partner' => 'Funder (existing partner)', 'funder_name' => 'Or funder name', 'amount' => 'Amount', 'currency' => 'Currency',
         'period' => 'Period', 'starts_on' => 'From', 'ends_on' => 'To', 'notes' => 'Notes'],
     'other_funder' => 'Another funder', 'choose_kind' => 'Choose the kind', 'no_default' => 'None', 'default_hint' => 'Copied to every new distribution, where it can be changed.',

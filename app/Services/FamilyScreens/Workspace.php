@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 /** Read-only tab projections. Funding renders T11's funding.panel; domain writes belong to T10/T11/T13/T17/T23. */
 final class Workspace
 {
-    public const TABS = ['overview' => 'families.view', 'people' => 'people.view', 'visits' => 'visits.view', 'funding' => 'families.view', 'payouts' => 'distributions.view', 'complaints' => 'complaints.view', 'history' => 'families.view'];
+    public const TABS = ['overview' => 'families.view', 'people' => 'people.view', 'visits' => 'visits.view', 'forms' => 'families.view', 'funding' => 'families.view', 'payouts' => 'distributions.view', 'complaints' => 'complaints.view', 'history' => 'families.view'];
 
     public function tabs(Account $actor, int $center): array
     {

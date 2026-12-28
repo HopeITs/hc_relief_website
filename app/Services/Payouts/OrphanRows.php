@@ -62,7 +62,7 @@ class OrphanRows
         return $this->base($center)
             ->when($year, fn ($q) => $q->whereRaw('YEAR(COALESCE(d.distributed_on, d.created_at)) = ?', [$year]))
             ->when(trim($search) !== '', fn ($q) => $q->where(fn ($w) => $w->where('pa.name_ar', 'like', '%'.trim($search).'%')->orWhere('d.name', 'like', '%'.trim($search).'%')->orWhere('dp.title', 'like', '%'.trim($search).'%')))
-            ->select('pl.id', 'pl.legacy_id', 'pl.distribution_partner_id', 'pl.members_count', 'pl.amount', 'pl.is_received', 'd.name as distribution_name', 'd.distributed_on',
+            ->select('pl.id', 'pl.legacy_id', 'pl.distribution_partner_id', 'pl.members_count', 'pl.amount', 'pl.is_received', 'pl.manual_reason', 'd.name as distribution_name', 'd.distributed_on',
                 DB::raw('COALESCE(pa.name_ar, dp.title) as partner_name'), DB::raw('(SELECT f.family_code FROM payout_family_fixes f WHERE f.center_id = pl.center_id AND f.legacy_id = pl.legacy_id) AS pending_code'))
             ->orderByRaw('COALESCE(d.distributed_on, d.created_at)')->orderBy('pl.distribution_partner_id')->orderBy('pl.id');
     }

@@ -10,6 +10,7 @@ use App\Services\Distributions\Contents\Catalogue;
 use App\Services\Distributions\Contents\Entitlement;
 use App\Services\Distributions\Setup\DistributionSetup;
 use App\Services\Distributions\Targets;
+use App\Support\Cities;
 use App\Support\Filters\Multi;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
@@ -41,6 +42,10 @@ class Index extends Component
     /** @var list<string>|string */
     #[Url]
     public $year = [];
+
+    /** @var list<string>|string */
+    #[Url]
+    public $city = [];
 
     #[Locked]
     #[Url(as: 'distribution')]
@@ -113,6 +118,7 @@ class Index extends Component
                 'words' => ['cash' => ['نقدي', 'نقدية', 'مالي', 'مالية', 'cash'], 'in_kind' => ['عيني', 'عينية', 'in kind']]],
             'program' => ['model' => 'program', 'label' => __('distributions.fields.program_id'), 'chosen' => $this->program,
                 'options' => DB::table('programs')->orderBy('sort_order')->get(['id', 'code', 'name_ar', 'name_en'])->mapWithKeys(fn ($p) => [$p->id => $p->code.' — '.$name($p)])->all()],
+            'city' => ['model' => 'city', 'label' => __('distributions.fields.city_id'), 'chosen' => $this->city, 'options' => Cities::options()],
             'year' => ['model' => 'year', 'label' => __('distributions.year'), 'chosen' => $this->year,
                 'options' => $this->service()->years(auth()->user(), $this->centerId)->mapWithKeys(fn ($y) => [$y => (string) $y])->all()],
         ];
@@ -129,7 +135,7 @@ class Index extends Component
             $this->service()->authorize(auth()->user(), $this->centerId);
             $this->close();
         }
-        if (in_array($property, ['centerId', 'search', 'kind', 'program', 'year'], true)) {
+        if (in_array($property, ['centerId', 'search', 'kind', 'program', 'year', 'city'], true)) {
             $this->resetPage();
         }
         if ($property === 'targetSearch') {
@@ -226,7 +232,7 @@ class Index extends Component
         $this->form = ['kind' => $kind, 'program_id' => (string) $budget->program_id, 'payout_scale_id' => $kind === 'cash' ? (string) $scale?->id : '', 'exchange_rate' => '', 'kits' => [],
             'items' => $kind === 'in_kind' ? [$this->blankItem()] : [],
             // A funder that is not one of our programs has no partners of its own.
-            'audience' => $budget->program_id === null ? 'manual' : 'program_partners'] + $this->form;
+            'audience' => $budget->program_id === null ? 'manual' : 'program_partners'] + ($budget->city_id === null ? [] : ['city_id' => (string) $budget->city_id]) + $this->form;
         if ($kind === 'in_kind' && $budget->kit_id !== null && app(Catalogue::class)->kits(auth()->user(), $this->centerId)->where('is_active', true)->contains('id', $budget->kit_id)) {
             $this->pickKit = (string) $budget->kit_id;
             $this->addKit();
@@ -488,7 +494,7 @@ class Index extends Component
         $user = auth()->user();
         $service = $this->service();
         $editing = $this->editingId ? $service->find($user, $this->centerId, $this->editingId) : null;
-        $rows = $service->list($user, $this->centerId, ['search' => $this->search, 'kind' => $this->kind, 'program' => $this->program, 'year' => $this->year]);
+        $rows = $service->list($user, $this->centerId, ['search' => $this->search, 'kind' => $this->kind, 'program' => $this->program, 'year' => $this->year, 'city' => $this->city]);
         $byPartner = in_array($editing->audience ?? '', DistributionSetup::PARTNER_AUDIENCES, true);
         $chosen = in_array($editing->audience ?? '', Targets::AUDIENCES, true);
         $canBudget = app(AccountAccess::class)->check($user, $this->centerId, 'balances.view');

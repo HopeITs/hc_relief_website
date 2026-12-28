@@ -40,9 +40,9 @@ class SchemaTest extends TestCase
         $this->assertCount(100, $schema['tables']);
         foreach ($schema['tables'] as $table => $t) {
             $this->assertTrue(Schema::hasTable($table), "missing table {$table}");
-            // Columns added after the approved schema: a stored generated guard (loaders leave it out), the second mobile number, and the unified flow (2026-12-23).
+            // Columns added after the approved schema: a stored generated guard (loaders leave it out), the second mobile number, the unified flow (2026-12-23) and the city of a budget (2026-12-28).
             $guards = ['payout_list_items' => ['live_family_guard'], 'families' => ['mobile_2'],
-                'budgets' => ['program_id', 'kind', 'payout_scale_id', 'kit_id'], 'distribution_partners' => ['submitted_at', 'submitted_by']][$table] ?? [];
+                'budgets' => ['program_id', 'kind', 'payout_scale_id', 'kit_id', 'city_id'], 'distribution_partners' => ['submitted_at', 'submitted_by']][$table] ?? [];
             $this->assertSame(array_column($t['columns'], 'name'), array_values(array_diff(Schema::getColumnListing($table), $guards)), "columns of {$table}");
         }
     }
@@ -57,8 +57,8 @@ class SchemaTest extends TestCase
             $found += count(Schema::getForeignKeys($table));
         }
         $this->assertSame(297, $expected);
-        // Plus the four of the unified flow: the budget's funder, scale and basket, and who handed a list in.
-        $this->assertSame($expected + 4, $found);
+        // Plus the four of the unified flow: the budget's funder, scale and basket, who handed a list in; and the city of a budget.
+        $this->assertSame($expected + 5, $found);
     }
 
     public function test_a_family_is_active_in_one_program_only(): void

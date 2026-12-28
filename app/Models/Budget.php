@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Table `budgets` (center).
  *
- * @handwritten It has the columns of the 2026-12-23 migration (add_unified_flow), which the approved schema does not list. Not overwritten by the model generator.
+ * @handwritten It has the columns of the 2026-12-23 migration (add_unified_flow) and the city of 2026-12-28, which the approved schema does not list. Not overwritten by the model generator.
  */
 class Budget extends CenterModel
 {
@@ -21,6 +21,7 @@ class Budget extends CenterModel
             'center_id' => 'integer',
             'legacy_id' => 'integer',
             'program_id' => 'integer',
+            'city_id' => 'integer',
             'payout_scale_id' => 'integer',
             'kit_id' => 'integer',
             'funder_partner_id' => 'integer',
@@ -40,6 +41,11 @@ class Budget extends CenterModel
     public function program(): BelongsTo
     {
         return $this->belongsTo(Program::class, 'program_id');
+    }
+
+    public function city(): BelongsTo
+    {
+        return $this->belongsTo(City::class, 'city_id');
     }
 
     public function createdBy(): BelongsTo
