@@ -1,7 +1,9 @@
 {
     "added": {
         "command:accounts:scoped": "N10",
-        "command:reports:reference": "N10"
+        "command:reports:reference": "N10",
+        "command:site:save": "N10",
+        "command:site:restore": "N10"
     },
     "moved": {}
 }

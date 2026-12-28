@@ -307,8 +307,8 @@
 
 البرامج، تصنيفات المرفقات، الطوائف، المناطق، الجنسيات، صلة القرابة، الحالات الاجتماعية، المستويات التعليمية، أنواع التعليم، مجالات التعليم، أنواع السكن، حالات النزوح، حالات الأسرّة، حالات غرفة الجلوس، أنواع المساعدات، مصادر المساعدات، دوريات المساعدات، أنواع المصاريف، أنواع الدخل، أنواع الأملاك، أنواع الخسائر، حالات البناء، درجات حالة البناء، تصنيفات المواد، الاحتياجات، تصنيفات الأمراض، الأمراض والإعاقات، حالات الأفراد، أماكن الإقامة، أنواع الزيارات، الزوار، أنواع العمل، المناصب، أماكن العمل، قطاعات العمل، مستويات الخبرة، أنواع التوظيف، مجموعات الجهات، الفئات العمرية، المدن.
 
-## الملحق 8: الصلاحيات (26) والأوامر (17)
+## الملحق 8: الصلاحيات (26) والأوامر (19)
 
 الصلاحيات تبقى بأسمائها: `families.view` `families.manage` `families.delete` `people.view` `people.manage` `visits.view` `visits.manage` `visits.delete` `partners.view` `partners.manage` `distributions.view` `distributions.manage` `payouts.approve` `payouts.receive` `payouts.partner` `balances.view` `balances.close_year` `complaints.view` `complaints.manage` `criteria.manage` `lookups.manage` `reports.view` `reports.export` `contacts.view` `accounts.manage` `audit.view`
 
-الأوامر لا تتغير: `accounts:plan` `accounts:scoped` `budgets:from-history` `f2f:transfer-check` `complaints:settle-old` `criteria:copy-year` `families:import-field` `forms:standard` `payouts:apply-fixes` `payouts:clean` `reports:reference` `f2f:report-oracle` `f2f:transfer-inventory` `f2f:transfer` `visits:settle-old`
+الأوامر لا تتغير: `accounts:plan` `accounts:scoped` `budgets:from-history` `f2f:transfer-check` `complaints:settle-old` `criteria:copy-year` `families:import-field` `forms:standard` `payouts:apply-fixes` `payouts:clean` `reports:reference` `site:save` `site:restore` `f2f:report-oracle` `f2f:transfer-inventory` `f2f:transfer` `visits:settle-old`
