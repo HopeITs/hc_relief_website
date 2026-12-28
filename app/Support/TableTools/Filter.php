@@ -15,7 +15,8 @@ final class Filter
 {
     /**
      * @param  Closure(list<int>): array<string|int, string>  $options  value => label, for the given centers
-     * @param  Closure(Builder, string): void  $apply  narrows the query to the chosen value
+     * @param  Closure(Builder, string, Builder): void  $apply  narrows the query to the chosen value; the third argument is the list as the filters before this one left it
+     * @param  bool  $last  applied after every other filter, for one that has to read each family it is given
      */
     public function __construct(
         public readonly string $key,
@@ -24,6 +25,7 @@ final class Filter
         public readonly Closure $apply,
         public readonly ?string $capability = null,
         public readonly bool $range = false,
+        public readonly bool $last = false,
     ) {}
 
     /** From/to dates on a column written in code; either end may be left open. */

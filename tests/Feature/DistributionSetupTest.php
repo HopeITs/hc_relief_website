@@ -306,4 +306,30 @@ class DistributionSetupTest extends TestCase
         Livewire::test(Index::class)->call('create')->assertForbidden();
         Livewire::test(Index::class)->call('edit', $id)->call('save')->assertForbidden();
     }
+
+    public function test_a_partner_with_a_later_month_is_mentioned_and_nothing_is_blocked(): void
+    {
+        $center = $this->seedBase();
+        $admin = $this->account('boss', 'administrator', $center);
+        $svc = app(DistributionSetup::class);
+        $scale = $this->scale($admin->id, $center);
+        [$a, $b] = [$this->link($center, 'كنيسة أ'), $this->link($center, 'كنيسة ب')];
+        $svc->save($admin, $center, null, $this->cash($scale, ['name' => 'توزيعة آذار', 'distributed_on' => '2026-03', 'links' => [$a]]));
+        $svc->save($admin, $center, null, $this->cash($scale, ['name' => 'توزيعة نيسان', 'distributed_on' => '2026-04', 'links' => [$a]]));
+
+        $this->assertCount(0, $svc->laterMonths($center, null, '2026-02', [$b]));
+        $this->assertCount(0, $svc->laterMonths($center, null, '2026-04', [$a, $b]), 'the same month is not later');
+        $found = $svc->laterMonths($center, null, '2026-02', [$a, $b]);
+        $this->assertSame([['توزيعة آذار', '2026-03', ['كنيسة أ']]], $found->map(fn ($f) => [$f->name, $f->month, $f->partners_ar])->all());
+
+        $form = Livewire::actingAs($admin)->test(Index::class)->call('create', $this->budget('cash', $this->program()))->set('form.links', [(string) $a, (string) $b])
+            ->set('form.distributed_on', '2026-05')->assertDontSee(__('distributions.later_month'))
+            ->set('form.distributed_on', '2026-02')->assertSee(__('distributions.later_month'))->assertSee('توزيعة آذار')
+            ->set('form.name', 'توزيعة شباط')->set('form.payout_scale_id', (string) $scale)->call('save')->assertHasNoErrors()->assertSee(__('distributions.later_month'));
+        $id = (int) DB::table('distributions')->where('name', 'توزيعة شباط')->value('id');
+        $this->assertGreaterThan(0, $id);
+
+        DB::table('distribution_partners')->where('distribution_id', $id)->update(['receipt_approved' => true, 'list_approved' => true]);
+        $form->call('edit', $id)->assertDontSee(__('distributions.later_month'));
+    }
 }

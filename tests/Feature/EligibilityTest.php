@@ -309,4 +309,28 @@ class EligibilityTest extends TestCase
         Livewire::actingAs($admin)->test(Index::class)->set('checkCode', 'nope')->call('runCheck')->assertHasErrors('checkCode');
         $this->assertSame(['head_age', 'head_sex', 'head_marital'], array_slice(EligibilityFields::keys(), 0, 3));
     }
+
+    public function test_the_criteria_filter_reads_only_the_families_the_other_filters_left_and_keeps_the_answer(): void
+    {
+        $area = fn (string $name) => (int) DB::table('areas')->insertGetId(['center_id' => $this->center, 'name_ar' => $name] + $this->now());
+        [$here, $there] = [$area('ميدان'), $area('السليمانية')];
+        foreach (['NEAR1' => [80, $here], 'NEAR2' => [30, $here], 'FAR01' => [80, $there]] as $code => [$age, $where]) {
+            DB::table('families')->where('id', $this->family($code, $this->age($age)))->update(['area_id' => $where]);
+        }
+        $admin = $this->account('boss', 'administrator', $this->center);
+        $read = 0;
+        DB::listen(function ($q) use (&$read) {
+            $read += str_contains($q->sql, 'from `family_members` as `fm` inner join `people` as `p`') && str_contains($q->sql, 'relations') ? count($q->bindings) : 0;
+        });
+        // The criteria filter is named first and still runs last.
+        $list = Livewire::actingAs($admin)->test(Families::class)->set('filters', ['eligibility' => 'inside', 'area' => (string) $here])
+            ->assertSee('NEAR1')->assertDontSee('NEAR2')->assertDontSee('FAR01');
+        $first = $read;
+        $this->assertGreaterThan(0, $first);
+        $list->call('sortBy', 'code')->assertSee('NEAR1');
+        $this->assertSame($first, $read, 'sorting reads no family again');
+        $list->set('filters', ['eligibility' => 'outside', 'area' => (string) $here])->assertSee('NEAR2')->assertDontSee('NEAR1')->assertDontSee('FAR01');
+        $list->set('filters', ['eligibility' => 'inside'])->assertSee('NEAR1')->assertSee('FAR01')->assertDontSee('NEAR2');
+        $list->set('filters', ['eligibility' => ['inside', 'outside']])->assertSee('NEAR1')->assertSee('NEAR2')->assertSee('FAR01');
+    }
 }

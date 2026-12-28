@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'later_month' => 'For information: some partners of this distribution already have one in a later month. Check the month.',
     'lists_title' => 'Partner lists', 'lists_intro' => 'One list per partner in a distribution: open it, or export all, one month, or only the ones you pick.',
     'new_title' => 'New distribution', 'navigation' => 'Navigation', 'all_lists' => 'All lists', 'partner_profile' => 'Partner', 'partners_lists' => 'Partners and lists',
     'distribution_filter' => 'Distribution', 'list_state' => 'List state', 'list_rows' => 'Families', 'clear_filters' => 'Clear filters',

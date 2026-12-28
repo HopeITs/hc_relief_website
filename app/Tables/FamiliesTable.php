@@ -5,6 +5,7 @@ namespace App\Tables;
 use App\Services\AccountAccess;
 use App\Services\Eligibility\EligibilityEvaluator;
 use App\Services\Families\FamilyFlags;
+use App\Services\Reports\ReportCache;
 use App\Support\FamilyCodes;
 use App\Support\TableTools\Column;
 use App\Support\TableTools\Filter;
@@ -19,26 +20,30 @@ final class FamiliesTable extends TableDefinition
     /** Receipts through the current funding link, including older enrollment periods on that same link. */
     private const RECEIVED = 'FROM payout_list_items pli JOIN distribution_partners dp ON dp.id = pli.distribution_partner_id AND dp.center_id = pli.center_id WHERE pli.family_id = e.family_id AND pli.center_id = e.center_id AND dp.partner_program_id = e.partner_program_id AND pli.is_received = 1 AND pli.deleted_at IS NULL AND dp.deleted_at IS NULL';
 
-    /** @var array<int, string>|null the eligible families of the account's centers with their criterion (T22), read once per list */
-    private ?array $eligible = null;
+    /** @var array{0: string, 1: array<int, array{criterion_id: int, criterion: string}>}|null the last answer of matching(), by the list it was asked for */
+    private ?array $matching = null;
 
-    /** @return array<int, string> */
-    private function eligible(): array
+    /**
+     * The families inside the criteria (T22) with the criterion each is counted under. Every family has to be read for it, so only the
+     * ones the other filters left are, and the screens keep the answer until something changes (exports always read again).
+     *
+     * @return array<int, array{criterion_id: int, criterion: string}>
+     */
+    private function matching(?Builder $list = null): array
     {
+        if ($list === null && $this->matching !== null) {
+            return $this->matching[1]; // the column: the rows shown are among the families already read
+        }
         $user = auth()->user();
+        $list ??= $this->base()->whereIn('f.center_id', app(AccountAccess::class)->centers($user, 'families.view')->pluck('id')->all());
+        $list = (clone $list)->reorder()->select('f.id', 'f.center_id');
+        $key = ['eligibility', $list->toSql(), $list->getBindings()];
+        if (($this->matching[0] ?? null) !== serialize($key)) {
+            $read = fn () => app(EligibilityEvaluator::class)->matching($user, $list->get()->groupBy('center_id')->map(fn ($rows) => $rows->pluck('id')->map(fn ($id) => (int) $id)->all())->all());
+            $this->matching = [serialize($key), request()->routeIs('exports.*') ? $read() : ReportCache::remember($key, $read)['data']];
+        }
 
-        return $this->eligible ??= app(EligibilityEvaluator::class)->eligibleMap($user, app(AccountAccess::class)->centers($user, 'families.view')->pluck('id')->map(fn ($i) => (int) $i)->all());
-    }
-
-    /** @var array<int, int>|null family id => the current criterion it is counted under */
-    private ?array $matched = null;
-
-    /** @return array<int, int> */
-    private function matched(): array
-    {
-        $user = auth()->user();
-
-        return $this->matched ??= app(EligibilityEvaluator::class)->matchedCriteria($user, app(AccountAccess::class)->centers($user, 'families.view')->pluck('id')->map(fn ($i) => (int) $i)->all());
+        return $this->matching[1];
     }
 
     public function key(): string
@@ -99,7 +104,7 @@ final class FamiliesTable extends TableDefinition
             new Column('landline', 'families.fields.landline', 'f.landline', searchable: true, capability: 'contacts.view', visible: false),
             new Column('booklet', 'families.fields.booklet_number', 'f.booklet_number', searchable: true, visible: false),
             new Column('shared', 'families.fields.lives_with_other_family', 'f.lives_with_other_family', value: fn ($r) => (bool) $r->shared),
-            new Column('eligibility', 'eligibility.column', null, visible: false, value: fn ($r) => $this->eligible()[(int) $r->id] ?? __('eligibility.outside')),
+            new Column('eligibility', 'eligibility.column', null, visible: false, value: fn ($r) => $this->matching()[(int) $r->id]['criterion'] ?? __('eligibility.outside')),
             new Column('created', 'family-ui.created', 'f.created_at', sortable: true, visible: false),
         ];
     }
@@ -131,11 +136,11 @@ final class FamiliesTable extends TableDefinition
                 fn ($q, $v) => $q->whereExists(fn ($q) => $q->selectRaw('1')->from('family_status_flags as sf')->whereColumn('sf.family_id', 'f.id')->whereColumn('sf.center_id', 'f.center_id')->whereNull('sf.deleted_at')->where('sf.flag', $v)->where('sf.is_on', true))),
             new Filter('eligibility', 'eligibility.filter', fn ($ids) => ['inside' => __('eligibility.inside'), 'outside' => __('eligibility.outside')]
                 + app(EligibilityEvaluator::class)->criteria()->mapWithKeys(fn ($c) => ['c'.$c->id => app()->getLocale() === 'ar' ? $c->name_ar : ($c->name_en ?: $c->name_ar)])->all(),
-                fn ($q, $v) => match (true) {
-                    $v === 'inside' => $q->whereIn('f.id', array_keys($this->eligible()) ?: [0]),
-                    $v === 'outside' => $q->whereNotIn('f.id', array_keys($this->eligible())),
-                    default => $q->whereIn('f.id', array_keys($this->matched(), (int) substr((string) $v, 1), true) ?: [0]),
-                }),
+                fn ($q, $v, $left) => match (true) {
+                    $v === 'inside' => $q->whereIntegerInRaw('f.id', array_keys($this->matching($left)) ?: [0]),
+                    $v === 'outside' => $q->whereIntegerNotInRaw('f.id', array_keys($this->matching($left))),
+                    default => $q->whereIntegerInRaw('f.id', array_keys(array_map(fn (array $m) => $m['criterion_id'], $this->matching($left)), (int) substr((string) $v, 1), true) ?: [0]),
+                }, last: true),
             Filter::dates('created_between', 'family-ui.created', 'f.created_at'),
             new Filter('visit_suitable', 'families.fields.visit_suitable', fn ($ids) => ['yes' => __('tables.yes'), 'no' => __('tables.no'), 'unknown' => __('family-ui.unknown')],
                 fn ($q, $v) => match ($v) {

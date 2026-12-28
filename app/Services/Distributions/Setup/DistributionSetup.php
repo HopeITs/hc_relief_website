@@ -186,6 +186,30 @@ final class DistributionSetup
         });
     }
 
+    /**
+     * For information only: partners of this distribution that already have one of the same program in a later month. A list already
+     * closed has nothing left to put right, so it is not mentioned. Each partner is named once, with its nearest later distribution.
+     *
+     * @param  list<int|string>  $links  the partner links ticked on a new distribution
+     * @return Collection<int, object> name, month, partners_ar, partners_en
+     */
+    public function laterMonths(int $center, ?int $distribution, string $month, array $links = []): Collection
+    {
+        if (preg_match('/\A\d{4}-\d{2}/', $month) !== 1) {
+            return collect();
+        }
+        if ($distribution !== null) {
+            $links = DB::table('distribution_partners')->where('distribution_id', $distribution)->whereNull('deleted_at')->where('receipt_approved', false)->whereNotNull('partner_program_id')->pluck('partner_program_id')->all();
+        }
+        $rows = DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->join('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->join('partners as pa', 'pa.id', '=', 'pp.partner_id')
+            ->where('d.center_id', $center)->whereNull('d.deleted_at')->whereNull('dp.deleted_at')->whereIn('dp.partner_program_id', array_map('intval', $links))
+            ->whereRaw("DATE_FORMAT(d.distributed_on, '%Y-%m') > ?", [substr($month, 0, 7)])->orderBy('d.distributed_on')->orderBy('d.id')->orderBy('pa.name_ar')
+            ->get(['dp.partner_program_id', 'd.id', 'd.name', 'd.distributed_on', 'pa.name_ar', 'pa.name_en']);
+
+        return $rows->unique('partner_program_id')->groupBy('id')->map(fn (Collection $g) => (object) ['name' => $g[0]->name, 'month' => substr((string) $g[0]->distributed_on, 0, 7),
+            'partners_ar' => $g->pluck('name_ar')->all(), 'partners_en' => $g->map(fn ($r) => $r->name_en ?: $r->name_ar)->all()])->values();
+    }
+
     /** Budgets a distribution can be put on. */
     public function budgetOptions(int $center): Collection
     {

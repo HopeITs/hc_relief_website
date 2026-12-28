@@ -138,16 +138,19 @@ final class TableQuery
                 $query->selectRaw($column->select.' as '.$query->getGrammar()->wrap($column->key));
             }
         }
-        foreach ($state->filters as $key => $value) {
+        $chosen = $state->filters;
+        uksort($chosen, fn ($a, $b) => $filters[$a]['filter']->last <=> $filters[$b]['filter']->last);
+        foreach ($chosen as $key => $value) {
             $filter = $filters[$key]['filter'];
-            $query->where(function (Builder $q) use ($filter, $value) {
+            $left = clone $query;
+            $query->where(function (Builder $q) use ($filter, $value, $left) {
                 if ($filter->range || ! is_array($value)) {
-                    ($filter->apply)($q, $value);
+                    ($filter->apply)($q, $value, $left);
 
                     return;
                 }
                 foreach ($value as $one) {
-                    $q->orWhere(fn (Builder $or) => ($filter->apply)($or, $one));
+                    $q->orWhere(fn (Builder $or) => ($filter->apply)($or, $one, $left));
                 }
             });
         }

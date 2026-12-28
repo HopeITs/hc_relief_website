@@ -72,6 +72,8 @@
     </x-hc.card>
     @endif
 
+    @if($editing && $laterMonths->isNotEmpty())<div style="margin-block-end:16px"><x-hc.alert type="warning">{{ __('distributions.later_month') }}
+            <ul style="margin:6px 0 0;padding-inline-start:20px">@foreach($laterMonths as $later)<li><bdi>{{ $later->name }}</bdi> (<bdi dir="ltr">{{ $later->month }}</bdi>): {{ implode($ar ? '، ' : ', ', $ar ? $later->partners_ar : $later->partners_en) }}</li>@endforeach</ul></x-hc.alert></div>@endif
     @if($onLists)
     @if(session('distributions_status'))<div style="margin-block-end:16px"><x-hc.alert type="success">{{ session('distributions_status') }}</x-hc.alert></div>@endif
     <livewire:distributions.list-board :center="$centerId" :distribution="(int) $editing->id" :key="'board-'.$editing->id"/>
@@ -117,10 +119,12 @@
                     </select>
                 </x-hc.field>
                 <x-hc.field :label="__('distributions.fields.distributed_on')" for="dist-date" :error="$errors->first('distributed_on')" :required="!$editing">
-                    <input id="dist-date" type="month" class="hc-input ltr" wire:model="form.distributed_on" min="2000-01" max="2100-12" placeholder="YYYY-MM" @disabled(!$canManage)>
+                    <input id="dist-date" type="month" class="hc-input ltr" wire:model.live.blur="form.distributed_on" min="2000-01" max="2100-12" placeholder="YYYY-MM" @disabled(!$canManage)>
                 </x-hc.field>
             </div>
 
+            @if(!$editing && $laterMonths->isNotEmpty())<x-hc.alert type="warning">{{ __('distributions.later_month') }}
+            <ul style="margin:6px 0 0;padding-inline-start:20px">@foreach($laterMonths as $later)<li><bdi>{{ $later->name }}</bdi> (<bdi dir="ltr">{{ $later->month }}</bdi>): {{ implode($ar ? '، ' : ', ', $ar ? $later->partners_ar : $later->partners_en) }}</li>@endforeach</ul></x-hc.alert>@endif
             @php($audience = $form['audience'] ?? 'program_partners')
             @php($foreign = $budget && $budget->currency !== 'SYP')
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px">

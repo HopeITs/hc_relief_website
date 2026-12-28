@@ -520,6 +520,7 @@ class Index extends Component
             'chosen' => $chosen,
             'missing' => $byPartner ? $service->missingLinks($this->centerId, $editing->id) : collect(),
             'linkOptions' => $newByPartner && (int) ($this->form['program_id'] ?? 0) > 0 ? $service->linkOptions($this->centerId, (int) $this->form['program_id']) : collect(),
+            'laterMonths' => $this->open && ($editing || $newByPartner) ? $service->laterMonths($this->centerId, $editing?->id, (string) ($this->form['distributed_on'] ?? ''), (array) ($this->form['links'] ?? [])) : collect(),
             'canBudget' => $canBudget,
             // A distribution can move to another budget of the same funder and kind.
             'budgets' => $this->open && $canBudget ? $service->budgetOptions($this->centerId)
