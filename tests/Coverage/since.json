@@ -1,0 +1,7 @@
+{
+    "added": {
+        "command:accounts:scoped": "N10",
+        "command:reports:reference": "N10"
+    },
+    "moved": {}
+}
