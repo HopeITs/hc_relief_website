@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "f2f-web",
+      "runtimeExecutable": "php",
+      "runtimeArgs": ["artisan", "serve", "--host=127.0.0.1", "--port=8010"],
+      "port": 8010
+    },
+    {
+      "name": "redesign-prototype",
+      "runtimeExecutable": "php",
+      "runtimeArgs": ["-S", "127.0.0.1:8020", "-t", "docs/planning/redesign-2026-12/prototype"],
+      "port": 8020
+    }
+  ]
+}

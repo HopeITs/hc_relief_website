@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نموذج الدفعة 4</title>
+<style>
+:root{--brand:#be1f24;--canvas:#f7f7f8;--surface:#fff;--soft:#efeff0;--ink:#414042;--muted:#6d6e71;--line:#dcddde;--ok:#1a6e46}
+@media (prefers-color-scheme:dark){:root{--canvas:#232324;--surface:#2e2d2f;--soft:#3a393b;--ink:#f1f1f2;--muted:#bcbec0;--line:#55565a;--ok:#4cc38a}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--canvas);color:var(--ink);font:16px/1.6 'Somar Sans','Segoe UI',Tahoma,Arial,sans-serif}
+main{max-width:1080px;margin:auto;padding:20px 16px 48px}
+.note{margin:0 0 20px;color:var(--muted);font-size:.88rem}
+h1{font-size:1.5rem;margin:0}h2{font-size:1.1rem;margin:0 0 4px}
+p{margin:0}.muted{color:var(--muted);font-size:.9rem}
+.n{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+.head,.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.head{margin-block-end:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-block-end:16px}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:inherit;cursor:pointer}
+button.main{background:var(--brand);border-color:var(--brand);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+button.link{border:0;background:none;padding:0 4px;color:inherit;text-decoration:underline;text-underline-offset:4px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-block-end:16px}
+.steps button{display:flex;align-items:center;gap:10px;text-align:start;padding:8px 12px}
+.steps i{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;font-style:normal;font-size:.8rem}
+.steps .done i{color:var(--ok)}
+.steps [aria-current]{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.steps [aria-current] i{background:var(--brand);border-color:var(--brand);color:#fff}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.facts dt{color:var(--muted);font-size:.85rem}.facts dd{margin:0;font-weight:700;font-size:1.1rem}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+label{display:grid;gap:4px;font-weight:600;font-size:.9rem}
+input:not([type=checkbox]),select{font:inherit;min-height:44px;width:100%;padding:8px 12px;border:1px solid var(--muted);border-radius:8px;background:var(--surface);color:inherit}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
+.auto{background:var(--soft)!important}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:start;padding:10px 8px;border-block-end:1px solid var(--line);vertical-align:middle}
+th{font-size:.85rem;color:var(--muted)}
+.tag{display:inline-block;border:1px solid currentColor;border-radius:99px;padding:0 10px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.tag.ok{color:var(--ok)}.tag.wait{border-style:dashed}
+.warn{border:1px solid var(--brand);background:var(--soft);padding:10px 14px;border-radius:8px;margin-block:12px}
+.track{height:8px;border-radius:9px;background:var(--soft);overflow:hidden;min-width:90px}.track span{display:block;height:100%;background:var(--ok)}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:inherit;max-width:520px;width:calc(100% - 32px);padding:20px}
+dialog::backdrop{background:rgb(0 0 0/.5)}
+dialog ul{padding-inline-start:20px;margin:10px 0}
+@media(max-width:720px){
+ .steps{grid-template-columns:repeat(2,1fr)}
+ thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ tr{display:block;border-block-end:1px solid var(--line);padding-block:10px}
+ td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 0}
+ td::before{content:attr(data-l);color:var(--muted);font-size:.85rem}
+ .bar button.main{width:100%}
+}
+</style>
+</head>
+<body>
+<main>
+<p class="note">نموذج للمراجعة فقط: الأسماء والأرقام وهمية، ولا شيء يُحفظ.</p>
+
+<section id="budget">
+  <div class="head"><div><p class="muted">الميزانيات</p><h1>كاش CP 2027</h1><p class="muted">الممول: Caritas Poland (CP)، نقدي، دولار</p></div>
+    <button class="main" data-go="1">توزيعة جديدة</button></div>
+  <div class="card"><dl class="facts" style="margin:0">
+    <div><dt>المبلغ</dt><dd class="n">120,000</dd></div><div><dt>معتمد للصرف</dt><dd class="n">18,400</dd></div>
+    <div><dt>استُلم</dt><dd class="n">17,950</dd></div><div><dt>غير مخصص</dt><dd class="n">101,600</dd></div>
+    <div><dt>السلّم الافتراضي</dt><dd>سلّم 2027</dd></div></dl></div>
+  <div class="card"><h2>توزيعات هذه الميزانية</h2>
+    <table><thead><tr><th>التوزيعة</th><th>العائلات</th><th>المرحلة</th></tr></thead>
+    <tbody><tr><td data-l="التوزيعة">CP 2027-01</td><td data-l="العائلات" class="n">412</td><td data-l="المرحلة"><span class="tag ok">مغلقة</span></td></tr></tbody></table></div>
+</section>
+
+<section id="dist" hidden>
+  <div class="head"><div><button class="link" data-go="0">كاش CP 2027</button><h1>CP 2027-02</h1></div></div>
+  <nav class="steps" aria-label="مراحل التوزيعة">
+    <button data-go="1"><i>1</i>الإعداد</button><button data-go="2"><i>2</i>القوائم</button>
+    <button data-go="3"><i>3</i>الاستلام</button><button data-go="4"><i>4</i>الإغلاق</button>
+  </nav>
+
+  <div data-step="1" class="card">
+    <h2>الإعداد</h2><p class="muted" style="margin-block-end:14px">الحقول الرمادية جاءت من الميزانية. المطلوب منك الشهر وسعر الصرف.</p>
+    <div class="form">
+      <label>الشهر<input type="month" value="2027-02"></label>
+      <label>سعر الصرف<input class="n" inputmode="decimal" value="11500"></label>
+      <label>الاسم<input value="CP 2027-02"></label>
+      <label>الممول<input class="auto" value="Caritas Poland (CP)" readonly></label>
+      <label>النوع<input class="auto" value="نقدي" readonly></label>
+      <label>سلّم الصرف<select class="auto"><option>سلّم 2027</option></select></label>
+    </div>
+    <h2 style="margin-block:18px 8px">الشركاء</h2>
+    <div class="form" id="partners"></div>
+    <div class="bar" style="margin-block-start:18px"><button class="link">خيارات أخرى: عائلات بلا شريك</button><button class="main" data-go="2">حفظ وتجهيز القوائم</button></div>
+  </div>
+
+  <div data-step="2" class="card">
+    <div class="bar"><div><h2>القوائم</h2><p class="muted">الأسماء والمبالغ جاهزة. راجعها ثم اعتمدها كلها معاً.</p></div><button>تحديث الأسماء</button></div>
+    <div class="warn">3 عائلات تحتاج نظراً: 2 بلا أفراد، و1 موجودة عند شريك آخر.</div>
+    <table><thead><tr><th>اختيار</th><th>الشريك</th><th>العائلات</th><th>المبلغ (ل.س)</th><th>الحالة</th><th>القائمة</th></tr></thead><tbody id="lists"></tbody></table>
+    <div class="bar" style="margin-block-start:16px"><p id="sum" class="muted" role="status"></p><button class="main" id="approve">اعتماد القوائم وبدء الصرف</button></div>
+  </div>
+
+  <div data-step="3" class="card">
+    <div class="bar"><div><h2>الاستلام</h2><p class="muted">افتح قائمة الشريك لتسجيل الاستلام أو التوقيع.</p></div><button>مسح كرت عائلة</button></div>
+    <table style="margin-block-start:12px"><thead><tr><th>الشريك</th><th>الموعد</th><th>استلمت</th><th>التقدّم</th><th>القائمة</th></tr></thead><tbody id="recv"></tbody></table>
+    <div class="bar" style="margin-block-start:16px"><p class="muted">أخطأت في الاعتماد؟ المدير يعيد القائمة إلى مسودة ما دام لم يستلم منها أحد.</p><button class="main" data-go="4">التالي: الإغلاق</button></div>
+  </div>
+
+  <div data-step="4" class="card">
+    <h2>الإغلاق</h2><p class="muted">بعد الإغلاق لا يُسجَّل استلام جديد ولا تُضاف عائلة متأخرة.</p>
+    <table style="margin-block-start:12px"><thead><tr><th>الشريك</th><th>استلمت</th><th>لم تستلم</th><th>الحالة</th></tr></thead><tbody id="close"></tbody></table>
+    <div class="bar" style="margin-block-start:16px"><button>طباعة من لم يستلم</button><button class="main" id="shut">إغلاق القوائم المكتملة</button></div>
+  </div>
+</section>
+
+<dialog id="ask" aria-labelledby="ask-title">
+  <h2 id="ask-title">اعتماد القوائم وبدء الصرف</h2>
+  <p id="ask-sum"></p>
+  <ul><li>يبقى من الميزانية بعدها <b class="n">83,565</b> دولار.</li><li>3 عائلات غير مشمولة، وأسبابها في الجدول.</li></ul>
+  <p class="muted">تُثبَّت الأسماء والمبالغ ولا تتغير بعدها.</p>
+  <div class="bar" style="margin-block-start:16px"><button id="no">رجوع</button><button class="main" id="yes">اعتماد</button></div>
+</dialog>
+</main>
+<script>
+const P=[{n:'شريك أ',f:148,a:74000000,r:148,d:'10 شباط'},{n:'شريك ب',f:96,a:47500000,r:81,d:'11 شباط'},{n:'شريك ج',f:121,a:60200000,r:0,d:'14 شباط'},{n:'شريك د',f:52,a:25700000,r:0,d:'15 شباط'}];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],num=n=>n.toLocaleString('en-US');
+let approved=false,closed=false,reached=1;
+const picked=()=>$$('#lists input:checked').map(i=>P[i.value]);
+function sum(){const l=picked();const t=`${l.length} قوائم، ${num(l.reduce((s,p)=>s+p.f,0))} عائلة، ${num(l.reduce((s,p)=>s+p.a,0))} ل.س`;$('#sum').textContent=approved?'القوائم معتمدة والصرف مفتوح.':t;$('#ask-sum').textContent=t;$('#approve').disabled=approved||!l.length}
+function draw(){
+ $('#lists').innerHTML=P.map((p,i)=>`<tr><td data-l="اختيار"><input type="checkbox" value="${i}" checked ${approved?'disabled':''} aria-label="${p.n}"></td><td data-l="الشريك">${p.n}</td><td data-l="العائلات"><span class="n">${p.f}</span></td><td data-l="المبلغ (ل.س)"><span class="n">${num(p.a)}</span></td><td data-l="الحالة"><span class="tag ${approved?'ok':'wait'}">${approved?'معتمدة':'مسودة'}</span></td><td data-l="القائمة"><button>عرض الأسماء</button></td></tr>`).join('');
+ $('#recv').innerHTML=P.map(p=>`<tr><td data-l="الشريك">${p.n}</td><td data-l="الموعد">${p.d}</td><td data-l="استلمت"><span class="n">${p.r} / ${p.f}</span></td><td data-l="التقدّم"><div class="track"><span style="width:${p.r/p.f*100}%"></span></div></td><td data-l="القائمة"><button>فتح القائمة</button></td></tr>`).join('');
+ $('#close').innerHTML=P.map(p=>{const ok=p.r===p.f;return `<tr><td data-l="الشريك">${p.n}</td><td data-l="استلمت"><span class="n">${p.r}</span></td><td data-l="لم تستلم"><span class="n">${p.f-p.r}</span></td><td data-l="الحالة"><span class="tag ${ok?'ok':'wait'}">${ok?(closed?'مغلقة':'مكتملة'):'مستمرة'}</span></td></tr>`}).join('');
+ $('#shut').disabled=closed;$$('#lists input').forEach(i=>i.onchange=sum);sum()}
+function go(s){$('#budget').hidden=s!==0;$('#dist').hidden=s===0;if(s){reached=Math.max(reached,s);$$('[data-step]').forEach(e=>e.hidden=+e.dataset.step!==s);
+ $$('.steps button').forEach(b=>{const n=+b.dataset.go;n===s?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current');const done=n<reached&&n!==s;b.classList.toggle('done',done);b.querySelector('i').textContent=done?'✓':n;b.disabled=n>2&&!approved})}scrollTo(0,0)}
+$('#partners').innerHTML=P.map(p=>`<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" checked>${p.n} (<span class="n">${p.f}</span> عائلة)</label>`).join('');
+$$('[data-go]').forEach(b=>b.onclick=()=>go(+b.dataset.go));
+$('#approve').onclick=()=>$('#ask').showModal();$('#no').onclick=()=>$('#ask').close();
+$('#yes').onclick=()=>{approved=true;$('#ask').close();draw();go(3)};
+$('#shut').onclick=()=>{closed=true;draw()};
+draw();go(0);
+</script>
+</body>
+</html>

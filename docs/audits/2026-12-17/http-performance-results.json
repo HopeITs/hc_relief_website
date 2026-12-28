@@ -1,0 +1,956 @@
+{
+  "utc": "2026-12-17T17:28:12.9158319Z",
+  "base_url": "http://127.0.0.1:8012",
+  "limitations": [
+    "Diagnostic smoke load, not a clean benchmark: the PHPUnit suite was running concurrently on the same machine and may contend for CPU, database and storage.",
+    "Windows PHP development server is single worker; concurrency measures queueing and does not represent production capacity.",
+    "Synthetic local dataset: 40 families.",
+    "HTTP document latency only; excludes browser JavaScript, assets, rendering and Livewire interactions.",
+    "Small sample: p95 is effectively the maximum per route.",
+    "Independent authenticated sessions; only login audits/sessions/cache may change."
+  ],
+  "samples": [
+    {
+      "phase": "warmup",
+      "concurrency": 1,
+      "route": "/ar/",
+      "ms": 107.54,
+      "status": 200,
+      "error": null,
+      "bytes": 71067
+    },
+    {
+      "phase": "warmup",
+      "concurrency": 1,
+      "route": "/ar/families",
+      "ms": 121.68,
+      "status": 200,
+      "error": null,
+      "bytes": 148608
+    },
+    {
+      "phase": "warmup",
+      "concurrency": 1,
+      "route": "/ar/search",
+      "ms": 136.53,
+      "status": 200,
+      "error": null,
+      "bytes": 142167
+    },
+    {
+      "phase": "warmup",
+      "concurrency": 1,
+      "route": "/ar/reports/statistics",
+      "ms": 119.24,
+      "status": 200,
+      "error": null,
+      "bytes": 73951
+    },
+    {
+      "phase": "baseline",
+      "concurrency": 1,
+      "route": "/ar/",
+      "ms": 112.11,
+      "status": 200,
+      "error": null,
+      "bytes": 71067
+    },
+    {
+      "phase": "baseline",
+      "concurrency": 1,
+      "route": "/ar/",
+      "ms": 88.48,
+      "status": 200,
+      "error": null,
+      "bytes": 71067
+    },
+    {
+      "phase": "baseline",
+      "concurrency": 1,
+      "route": "/ar/",
+      "ms": 99.34,
+      "status": 200,
+      "error": null,
+      "bytes": 71067
+    },
+    {
+      "phase": "baseline",
+      "concurrency": 1,
+      "route": "/ar/families",
+      "ms": 116.73,
+      "status": 200,
+      "error": null,
+      "bytes": 148608
+    },
+    {
+      "phase": "baseline",
+      "concurrency": 1,
+      "route": "/ar/families",
+      "ms": 102.02,
+      "status": 200,
+      "error": null,
+      "bytes": 148608
+    },
+    {
+      "phase": "baseline",
+      "concurrency": 1,
+      "route": "/ar/families",
+      "ms": 95.5,
+      "status": 200,
+      "error": null,
+      "bytes": 148608
+    },
+    {
+      "phase": "baseline",
+      "concurrency": 1,
+      "route": "/ar/search",
+      "ms": 125.01,
+      "status": 200,
+      "error": null,
+      "bytes": 142167
+    },
+    {
+      "phase": "baseline",
+      "concurrency": 1,
+      "route": "/ar/search",
+      "ms": 144.87,
+      "status": 200,
+      "error": null,
+      "bytes": 142167
+    },
+    {
+      "phase": "baseline",
+      "concurrency": 1,
+      "route": "/ar/search",
+      "ms": 126.23,
+      "status": 200,
+      "error": null,
+      "bytes": 142167
+    },
+    {
+      "phase": "baseline",
+      "concurrency": 1,
+      "route": "/ar/reports/statistics",
+      "ms": 114.93,
+      "status": 200,
+      "error": null,
+      "bytes": 73951
+    },
+    {
+      "phase": "baseline",
+      "concurrency": 1,
+      "route": "/ar/reports/statistics",
+      "ms": 92.76,
+      "status": 200,
+      "error": null,
+      "bytes": 73951
+    },
+    {
+      "phase": "baseline",
+      "concurrency": 1,
+      "route": "/ar/reports/statistics",
+      "ms": 97.23,
+      "status": 200,
+      "error": null,
+      "bytes": 73951
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/",
+      "ms": 156.24,
+      "status": 200,
+      "error": null,
+      "bytes": 71067
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/families",
+      "ms": 213.2,
+      "status": 200,
+      "error": null,
+      "bytes": 148608
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/search",
+      "ms": 183.12,
+      "status": 200,
+      "error": null,
+      "bytes": 142167
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/reports/statistics",
+      "ms": 110.58,
+      "status": 200,
+      "error": null,
+      "bytes": 73951
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/",
+      "ms": 126.74,
+      "status": 200,
+      "error": null,
+      "bytes": 71067
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/families",
+      "ms": 97.81,
+      "status": 200,
+      "error": null,
+      "bytes": 148608
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/search",
+      "ms": 127.92,
+      "status": 200,
+      "error": null,
+      "bytes": 142167
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/reports/statistics",
+      "ms": 125.09,
+      "status": 200,
+      "error": null,
+      "bytes": 73951
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/",
+      "ms": 125.31,
+      "status": 200,
+      "error": null,
+      "bytes": 71067
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/families",
+      "ms": 107.0,
+      "status": 200,
+      "error": null,
+      "bytes": 148608
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/search",
+      "ms": 145.51,
+      "status": 200,
+      "error": null,
+      "bytes": 142167
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/reports/statistics",
+      "ms": 114.33,
+      "status": 200,
+      "error": null,
+      "bytes": 73951
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/",
+      "ms": 151.36,
+      "status": 200,
+      "error": null,
+      "bytes": 71067
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/families",
+      "ms": 132.17,
+      "status": 200,
+      "error": null,
+      "bytes": 148608
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/search",
+      "ms": 123.48,
+      "status": 200,
+      "error": null,
+      "bytes": 142167
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/reports/statistics",
+      "ms": 96.35,
+      "status": 200,
+      "error": null,
+      "bytes": 73951
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/",
+      "ms": 126.77,
+      "status": 200,
+      "error": null,
+      "bytes": 71067
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/families",
+      "ms": 166.93,
+      "status": 200,
+      "error": null,
+      "bytes": 148608
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/search",
+      "ms": 208.0,
+      "status": 200,
+      "error": null,
+      "bytes": 142167
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/reports/statistics",
+      "ms": 114.62,
+      "status": 200,
+      "error": null,
+      "bytes": 73951
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/",
+      "ms": 238.17,
+      "status": 200,
+      "error": null,
+      "bytes": 71067
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/families",
+      "ms": 130.83,
+      "status": 200,
+      "error": null,
+      "bytes": 148608
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/search",
+      "ms": 468.92,
+      "status": 200,
+      "error": null,
+      "bytes": 142167
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/reports/statistics",
+      "ms": 561.07,
+      "status": 200,
+      "error": null,
+      "bytes": 73951
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/",
+      "ms": 330.0,
+      "status": 200,
+      "error": null,
+      "bytes": 71067
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/families",
+      "ms": 306.62,
+      "status": 200,
+      "error": null,
+      "bytes": 148608
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/search",
+      "ms": 476.54,
+      "status": 200,
+      "error": null,
+      "bytes": 142167
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/reports/statistics",
+      "ms": 94.72,
+      "status": 200,
+      "error": null,
+      "bytes": 73951
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/",
+      "ms": 193.41,
+      "status": 200,
+      "error": null,
+      "bytes": 71067
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/families",
+      "ms": 625.05,
+      "status": 200,
+      "error": null,
+      "bytes": 148608
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/search",
+      "ms": 822.84,
+      "status": 200,
+      "error": null,
+      "bytes": 142167
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/reports/statistics",
+      "ms": 617.11,
+      "status": 200,
+      "error": null,
+      "bytes": 73951
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/",
+      "ms": 296.63,
+      "status": 200,
+      "error": null,
+      "bytes": 71067
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/families",
+      "ms": 144.94,
+      "status": 200,
+      "error": null,
+      "bytes": 148608
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/search",
+      "ms": 471.27,
+      "status": 200,
+      "error": null,
+      "bytes": 142167
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/reports/statistics",
+      "ms": 518.39,
+      "status": 200,
+      "error": null,
+      "bytes": 73951
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/",
+      "ms": 287.42,
+      "status": 200,
+      "error": null,
+      "bytes": 71067
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/families",
+      "ms": 621.73,
+      "status": 200,
+      "error": null,
+      "bytes": 148608
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/search",
+      "ms": 168.54,
+      "status": 200,
+      "error": null,
+      "bytes": 142167
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/reports/statistics",
+      "ms": 392.97,
+      "status": 200,
+      "error": null,
+      "bytes": 73951
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/",
+      "ms": 97.97,
+      "status": 200,
+      "error": null,
+      "bytes": 71067
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/families",
+      "ms": 199.09,
+      "status": 200,
+      "error": null,
+      "bytes": 148608
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/search",
+      "ms": 930.74,
+      "status": 200,
+      "error": null,
+      "bytes": 142167
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/reports/statistics",
+      "ms": 292.78,
+      "status": 200,
+      "error": null,
+      "bytes": 73951
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/",
+      "ms": 426.05,
+      "status": 200,
+      "error": null,
+      "bytes": 71067
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/families",
+      "ms": 551.33,
+      "status": 200,
+      "error": null,
+      "bytes": 148608
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/search",
+      "ms": 694.56,
+      "status": 200,
+      "error": null,
+      "bytes": 142167
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/reports/statistics",
+      "ms": 1116.56,
+      "status": 200,
+      "error": null,
+      "bytes": 73951
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/",
+      "ms": 802.04,
+      "status": 200,
+      "error": null,
+      "bytes": 71067
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/families",
+      "ms": 1030.32,
+      "status": 200,
+      "error": null,
+      "bytes": 148608
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/search",
+      "ms": 151.08,
+      "status": 200,
+      "error": null,
+      "bytes": 142167
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/reports/statistics",
+      "ms": 343.16,
+      "status": 200,
+      "error": null,
+      "bytes": 73951
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/",
+      "ms": 450.88,
+      "status": 200,
+      "error": null,
+      "bytes": 71067
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/families",
+      "ms": 260.63,
+      "status": 200,
+      "error": null,
+      "bytes": 148608
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/search",
+      "ms": 1129.31,
+      "status": 200,
+      "error": null,
+      "bytes": 142167
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/reports/statistics",
+      "ms": 801.4,
+      "status": 200,
+      "error": null,
+      "bytes": 73951
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/",
+      "ms": 569.1,
+      "status": 200,
+      "error": null,
+      "bytes": 71067
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/families",
+      "ms": 693.78,
+      "status": 200,
+      "error": null,
+      "bytes": 148608
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/search",
+      "ms": 925.87,
+      "status": 200,
+      "error": null,
+      "bytes": 142167
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/reports/statistics",
+      "ms": 1013.05,
+      "status": 200,
+      "error": null,
+      "bytes": 73951
+    }
+  ],
+  "summary": [
+    {
+      "phase": "baseline",
+      "concurrency": 1,
+      "route": "/ar/",
+      "n": 3,
+      "min_ms": 88.48,
+      "median_ms": 99.34,
+      "p95_ms": 112.11,
+      "statuses": [
+        {
+          "status": "200",
+          "count": 3
+        }
+      ],
+      "errors": []
+    },
+    {
+      "phase": "baseline",
+      "concurrency": 1,
+      "route": "/ar/families",
+      "n": 3,
+      "min_ms": 95.5,
+      "median_ms": 102.02,
+      "p95_ms": 116.73,
+      "statuses": [
+        {
+          "status": "200",
+          "count": 3
+        }
+      ],
+      "errors": []
+    },
+    {
+      "phase": "baseline",
+      "concurrency": 1,
+      "route": "/ar/reports/statistics",
+      "n": 3,
+      "min_ms": 92.76,
+      "median_ms": 97.23,
+      "p95_ms": 114.93,
+      "statuses": [
+        {
+          "status": "200",
+          "count": 3
+        }
+      ],
+      "errors": []
+    },
+    {
+      "phase": "baseline",
+      "concurrency": 1,
+      "route": "/ar/search",
+      "n": 3,
+      "min_ms": 125.01,
+      "median_ms": 126.23,
+      "p95_ms": 144.87,
+      "statuses": [
+        {
+          "status": "200",
+          "count": 3
+        }
+      ],
+      "errors": []
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/",
+      "n": 5,
+      "min_ms": 125.31,
+      "median_ms": 126.77,
+      "p95_ms": 156.24,
+      "statuses": [
+        {
+          "status": "200",
+          "count": 5
+        }
+      ],
+      "errors": []
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/families",
+      "n": 5,
+      "min_ms": 97.81,
+      "median_ms": 132.17,
+      "p95_ms": 213.2,
+      "statuses": [
+        {
+          "status": "200",
+          "count": 5
+        }
+      ],
+      "errors": []
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/reports/statistics",
+      "n": 5,
+      "min_ms": 96.35,
+      "median_ms": 114.33,
+      "p95_ms": 125.09,
+      "statuses": [
+        {
+          "status": "200",
+          "count": 5
+        }
+      ],
+      "errors": []
+    },
+    {
+      "phase": "load",
+      "concurrency": 1,
+      "route": "/ar/search",
+      "n": 5,
+      "min_ms": 123.48,
+      "median_ms": 145.51,
+      "p95_ms": 208.0,
+      "statuses": [
+        {
+          "status": "200",
+          "count": 5
+        }
+      ],
+      "errors": []
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/",
+      "n": 5,
+      "min_ms": 193.41,
+      "median_ms": 287.42,
+      "p95_ms": 330.0,
+      "statuses": [
+        {
+          "status": "200",
+          "count": 5
+        }
+      ],
+      "errors": []
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/families",
+      "n": 5,
+      "min_ms": 130.83,
+      "median_ms": 306.62,
+      "p95_ms": 625.05,
+      "statuses": [
+        {
+          "status": "200",
+          "count": 5
+        }
+      ],
+      "errors": []
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/reports/statistics",
+      "n": 5,
+      "min_ms": 94.72,
+      "median_ms": 518.39,
+      "p95_ms": 617.11,
+      "statuses": [
+        {
+          "status": "200",
+          "count": 5
+        }
+      ],
+      "errors": []
+    },
+    {
+      "phase": "load",
+      "concurrency": 5,
+      "route": "/ar/search",
+      "n": 5,
+      "min_ms": 168.54,
+      "median_ms": 471.27,
+      "p95_ms": 822.84,
+      "statuses": [
+        {
+          "status": "200",
+          "count": 5
+        }
+      ],
+      "errors": []
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/",
+      "n": 5,
+      "min_ms": 97.97,
+      "median_ms": 450.88,
+      "p95_ms": 802.04,
+      "statuses": [
+        {
+          "status": "200",
+          "count": 5
+        }
+      ],
+      "errors": []
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/families",
+      "n": 5,
+      "min_ms": 199.09,
+      "median_ms": 551.33,
+      "p95_ms": 1030.32,
+      "statuses": [
+        {
+          "status": "200",
+          "count": 5
+        }
+      ],
+      "errors": []
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/reports/statistics",
+      "n": 5,
+      "min_ms": 292.78,
+      "median_ms": 801.4,
+      "p95_ms": 1116.56,
+      "statuses": [
+        {
+          "status": "200",
+          "count": 5
+        }
+      ],
+      "errors": []
+    },
+    {
+      "phase": "load",
+      "concurrency": 10,
+      "route": "/ar/search",
+      "n": 5,
+      "min_ms": 151.08,
+      "median_ms": 925.87,
+      "p95_ms": 1129.31,
+      "statuses": [
+        {
+          "status": "200",
+          "count": 5
+        }
+      ],
+      "errors": []
+    }
+  ]
+}

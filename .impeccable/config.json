@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "resources/css/app.css"
+        ],
+        "createdAt": "2026-12-19T12:51:48.547Z",
+        "reason": "user confirmed: the alert mockup with a 4px side border plus icon was shown and the green/red/grey option was chosen; flat side border replaces tinted fills per the Hope Center brand rule"
+      }
+    ]
+  }
+}

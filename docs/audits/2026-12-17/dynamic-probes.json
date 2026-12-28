@@ -1,0 +1,35 @@
+{
+    "database": "f2f_web_audit_20261217",
+    "scope": "Synthetic fixture writes only, rolled back per scenario",
+    "scenarios": {
+        "DATA-01-stale-person-payload": {
+            "status": "completed",
+            "first_save_visible": true,
+            "second_save_reverted_first_name": true,
+            "second_save_notes_present": true,
+            "level": "PersonService payload matching editor full-person submission; no browser concurrency claimed"
+        },
+        "SEC-01-attachment-national-number-oracle": {
+            "status": "completed",
+            "contacts_view_allowed": false,
+            "synthetic_person_returned_by_national_number_query": true,
+            "returned_count": 1,
+            "sensitive_search_value_omitted": true
+        },
+        "DATA-03-complaint-system-prefix-rendering": {
+            "status": "completed",
+            "normal_note_visible": true,
+            "unknown_system_prefix_note_hidden": true,
+            "human_text_rendered_as_system_creation": true,
+            "level": "Actual Blade timeline formatter, no complaint persisted"
+        },
+        "DATA-04-stale-family-survey": {
+            "status": "completed",
+            "first_save_visible": true,
+            "second_save_reverted_rooms_count": true,
+            "second_save_note_present": true,
+            "level": "Actual FamilySurvey service with form loaded before intervening save"
+        }
+    },
+    "transaction_level_at_end": 0
+}
