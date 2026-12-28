@@ -73,7 +73,8 @@ final class PersonProfile
             'family_id' => $familyId, 'memberships' => $memberships, 'statuses' => $statuses, 'marital' => $marital, 'educations' => $educations,
             'work' => $this->work($center, $id), 'health' => $this->health($center, $id),
             'can' => ['view_contacts' => $contacts, 'manage' => $this->access->allowed($actor, $center, 'people.manage'),
-                'delete' => $this->access->allowed($actor, $center, 'families.delete'), 'families' => $this->access->allowed($actor, $center, 'families.view')],
+                'delete' => $this->access->allowed($actor, $center, 'families.delete'), 'families' => $this->access->allowed($actor, $center, 'families.view'),
+                'visits' => $this->access->allowed($actor, $center, 'visits.view')],
         ];
     }
 
@@ -158,7 +159,7 @@ final class PersonProfile
             ->where('m.family_id', $familyId)->where('m.center_id', $center)->whereNull('m.deleted_at')->whereNull('m.left_on')->whereNull('p.deleted_at')
             ->orderByDesc('m.is_receiver')->orderBy('r.sort_order')->orderBy('p.birth_date')->orderBy('p.id')
             ->get(['p.*', 'm.is_receiver', 'r.name_ar as relation_ar', 'r.name_en as relation_en', 'ps.name_ar as status_ar', 'ps.name_en as status_en', 'ps.is_active_member'])
-            ->map(fn ($p) => ['id' => (int) $p->id, 'name' => PersonLabels::fullName($p), 'sex' => $p->sex, 'age' => PersonLabels::age($p->birth_date),
+            ->map(fn ($p) => ['id' => (int) $p->id, 'name' => PersonLabels::fullName($p), 'sex' => $p->sex, 'birth_date' => $p->birth_date, 'age' => PersonLabels::age($p->birth_date),
                 'national_number' => $contacts ? $p->national_number : null, 'relation' => PersonLabels::name($p->relation_ar, $p->relation_en),
                 'status' => PersonLabels::status($p->status_ar, $p->status_en), 'active_member' => (bool) $p->is_active_member, 'is_receiver' => (bool) $p->is_receiver])->all();
     }
