@@ -578,6 +578,7 @@ h3 { font-size: 1rem; font-weight: 700; }
 @import './modules/filters.css';
 @import './modules/reports.css';
 @import './modules/desk.css';
+@import './modules/files.css';
 @import './modules/elements.css';
 
 /* My desk: card arranging and the waiting list. */
