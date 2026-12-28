@@ -57,14 +57,14 @@ class Board extends Component
         abort_unless(isset($this->desk()->available($user, $this->centerId)[$key]), 422);
         $layout = $this->desk()->layout($user, $this->centerId);
         if (! in_array($key, $layout, true)) {
-            $this->desk()->save($user, [...$layout, $key]);
+            $this->desk()->save($user, $this->centerId, [...$layout, $key]);
         }
     }
 
     public function remove(string $key): void
     {
         $user = auth()->user();
-        $this->desk()->save($user, array_values(array_filter($this->desk()->layout($user, $this->centerId), fn ($k) => $k !== $key)));
+        $this->desk()->save($user, $this->centerId, array_values(array_filter($this->desk()->layout($user, $this->centerId), fn ($k) => $k !== $key)));
     }
 
     public function move(string $key, int $step): void
@@ -77,7 +77,7 @@ class Board extends Component
             return;
         }
         [$layout[$i], $layout[$j]] = [$layout[$j], $layout[$i]];
-        $this->desk()->save($user, $layout);
+        $this->desk()->save($user, $this->centerId, $layout);
     }
 
     public function resetLayout(): void

@@ -76,6 +76,25 @@ class DeskBoardTest extends TestCase
         $this->assertSame(['families_total', 'tasks'], app(DeskWidgets::class)->layout($admin, $this->center));
     }
 
+    public function test_saving_keeps_the_cards_of_a_newer_version_without_showing_them(): void
+    {
+        $admin = $this->account('boss', 'administrator', $this->center);
+        DB::table('account_desk_layouts')->insert(['account_id' => $admin->id, 'widgets' => json_encode(['f:12', 'families_total', 'p:3', 'tasks', 'r:late']), 'created_at' => now(), 'updated_at' => now()]);
+        $c = Livewire::actingAs($admin)->test(Board::class, ['center' => $this->center])->assertDontSee('f:12')->assertDontSee('r:late');
+        $this->assertSame(['families_total', 'tasks'], app(DeskWidgets::class)->layout($admin, $this->center));
+
+        $c->call('add', 'people_total');
+        $this->assertSame(['f:12', 'families_total', 'p:3', 'tasks', 'r:late', 'people_total'], $this->saved($admin->id));
+        $c->call('move', 'tasks', -1);
+        $this->assertSame(['f:12', 'tasks', 'p:3', 'families_total', 'r:late', 'people_total'], $this->saved($admin->id));
+        $c->call('remove', 'tasks')->call('remove', 'families_total')->call('remove', 'people_total');
+        $this->assertSame(['f:12', 'p:3', 'r:late'], $this->saved($admin->id));
+        $this->assertSame([], app(DeskWidgets::class)->layout($admin, $this->center));
+
+        $c->call('resetLayout');
+        $this->assertNull($this->saved($admin->id));
+    }
+
     public function test_every_stat_widget_computes_for_an_administrator(): void
     {
         $admin = $this->account('boss', 'administrator', $this->center);
