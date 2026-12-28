@@ -48,3 +48,30 @@ nav[role="navigation"] :is(a, button, span[aria-disabled] > span, span[aria-curr
     .cal-date, .cal-chip, .cal-has button { min-height: 44px; }
 }
 input[type="checkbox"], input[type="radio"] { inline-size: 20px; block-size: 20px; flex: none; accent-color: var(--brand-fill); }
+
+/* ------------------------------------------------------------------ R07: ticked rows, and a list as cards on a phone */
+.hc-picked { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 20px; border-block-end: 1px solid var(--line); }
+.hc-picked .hc-check { min-height: 44px; margin: 0; }
+.hc-picked-do { display: flex; flex-wrap: wrap; gap: 8px; }
+.hc-pick label { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 44px; min-height: 44px; margin: -8px; cursor: pointer; }
+.hc-table tr:has(.hc-pick input:checked) { background: var(--surface-2); --muted: var(--muted-on-soft); }
+@media (min-width: 768px) { .hc-pick { width: 52px; } .hc-pick label > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (max-width: 767px) {
+    .hc-picked { padding-inline: 16px; }
+    .hc-table.stack tbody { display: grid; gap: 10px; padding: 12px; }
+    .hc-table.stack tbody tr { border: 1px solid var(--line-strong); border-radius: var(--radius-sm); }
+    .hc-table.stack .hc-pick label { justify-content: flex-start; margin: -6px 0; font-weight: 600; }
+}
+/* the button that opens a row never leaves the screen when many columns are chosen */
+@media (min-width: 768px) {
+    .hc-table td.hc-row-do { position: sticky; inset-inline-end: 0; background: var(--surface); box-shadow: 1px 0 0 var(--line), -1px 0 0 var(--line); }
+    .hc-table tr:is(:hover, :has(.hc-pick input:checked)) > td.hc-row-do { background: var(--surface-2); }
+    .hc-table td.hc-pick { padding-inline: 12px 0; }
+    .hc-table:has(.hc-pick) :is(td, th):not(.hc-pick) { padding-inline: 12px; }
+    .hc-table:has(.hc-pick) th:not(:has(.hc-sort)) { white-space: normal; }
+}
+@media (max-width: 767px) {
+    .hc-ts-box { flex-wrap: wrap; }
+    .hc-ts-box > .hc-ts-search { flex: 1 1 100%; }
+    .hc-ts-box > svg:first-child { inset-block-start: 22px; }
+}

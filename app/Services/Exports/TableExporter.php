@@ -85,6 +85,9 @@ final class TableExporter
         foreach ($state->filters as $key => $value) {
             $details[] = ['field' => 'filters.'.$key, 'after' => is_array($value) ? implode(isset($value['from']) ? '..' : ',', $value) : $value];
         }
+        if ($state->only !== null) {
+            $details[] = ['field' => 'picked', 'after' => count($state->only)];
+        }
         if ($state->search !== '') {
             $details[] = ['field' => 'search', 'hidden' => true];
         }

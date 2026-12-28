@@ -7,6 +7,6 @@
     @if(session('people_saved'))<div class="people-notice"><x-hc.alert type="success">{{ session('people_saved') }}</x-hc.alert></div>@endif
     <x-hc.card flush>
         <x-table.tools :table="$table" :rows="$rows" :can-export="$canExport" :export-error="$exportError" :placeholder="__('people.search_placeholder')"/>
-        <x-table.grid :table="$table" :rows="$rows" :cell="$cell"/>
+        <x-table.grid :table="$table" :rows="$rows" :pick="$canExport" :cell="$cell"/>
     </x-hc.card>
 </div>

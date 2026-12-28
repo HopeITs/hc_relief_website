@@ -67,6 +67,16 @@ document.addEventListener('alpine:init', () => {
     }));
 });
 
+// The ticked rows of a list ($wire.picked): the ids of this page come from the server; ticks on other pages are kept.
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('hcPicked', (ids) => ({
+        get count() { return this.$wire.picked.length; },
+        get all() { const have = this.$wire.picked.map(String); return ids.every((id) => have.includes(id)); },
+        page(on) { const rest = this.$wire.picked.map(String).filter((id) => !ids.includes(id)); this.$wire.picked = on ? [...rest, ...ids] : rest; },
+        none() { this.$wire.picked = []; },
+    }));
+});
+
 // "My desk": the cards an account hides or reorders, remembered in this browser.
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('deskCards', (store, keys) => ({

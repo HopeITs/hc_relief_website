@@ -41,7 +41,7 @@ final class TableQuery
         return array_values($ids);
     }
 
-    /** @param  array<string, mixed>  $input  search, filters, sort, dir, columns */
+    /** @param  array<string, mixed>  $input  search, filters, sort, dir, columns; only = the ids of ticked rows */
     public function prepare(Account $account, TableDefinition $definition, array $input, bool $export = false): PreparedTable
     {
         $centers = $this->centers($account, $definition, $export);
@@ -91,7 +91,9 @@ final class TableQuery
         [$sort, $dir] = TableSort::clean($input['sort'] ?? null, $input['dir'] ?? null, array_keys($sortable));
         $search = is_string($input['search'] ?? null) ? mb_substr(trim($input['search']), 0, TableSearch::MAX_LENGTH) : '';
 
-        $state = new TableState($search, $chosenFilters, $sort, $dir, $visibleKeys);
+        $only = is_array($input['only'] ?? null) ? array_values(array_unique(array_map('intval', array_filter($input['only'], 'is_numeric')))) : null;
+
+        $state = new TableState($search, $chosenFilters, $sort, $dir, $visibleKeys, $only);
         $query = $this->build($definition, $state, $centers, array_values($columns), $filters, $sortable);
 
         return new PreparedTable($definition, $centers, array_values($columns), $visible, $filters, $state, $query);
@@ -152,6 +154,9 @@ final class TableQuery
         if ($state->search !== '') {
             $searched = array_values(array_map(fn (Column $c) => $c->select, array_filter($columns, fn (Column $c) => $c->searchable && $c->select !== null)));
             TableSearch::apply($query, $searched, $state->search, $definition->searchAlso());
+        }
+        if ($state->only !== null) {
+            $query->whereIn($definition->idColumn(), $state->only);
         }
         TableSort::apply($query, $sortable, $state->sort, $state->dir);
         $definition->defaultOrder($query);

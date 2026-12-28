@@ -33,6 +33,6 @@
     @endphp
     <x-hc.card flush>
         <x-table.tools :table="$table" :rows="$rows" :can-export="$canExport" :export-error="$exportError" :placeholder="__('complaints.search')"/>
-        <x-table.grid :table="$table" :rows="$rows" :cell="$cell"/>
+        <x-table.grid :table="$table" :rows="$rows" :pick="$canExport" :cell="$cell"/>
     </x-hc.card>
 </div>

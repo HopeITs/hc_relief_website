@@ -2,6 +2,7 @@
 
 // T06: tools of the server-paginated lists (search, filters, sort, columns and export).
 return [
+    'pick' => 'Select', 'pick_page' => 'Select every row of this page', 'pick_none' => 'Clear selection', 'picked' => 'selected', 'picked_actions' => 'What to do with the selected rows', 'export_picked' => ':format of selected',
     'sort_hint' => 'Click to sort', 'sort_by' => 'Sort', 'default_order' => 'Original order', 'asc' => 'ascending', 'desc' => 'descending',
     'search' => 'Search', 'search_placeholder' => 'Search by name or number…', 'any' => 'All', 'clear' => 'Clear search and filters',
     'columns' => 'Columns', 'columns_reset' => 'Default columns', 'actions' => 'Actions',

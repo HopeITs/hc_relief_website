@@ -37,7 +37,7 @@ final class PreparedTable
     /** How many rows the list has in this state. */
     public function count(): int
     {
-        $cheaper = $this->definition->total($this->state, $this->centers);
+        $cheaper = $this->state->only === null ? $this->definition->total($this->state, $this->centers) : null;
         if ($cheaper !== null) {
             return $cheaper;
         }
@@ -53,7 +53,7 @@ final class PreparedTable
     public function paginate(int $perPage): LengthAwarePaginator
     {
         $page = Paginator::resolveCurrentPage();
-        $id = str_replace('center_id', 'id', $this->definition->centerColumn());
+        $id = $this->definition->idColumn();
         $hint = $this->definition->joinHint($this->state);
         $total = $this->count();
         $ids = $total === 0 ? [] : $this->query()->select(DB::raw(trim($hint.' '.$id).' AS id'))->forPage($page, $perPage)->pluck('id')->all();

@@ -2,6 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Complaints\Index as Complaints;
+use App\Livewire\Desk\Active;
+use App\Livewire\Desk\AidHistory;
+use App\Livewire\Families\Index as Families;
+use App\Livewire\People\Index as People;
+use App\Livewire\Search\Index as Search;
+use App\Livewire\Visits\Index as Visits;
 use App\Services\AccessRoles;
 use App\Support\TableTools\ExportSnapshot;
 use App\Support\TableTools\TableQuery;
@@ -172,6 +179,44 @@ class TableToolsTest extends TestCase
         $this->assertTrue($details['search']['hidden']);
 
         $this->actingAs($clerk)->get($url)->assertNotFound();
+    }
+
+    public function test_ticked_rows_are_exported_alone_and_never_reach_another_center(): void
+    {
+        $clerk = $this->account('clerk', 'data_entry', $this->center);
+        $id = fn (string $code) => (int) DB::table('families')->where('code', $code)->value('id');
+        $list = Livewire::actingAs($clerk)->test(FamilyListComponent::class);
+        $list->call('exportList', 'csv', true)->assertStatus(422);
+
+        $list = Livewire::test(FamilyListComponent::class)->set('picked', [(string) $id('A002'), $id('A003'), (string) $id('B001'), 'x'])->call('exportList', 'csv', true);
+        $csv = $this->get($list->effects['redirect'])->assertOk()->streamedContent();
+        $this->assertStringContainsString('A002', $csv);
+        $this->assertStringContainsString('A003', $csv);
+        $this->assertStringNotContainsString('A001', $csv);
+        $this->assertStringNotContainsString('B001', $csv);
+        $this->assertStringContainsString('"field":"picked","before":null,"after":"3"', (string) DB::table('account_audit_events')->where('event_type', 'exports.table')->value('details'));
+
+        // Another search starts a new choice, so nothing hidden is exported by mistake; sorting and columns keep it.
+        $list->call('sortBy', 'code')->assertCount('picked', 4)->set('search', 'A001')->assertCount('picked', 0);
+        // Ids that are not numbers narrow the list to nothing, never to everything.
+        $this->assertSame(0, app(TableQuery::class)->prepare($clerk, app(FamilyListFixture::class), ['only' => ['x']])->count());
+    }
+
+    public function test_the_eight_lists_carry_the_same_bar(): void
+    {
+        $this->actingAs($this->account('boss', 'administrator', $this->center));
+        app()->setLocale('ar');
+        $screens = [[Families::class, []], [People::class, []], [Visits::class, []], [Complaints::class, []], [Active::class, []], [AidHistory::class, []], [Search::class, ['scope' => 'partners']], [Search::class, ['scope' => 'distributions']]];
+        $seen = [];
+        foreach ($screens as [$class, $query]) {
+            $page = Livewire::withQueryParams($query)->test($class);
+            foreach (['smart_go', 'filters', 'columns', 'export_xlsx', 'export_pdf', 'export_csv'] as $piece) {
+                $page->assertSee(__('tables.'.$piece));
+            }
+            $seen[] = $page->viewData('table')->definition::class;
+            $page->call('sortBy', $page->viewData('table')->columns[0]->key)->set('search', 'zz')->assertOk();
+        }
+        $this->assertEqualsCanonicalizing(TableRegistry::LISTS, $seen);
     }
 
     public function test_csv_export_neutralises_formulas_and_keeps_arabic(): void

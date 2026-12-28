@@ -30,6 +30,12 @@ abstract class TableDefinition
     /** The qualified center column of the main table (f.center_id). */
     abstract public function centerColumn(): string;
 
+    /** The id column of the same table. */
+    public function idColumn(): string
+    {
+        return str_replace('center_id', 'id', $this->centerColumn());
+    }
+
     /** FROM, joins and the rows that never show (soft-deleted, for example). Select only what links need (f.id); columns are added. */
     abstract public function base(): Builder;
 

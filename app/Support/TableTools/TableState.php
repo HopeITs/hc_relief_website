@@ -10,6 +10,7 @@ final class TableState
     /**
      * @param  array<string, string|array<int|string, string>>  $filters  filter key => accepted value, values or from/to
      * @param  list<string>  $columns  chosen visible column keys, in display order
+     * @param  list<int>|null  $only  the ticked rows, when the list is narrowed to them; null is the whole list
      */
     public function __construct(
         public readonly string $search,
@@ -17,6 +18,7 @@ final class TableState
         public readonly ?string $sort,
         public readonly string $dir,
         public readonly array $columns,
+        public readonly ?array $only = null,
     ) {}
 
     /** @return array{search: string, filters: array<string, string>, sort: ?string, dir: string, columns: list<string>} */

@@ -12,6 +12,7 @@ use App\Support\TableTools\TableDefinition;
 use App\Support\TableTools\TableQuery;
 use App\Support\TableTools\TableSort;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Livewire\Attributes\Locked;
 use Livewire\WithPagination;
 
 /**
@@ -40,6 +41,12 @@ trait WithTable
     public array $columns = [];
 
     public ?string $exportError = null;
+
+    /** @var list<int|string> ids of the ticked rows, kept from page to page; another search or filter starts a new choice */
+    public array $picked = [];
+
+    #[Locked]
+    public string $pickedFrom = '';
 
     /** @return class-string<TableDefinition> */
     abstract protected function tableDefinition(): string;
@@ -98,11 +105,14 @@ trait WithTable
         $this->resetPage();
     }
 
-    public function exportList(string $format): void
+    /** The file of the whole list as it is searched and filtered, or of the ticked rows only. */
+    public function exportList(string $format, bool $picked = false): void
     {
+        abort_if($picked && $this->picked === [], 422);
+        $input = $picked ? ['search' => '', 'filters' => [], 'only' => array_slice($this->picked, 0, TableExporter::MAX_ROWS)] + $this->tableInput() : $this->tableInput();
         abort_unless(in_array($format, SpreadsheetWriter::FORMATS, true), 422);
         $definition = app($this->tableDefinition());
-        $this->exportError = match (app(TableExporter::class)->check(auth()->user(), $definition, $this->tableInput())) {
+        $this->exportError = match (app(TableExporter::class)->check(auth()->user(), $definition, $input)) {
             'denied' => __('tables.export_denied'),
             'too_large' => __('tables.export_too_large', ['max' => number_format(TableExporter::MAX_ROWS)]),
             default => null,
@@ -110,7 +120,7 @@ trait WithTable
         if ($this->exportError !== null) {
             return;
         }
-        $token = ExportSnapshot::put((int) auth()->id(), $definition->key(), $this->tableInput());
+        $token = ExportSnapshot::put((int) auth()->id(), $definition->key(), $input);
         $this->redirect(route('exports.table', ['locale' => app()->getLocale(), 'list' => $definition->key(), ExportSnapshot::PARAMETER => $token, 'format' => $format]));
     }
 
@@ -135,6 +145,11 @@ trait WithTable
         $table = $this->preparedTable();
         $this->filters = $table->state->filters;
         [$this->sort, $this->dir] = [$table->state->sort, $table->state->dir];
+        $from = md5(serialize([$table->definition->key(), $table->state->search, $table->state->filters]));
+        if ($this->pickedFrom !== $from) {
+            $this->picked = [];
+            $this->pickedFrom = $from;
+        }
         $canExport = app(TableQuery::class)->centers(auth()->user(), $table->definition, export: true) !== [];
 
         return ['table' => $table, 'rows' => $table->paginate($this->tablePerPage()), 'canExport' => $canExport];
