@@ -19,6 +19,9 @@ class Panel extends Component
     #[Locked]
     public int $familyId;
 
+    /** The funder's program code, chosen first; it narrows the partners offered in $link. */
+    public string $program = '';
+
     public string $link = '';
 
     public string $activatedOn = '';
@@ -44,6 +47,12 @@ class Panel extends Component
         return app(FamilyFunding::class);
     }
 
+    public function updatedProgram(): void
+    {
+        $this->link = '';
+        $this->updatedLink();
+    }
+
     public function updatedLink(): void
     {
         $this->confirmSwitch = false;
@@ -60,7 +69,7 @@ class Panel extends Component
             $this->confirmSwitch = array_key_exists('conflict', $exception->errors());
             throw $exception;
         }
-        $this->reset('link', 'confirmSwitch');
+        $this->reset('program', 'link', 'confirmSwitch');
         session()->flash('funding_status', __('funding.activated'));
         $this->dispatch('funding-changed', familyId: $this->familyId);
     }

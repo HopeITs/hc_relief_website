@@ -301,4 +301,23 @@ class PeopleTest extends TestCase
         $this->actingAs($viewer)->get("/ar/people/{$this->center}/{$id}/edit")->assertForbidden();
         $this->actingAs($viewer)->get('/en/people')->assertOk();
     }
+
+    public function test_not_educated_hides_and_empties_the_education_questions(): void
+    {
+        $clerk = $this->account('clerk', 'data_entry', $this->center);
+        $this->actingAs($clerk);
+        $id = app(PersonService::class)->create($clerk, $this->center, $this->familyA, $this->input(['person' => ['is_educated' => true], 'educations' => [1 => ['note' => 'معهد']]]));
+        $edit = fn () => Livewire::test(Editor::class, ['center' => $this->center, 'person' => $id]);
+
+        $edit()->assertSee('id="e1-note"', false)->set('identity.is_educated', '0')->assertDontSee('id="e1-note"', false)
+            ->set('identity.is_educated', '1')->assertSee('id="e1-note"', false)->assertSet('educations.1.note', 'معهد');
+        $edit()->set('identity.is_educated', '0')->call('save')->assertHasNoErrors();
+        $this->assertFalse(DB::table('person_educations')->where('person_id', $id)->whereNull('deleted_at')->whereNotNull('note')->exists());
+
+        // Imported data can hold both: the answers stay in view and a save keeps them.
+        DB::table('person_educations')->where('person_id', $id)->delete();
+        DB::table('person_educations')->insert(['center_id' => $this->center, 'person_id' => $id, 'position' => 1, 'note' => 'قديم', 'created_at' => now(), 'updated_at' => now()]);
+        $edit()->assertSee('id="e1-note"', false)->call('save')->assertHasNoErrors();
+        $this->assertDatabaseHas('person_educations', ['person_id' => $id, 'note' => 'قديم', 'deleted_at' => null]);
+    }
 }

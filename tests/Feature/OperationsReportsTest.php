@@ -6,6 +6,7 @@ use App\Livewire\Reports\Operations\Index;
 use App\Models\Account;
 use App\Services\Reports\Operations\OperationsReports;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -253,5 +254,18 @@ class OperationsReportsTest extends TestCase
         $this->actingAs($viewer)->get('/ar/reports/export/age_gender?center='.$this->center)->assertForbidden();
         $this->assertTrue(DB::table('account_audit_events')->where('event_type', 'exports.operations')->where('outcome', 'denied')->exists());
         $this->actingAs($this->admin)->get('/ar/reports/export/nothing?center='.$this->center)->assertNotFound();
+    }
+
+    public function test_every_report_opens_again_from_a_cache_that_stores_text(): void
+    {
+        config(['cache.stores.array.serialize' => true]);
+        Cache::forgetDriver('array');
+        $this->distribution('CP 2026-05', '2026-05-01', [$this->family('R-1', [[40, 'male'], [9, 'female']], true)]);
+        $pages = array_map(fn ($r) => '/ar/reports?report='.$r, OperationsReports::REPORTS);
+        foreach ([...$pages, '/ar/reports/statistics', '/ar/reports/finance', '/ar/criteria'] as $url) {
+            foreach ([1, 2] as $time) {
+                $this->assertSame(200, $this->actingAs($this->admin)->get($url)->status(), $url.' opening '.$time);
+            }
+        }
     }
 }

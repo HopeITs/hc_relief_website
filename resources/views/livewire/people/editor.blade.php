@@ -66,6 +66,7 @@
                     </div>
                     @if($err('person.is_educated'))<p class="hc-error" role="alert">{{ $err('person.is_educated') }}</p>@elseif($note('person.is_educated'))<p class="hc-hint">{{ $note('person.is_educated') }}</p>@endif
                 </div>
+                @if($showEducation)
                 @foreach([1, 2] as $n)
                     <p class="people-sub people-wide">{{ __('people.education_n', ['n' => $n]) }}</p>
                     @include('livewire.people.select', $select("educations.$n.education_level_id", 'education_levels', "e$n-level", $n === 1 && ($identity['is_educated'] ?? '') === '1') + ['label' => __('people.fields.education_level_id'), 'error' => $err("educations.$n.education_level_id"), 'hint' => $note("educations.$n.education_level_id")])
@@ -75,6 +76,7 @@
                         <input id="e{{ $n }}-note" class="hc-input" wire:model="educations.{{ $n }}.note" maxlength="100">
                     </x-hc.field></div>
                 @endforeach
+                @endif
             </div>
         </x-hc.card>
 

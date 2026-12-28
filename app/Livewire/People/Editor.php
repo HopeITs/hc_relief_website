@@ -93,6 +93,24 @@ class Editor extends Component
         $this->original = $this->only(['identity', 'membership', 'status', 'marital', 'educations']);
     }
 
+    /** Like the desktop: "not educated" empties the education questions, and choosing again brings the saved answers back. */
+    public function updatedIdentity(mixed $value, string $key): void
+    {
+        if ($key !== 'is_educated') {
+            return;
+        }
+        if ((string) $value === '0') {
+            $this->educations = array_map(fn () => array_fill_keys(PersonData::EDUCATION, null), $this->educations);
+        } elseif (! $this->hasEducation() && $this->original !== null) {
+            $this->educations = $this->original['educations'];
+        }
+    }
+
+    private function hasEducation(): bool
+    {
+        return collect($this->educations)->flatten()->contains(fn ($v) => $v !== null && $v !== '');
+    }
+
     public function save(): void
     {
         abort_if($this->centerId === null || ($this->personId === null && $this->familyId === null), 422);
@@ -197,7 +215,9 @@ class Editor extends Component
 
         $guide = $this->centerId === null ? null : $this->rail($contacts);
 
-        return view('livewire.people.editor', compact('family', 'profile', 'lists', 'receiver', 'candidates', 'contacts', 'title', 'guide'))
+        return view('livewire.people.editor', compact('family', 'profile', 'lists', 'receiver', 'candidates', 'contacts', 'title', 'guide')
+            // Answers saved earlier for someone marked not educated stay in view instead of hiding.
+            + ['showEducation' => (string) ($this->identity['is_educated'] ?? '') !== '0' || $this->hasEducation()])
             ->layout('components.layouts.hc', ['title' => $title]);
     }
 }

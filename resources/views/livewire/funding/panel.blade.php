@@ -48,14 +48,16 @@
                 <p class="hc-hint">{{ __('funding.no_options') }}</p>
             @else
             <form wire:submit="activate" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end">
-                <x-hc.field :label="__('funding.link')" for="funding-link-{{ $familyId }}" :error="$errors->first('partner_program_id')" required style="flex:1 1 260px">
-                    <select id="funding-link-{{ $familyId }}" class="hc-select" wire:model.live="link" required>
-                        <option value="">{{ __('funding.choose') }}</option>
-                        @foreach($options->groupBy('program_code') as $code => $links)
-                            <optgroup label="{{ $pick($links->first(), 'program_ar', 'program_en') }} ({{ $code }})">
-                                @foreach($links as $option)<option value="{{ $option->id }}" @disabled($active && (int) $active->partner_program_id === (int) $option->id)>{{ $pick($option, 'partner_ar', 'partner_en') }}</option>@endforeach
-                            </optgroup>
-                        @endforeach
+                <x-hc.field :label="__('funding.program')" for="funding-program-{{ $familyId }}" required style="flex:1 1 200px">
+                    <select id="funding-program-{{ $familyId }}" class="hc-select" wire:model.live="program" required>
+                        <option value="">{{ __('funding.choose_program') }}</option>
+                        @foreach($options->unique('program_code') as $option)<option value="{{ $option->program_code }}">{{ $option->program_code }} — {{ $pick($option, 'program_ar', 'program_en') }}</option>@endforeach
+                    </select>
+                </x-hc.field>
+                <x-hc.field :label="__('funding.partner')" for="funding-link-{{ $familyId }}" :error="$errors->first('partner_program_id')" required style="flex:1 1 260px">
+                    <select id="funding-link-{{ $familyId }}" wire:key="funding-link-{{ $familyId }}-{{ $program }}" class="hc-select" wire:model.live="link" required @disabled($program === '')>
+                        <option value="">{{ __($program === '' ? 'funding.program_first' : 'funding.choose') }}</option>
+                        @foreach($options->where('program_code', $program) as $option)<option value="{{ $option->id }}" @disabled($active && (int) $active->partner_program_id === (int) $option->id)>{{ $pick($option, 'partner_ar', 'partner_en') }}</option>@endforeach
                     </select>
                 </x-hc.field>
                 <x-hc.field :label="__('funding.activated_on')" for="funding-date-{{ $familyId }}" :error="$errors->first('activated_on') ?: $errors->first('deactivated_on')" required style="flex:0 1 200px">

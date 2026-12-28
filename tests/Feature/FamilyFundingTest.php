@@ -189,6 +189,22 @@ class FamilyFundingTest extends TestCase
         $this->assertSame('stored', $funding->overview($clerk, $center, $family)['active']->first_received_source);
     }
 
+    public function test_the_funder_is_chosen_first_and_only_its_partners_are_offered(): void
+    {
+        $center = $this->seedBase();
+        $clerk = $this->account('clerk', 'data_entry', $center);
+        $cp = $this->link($center, 'كنيسة أ', 'CP');
+        $this->link($center, 'جمعية ب', 'MCC');
+        $family = $this->family($center);
+        Livewire::actingAs($clerk)->test(Panel::class, ['centerId' => $center, 'familyId' => $family])
+            ->assertSee(__('funding.program_first'))->assertDontSee('كنيسة أ')->assertDontSee('جمعية ب')
+            ->set('program', 'CP')->assertSee('كنيسة أ')->assertDontSee('جمعية ب')
+            ->set('link', (string) $cp)->set('program', 'MCC')->assertSet('link', '')->assertSee('جمعية ب')->assertDontSee('كنيسة أ')
+            ->call('activate')->assertHasErrors('partner_program_id')
+            ->set('program', 'CP')->set('link', (string) $cp)->call('activate')->assertHasNoErrors()->assertSet('program', '');
+        $this->assertTrue((bool) DB::table('family_enrollments')->where('family_id', $family)->where('partner_program_id', $cp)->value('is_active'));
+    }
+
     public function test_panel_offers_the_switch_only_after_the_server_names_the_current_funding(): void
     {
         $center = $this->seedBase();

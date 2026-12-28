@@ -6,6 +6,7 @@ use App\Livewire\Desk\Active;
 use App\Livewire\Desk\AidHistory;
 use App\Models\Account;
 use App\Services\Desk\DeskCards;
+use App\Services\Desk\DeskWidgets;
 use App\Support\TableTools\TableQuery;
 use App\Support\TableTools\TableRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -196,5 +197,18 @@ class DeskPagesTest extends TestCase
         $this->assertNotContains('unassigned_complaints', $keys);
 
         $this->actingAs($this->admin)->get('/ar')->assertSee(__('desk.w.active_families'))->assertSee('/ar/families/active', false);
+    }
+
+    public function test_the_active_families_number_equals_the_page_it_opens(): void
+    {
+        $this->family('Q-G1', 'سامر', '2026-03-05');
+        $this->family('Q-G2', 'ليلى', '2026-03-05');
+        $gone = $this->family('Q-G3', 'نادر', '2026-03-05');
+        DB::table('families')->where('id', $gone)->update(['deleted_at' => now()]);
+        $ended = $this->family('Q-G4', 'هدى', '2026-03-05');
+        DB::table('family_enrollments')->where('family_id', $ended)->update(['is_active' => false]);
+
+        $this->assertSame(2, app(DeskWidgets::class)->stat('active_families', $this->admin, $this->center)['value']);
+        $this->actingAs($this->admin)->get('/ar/families/active')->assertSee('Q-G1')->assertSee('Q-G2')->assertDontSee('Q-G3')->assertDontSee('Q-G4');
     }
 }

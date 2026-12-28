@@ -1,10 +1,10 @@
 <?php
 
 return [
-    'title' => 'Funding', 'intro' => 'The partner and program funding this family. A family is active in one program at a time.',
+    'title' => 'Funding', 'intro' => 'The funder and partner of this family. A family is active with one funder at a time.',
     'current' => 'Current funding', 'active' => 'Active', 'ended' => 'Ended', 'through' => 'through',
     'none' => 'Not active in any program.', 'activate' => 'Activate funding', 'move' => 'Move funding', 'activate_button' => 'Activate',
-    'link' => 'Program and partner', 'choose' => 'Choose a partner', 'program' => 'Program', 'partner' => 'Partner', 'status' => 'Status',
+    'choose_program' => 'Choose a funder', 'program_first' => 'Choose the funder first', 'choose' => 'Choose a partner', 'program' => 'Funder', 'partner' => 'Partner', 'status' => 'Status',
     'activated_on' => 'Activated on', 'first_received_on' => 'First aid received', 'deactivated_on' => 'Ended on',
     'deactivate' => 'End funding', 'confirm_deactivate' => 'End funding', 'cancel' => 'Cancel',
     'not_yet' => 'Not yet', 'unknown' => 'Not recorded',
@@ -15,7 +15,7 @@ return [
     'no_options' => 'No active partner and program links in this center. Link programs to partners first.',
     'activated' => 'Funding activated.', 'deactivated' => 'Funding ended.',
     'errors' => [
-        'link' => 'Choose an active program and partner of this center.',
+        'link' => 'Choose an active funder and partner of this center.',
         'already_here' => 'The family is already active on this program and partner.',
         'active_elsewhere' => 'The family is active in :program (:code) through :partner. End it there first, or move it here.',
         'concurrent' => 'Someone changed this family\'s funding at the same time. Reload and try again.',
