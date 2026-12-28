@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Made-up page with one of each problem (check.mjs --self-test)</title>
+<style>
+    :root { background: #fff; color: #111; font: 16px/1.5 sans-serif; }
+    :root[data-theme="dark"] { background: #111; color: #eee; }
+    body { margin: 0; } button, a.b { min-height: 48px; min-width: 48px; border: 1px solid #555; background: #fff; color: #111; }
+    .wide { inline-size: 500px; background: #ddd; color: #111; }
+    .cut { inline-size: 60px; overflow: hidden; white-space: nowrap; }
+    .weak { color: #aaa; background: #fff; }
+    .night { color: #111; }
+    .small { min-height: 20px; min-width: 20px; block-size: 20px; inline-size: 20px; padding: 0; }
+    .edge { border: 1px solid #ddd; background: #fff; color: #111; min-height: 48px; }
+    .away { position: fixed; inset-inline-start: -4000px; inset-block-start: 0; inline-size: 300px; block-size: 300px; }
+    .fine { overflow-x: auto; inline-size: 100px; } .fine p { inline-size: 900px; }
+    .side { overflow: auto; inline-size: 100px; block-size: 50px; } .side p { inline-size: 160px; block-size: 200px; }
+</style>
+</head>
+<body>
+<main>
+    <p class="wide">too wide on a phone only</p>
+    <p class="cut">this sentence does not fit in its box</p>
+    <p class="weak">weak in both themes</p>
+    <p class="night">weak in the dark theme only</p>
+    <button class="small" aria-label="small"></button>
+    <input class="edge" value="weak border">
+    <div class="fine"><p>a box that scrolls is not a problem</p></div>
+    <aside class="side"><p>a menu that slides both ways</p></aside>
+    <button class="good" aria-haspopup="dialog" onclick="document.getElementById('good').showModal()">good dialog</button>
+    <button class="bad" aria-haspopup="dialog" onclick="document.getElementById('bad').hidden = false">broken dialog</button>
+    <button class="error" aria-expanded="false" onclick="missingFunction()">script error</button>
+</main>
+<dialog id="good" class="good-dialog"><p>all fine here</p></dialog>
+<section id="bad" class="away" role="dialog" hidden><p>nobody sees this</p></section>
+</body>
+</html>
