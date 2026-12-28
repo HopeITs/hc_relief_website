@@ -103,10 +103,29 @@ final class DeskWidgets
         return array_values(array_unique(array_filter($keys, fn ($k) => is_string($k) && isset($available[$k]))));
     }
 
-    /** @param list<string> $keys */
-    public function save(Account $actor, array $keys): void
+    /**
+     * Saves the new order of the widgets shown on the desk. A stored key that is not shown here (a card of a newer version, or one the
+     * account may not open now) stays in the list, so working on this version never loses it; only a reset clears the list.
+     *
+     * @param  list<string>  $keys
+     */
+    public function save(Account $actor, int $center, array $keys): void
     {
-        DB::table('account_desk_layouts')->updateOrInsert(['account_id' => $actor->id], ['widgets' => json_encode(array_values($keys)), 'updated_at' => now(), 'created_at' => now()]);
+        DB::transaction(function () use ($actor, $center, $keys): void {
+            $saved = DB::table('account_desk_layouts')->where('account_id', $actor->id)->lockForUpdate()->value('widgets');
+            $available = $this->available($actor, $center);
+            $next = array_values($keys);
+            $merged = [];
+            // Each shown key takes the place of the shown one before it; what is not shown keeps its place between them.
+            foreach ($saved === null ? [] : (array) json_decode((string) $saved, true) as $key) {
+                if (! is_string($key) || ! isset($available[$key])) {
+                    $merged[] = $key;
+                } elseif ($next !== []) {
+                    $merged[] = array_shift($next);
+                }
+            }
+            DB::table('account_desk_layouts')->updateOrInsert(['account_id' => $actor->id], ['widgets' => json_encode([...$merged, ...$next]), 'updated_at' => now(), 'created_at' => now()]);
+        });
     }
 
     public function reset(Account $actor): void
