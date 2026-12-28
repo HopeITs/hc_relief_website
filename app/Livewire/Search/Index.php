@@ -10,6 +10,7 @@ use App\Tables\FamiliesTable;
 use App\Tables\PartnersTable;
 use App\Tables\VisitsTable;
 use Illuminate\Support\HtmlString;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -32,6 +33,10 @@ class Index extends Component
 
     #[Url]
     public string $scope = 'families';
+
+    /** @var array{text?: string, tabs?: array<string, int>} the numbers on the tabs: they follow the typed text, not the filters */
+    #[Locked]
+    public array $counted = [];
 
     /** @return list<string> the tabs the account may open */
     private function allowed(): array
@@ -80,12 +85,14 @@ class Index extends Component
         $allowed = $this->allowed();
         abort_unless(in_array($this->scope, $allowed, true), 403);
         $user = auth()->user();
-        $counts = [];
-        foreach ($allowed as $scope) {
-            $counts[$scope] = app(TableQuery::class)->prepare($user, app(self::SCOPES[$scope]), ['search' => $this->search])->count();
+        if (($this->counted['text'] ?? null) !== $this->search || array_diff($allowed, array_keys($this->counted['tabs'])) !== []) {
+            $this->counted = ['text' => $this->search, 'tabs' => []];
+            foreach ($allowed as $scope) {
+                $this->counted['tabs'][$scope] = app(TableQuery::class)->prepare($user, app(self::SCOPES[$scope]), ['search' => $this->search])->count();
+            }
         }
 
-        return view('livewire.search.index', $this->table() + ['allowed' => $allowed, 'counts' => $counts, 'cell' => $this->cells()])
+        return view('livewire.search.index', $this->table() + ['allowed' => $allowed, 'counts' => $this->counted['tabs'], 'cell' => $this->cells()])
             ->layout('components.layouts.hc', ['title' => __('search.title')]);
     }
 }

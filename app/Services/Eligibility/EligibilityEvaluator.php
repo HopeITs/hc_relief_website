@@ -174,6 +174,24 @@ final class EligibilityEvaluator
         return array_map(fn (array $r) => (int) $r['criterion_id'], $this->hits($actor, $centers, $year));
     }
 
+    /**
+     * The same answer for chosen families only.
+     *
+     * @param  array<int, list<int>>  $families  center id => family ids
+     * @return array<int, array{criterion_id: int, criterion: string}> family id => the criterion it is counted under
+     */
+    public function matching(Account $actor, array $families): array
+    {
+        $hits = [];
+        foreach ($families as $center => $ids) {
+            foreach ($this->evaluate($actor, (int) $center, $ids) as $id => $r) {
+                $r['eligible'] && $hits[$id] = ['criterion_id' => (int) $r['criterion_id'], 'criterion' => (string) $r['criterion']];
+            }
+        }
+
+        return $hits;
+    }
+
     private function hits(Account $actor, array $centers, ?int $year): array
     {
         $hits = [];

@@ -104,4 +104,17 @@ class UnifiedSearchTest extends TestCase
         $nobody = $this->account('s6', null);
         $this->actingAs($nobody)->get('/ar/search')->assertStatus(403);
     }
+
+    public function test_the_tab_numbers_are_counted_for_a_new_text_and_not_for_a_filter(): void
+    {
+        $this->family('CNT1', 80);
+        $this->family('CNT2', 30);
+        $admin = $this->account('s7', 'administrator', $this->center);
+        $c = Livewire::actingAs($admin)->test(Index::class);
+        $before = $c->get('counted');
+        $this->assertSame(2, $before['tabs']['families']);
+        $c->call('applyChoices', ['filters.active' => ['yes']])->assertSet('counted', $before);
+        $c->set('search', 'CNT1');
+        $this->assertSame(1, $c->get('counted')['tabs']['families']);
+    }
 }
