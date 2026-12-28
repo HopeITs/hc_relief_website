@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Entry;
 
+use App\Support\DataScope;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -45,8 +46,8 @@ final class DesktopRules
         if ($code !== '' && $this->changed($code, $original['code'] ?? null)) {
             if (mb_strlen($code) !== 5) {
                 $this->errors['code'] = __('entry.code_length');
-            } elseif (DB::table('families')->where('center_id', $center)->where('code', $code)->when($familyId, fn ($q) => $q->where('id', '!=', $familyId))->exists()) {
-                $this->errors['code'] = __('entry.code_taken');
+            } elseif (DataScope::everything(fn () => DB::table('families')->where('center_id', $center)->where('code', $code)->when($familyId, fn ($q) => $q->where('id', '!=', $familyId))->exists())) {
+                $this->errors['code'] = DataScope::hidesFamily($center, $code) ? __('scope.family_registered') : __('entry.code_taken');
             } elseif ($original !== null) {
                 $this->warnings['code'] = __('entry.code_change');
             }
@@ -140,14 +141,22 @@ final class DesktopRules
 
             return;
         }
-        $code = DB::table('people as p')->leftJoin('family_members as m', fn ($j) => $j->on('m.person_id', '=', 'p.id')->whereNull('m.deleted_at')->whereNull('m.left_on'))
+        $code = DataScope::everything(fn () => DB::table('people as p')->leftJoin('family_members as m', fn ($j) => $j->on('m.person_id', '=', 'p.id')->whereNull('m.deleted_at')->whereNull('m.left_on'))
             ->leftJoin('families as f', 'f.id', '=', 'm.family_id')->where('p.center_id', $center)->where('p.national_number', $number)->whereNull('p.deleted_at')
-            ->when($personId, fn ($q) => $q->where('p.id', '!=', $personId))->selectRaw("COALESCE(f.code, '—') as code")->value('code');
+            ->when($personId, fn ($q) => $q->where('p.id', '!=', $personId))->selectRaw("COALESCE(f.code, '—') as code")->value('code'));
         if ($code !== null) {
-            $this->errors['person.national_number'] = __('people.national_number_taken', ['code' => $code]);
+            $this->errors['person.national_number'] = self::taken($center, $number, $code);
         } elseif (strlen($number) !== 11) {
             $this->warnings['person.national_number'] = __('entry.national_length');
         }
+    }
+
+    /** Says where the number is, or only that it is registered when the account may not read that person. */
+    public static function taken(int $center, string $number, string $code): string
+    {
+        $seen = DataScope::current() === null || DB::table('people')->where('center_id', $center)->where('national_number', $number)->whereNull('deleted_at')->exists();
+
+        return $seen ? __('people.national_number_taken', ['code' => $code]) : __('scope.person_registered');
     }
 
     /** @param  mixed  $before  the stored value, '' when the record has none; null when adding */

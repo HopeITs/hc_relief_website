@@ -46,6 +46,15 @@ class Index extends Component
     /** center id => partner ids, for the partner_staff role. */
     public array $partnerLinks = [];
 
+    /** @var list<string> governorates and funders the account is limited to; both empty means all data */
+    public array $scopeCities = [];
+
+    public array $scopePrograms = [];
+
+    /** @var array<int, list<string>> center id => a role of a joined choice that this account holds alone, so it can still be kept or removed */
+    #[Locked]
+    public array $alone = [];
+
     public bool $profileEditable = true;
 
     public function mount(): void
@@ -78,7 +87,7 @@ class Index extends Component
     {
         $manager = app(AccountManager::class);
         $manager->query(auth()->user());
-        $this->reset(['editingId', 'name', 'username', 'email', 'password', 'password_confirmation', 'grants', 'partnerLinks', 'is_active', 'profileEditable']);
+        $this->reset(['editingId', 'name', 'username', 'email', 'password', 'password_confirmation', 'grants', 'partnerLinks', 'scopeCities', 'scopePrograms', 'alone', 'is_active', 'profileEditable']);
         foreach ($manager->centers(auth()->user()) as $center) {
             $this->grants[$center->id] = [];
             $this->partnerLinks[$center->id] = [];
@@ -90,6 +99,11 @@ class Index extends Component
     public function edit(int $id): void
     {
         $data = app(AccountManager::class)->edit(auth()->user(), $id);
+        $joined = array_merge(...array_values(AccessRoles::TOGETHER));
+        foreach ($data['grants'] as $center => $roles) {
+            $data['grants'][$center] = AccessRoles::choices($roles);
+            $data['alone'][$center] = array_values(array_intersect($data['grants'][$center], $joined));
+        }
         $this->fill($data);
         $this->editingId = $id;
         $this->reset(['password', 'password_confirmation']);
@@ -106,7 +120,8 @@ class Index extends Component
     public function save(): void
     {
         $credentialsChanged = $this->password !== '';
-        $account = app(AccountManager::class)->save(auth()->user(), $this->editingId, $this->only(['name', 'username', 'email', 'is_active', 'password', 'password_confirmation', 'grants']) + ['partner_links' => $this->partnerLinks]);
+        $account = app(AccountManager::class)->save(auth()->user(), $this->editingId, ['grants' => array_map(fn ($roles) => AccessRoles::stored((array) $roles), $this->grants)]
+            + $this->only(['name', 'username', 'email', 'is_active', 'password', 'password_confirmation']) + ['partner_links' => $this->partnerLinks, 'scope_cities' => $this->scopeCities, 'scope_programs' => $this->scopePrograms]);
         $this->cancel();
         session()->flash('accounts_saved', __('accounts.saved'));
         if ($account->id === auth()->id()) {
@@ -141,7 +156,12 @@ class Index extends Component
         }
         $accounts = $query->with(['accountCenterRoles' => fn ($q) => $q->whereIn('center_id', $ids)->whereNull('revoked_at')->with('center')])->orderBy('username')->paginate(15);
 
-        return view('livewire.accounts.index', ['fields' => $this->askFields(), 'accounts' => $accounts, 'centers' => $centers, 'partnersByCenter' => DB::table('partners')->whereIn('center_id', $centers->pluck('id'))->whereNull('deleted_at')->orderBy('name_ar')->get(['id', 'center_id', 'name_ar', 'name_en'])->groupBy('center_id'), 'roles' => array_keys(AccessRoles::ROLES)])
+        $names = app()->getLocale() === 'ar' ? 'name_ar' : 'name_en';
+        $scopes = DB::table('account_data_scopes as s')->leftJoin('cities as c', 'c.id', '=', 's.city_id')->leftJoin('programs as p', 'p.id', '=', 's.program_id')
+            ->whereIn('s.account_id', $accounts->pluck('id'))->orderBy('s.id')->selectRaw("s.account_id, COALESCE(c.$names, c.name_ar, p.code) as name")->get()->groupBy('account_id');
+
+        return view('livewire.accounts.index', ['scopes' => $scopes, 'cities' => DB::table('cities')->orderBy('id')->get(), 'programs' => DB::table('programs')->orderBy('sort_order')->orderBy('id')->get(),
+            'fields' => $this->askFields(), 'accounts' => $accounts, 'centers' => $centers, 'partnersByCenter' => DB::table('partners')->whereIn('center_id', $centers->pluck('id'))->whereNull('deleted_at')->orderBy('name_ar')->get(['id', 'center_id', 'name_ar', 'name_en'])->groupBy('center_id'), 'roles' => AccessRoles::choices(array_keys(AccessRoles::ROLES))])
             ->layout('components.layouts.hc', ['title' => __('accounts.title')]);
     }
 }

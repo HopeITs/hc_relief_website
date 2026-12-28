@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
 use App\Services\Exports\SpreadsheetWriter;
+use App\Support\DataScope;
 use App\Support\Filters\Multi;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
@@ -102,6 +103,9 @@ final class Budgets
     private function withFigures(int $center, object $budget): object
     {
         $distributions = $this->distributions($center, $budget);
+        // What is left of a budget is the same for everyone, also for an account that sees only part of what was spent.
+        $budget->limited = DataScope::current() !== null;
+        $all = $budget->limited ? DataScope::everything(fn () => $this->distributions($center, $budget)) : $distributions;
         $amount = self::cents($budget->amount);
         $sum = fn (string $k) => (int) $distributions->sum($k);
         $budget->distributions = $distributions;
@@ -109,8 +113,8 @@ final class Budgets
         $budget->draft = $sum('draft');
         $budget->delivered = $sum('delivered');
         $budget->admin = $sum('admin');
-        $budget->remaining = $amount - $budget->delivered - $budget->admin;
-        $budget->unallocated = $amount - $budget->planned - $budget->admin;
+        $budget->remaining = $amount - (int) $all->sum('delivered') - (int) $all->sum('admin');
+        $budget->unallocated = $amount - (int) $all->sum('planned') - (int) $all->sum('admin');
         $budget->amount_cents = $amount;
         $budget->issues = $distributions->filter(fn ($d) => $d->issue !== null)->count();
 
@@ -280,8 +284,12 @@ final class Budgets
         return DB::transaction(function () use ($actor, $center, $id, $errors, $name, $program, $kind, $city, $scale, $kit, $partner, $funder, $amount, $currency, $from, $to, $notes) {
             $before = $id === null ? null : DB::table('budgets')->where('id', $id)->where('center_id', $center)->whereNull('deleted_at')->lockForUpdate()->first();
             abort_if($id !== null && $before === null, 404);
+            DataScope::checkCity($city, $before === null || $before->city_id !== null);
+            if ($program === null && (DataScope::current()?->programs ?? []) !== []) {
+                $errors['program_id'] = __('scope.program');
+            }
             // The name is unique per center even among deleted budgets, like distribution names.
-            if ($name !== '' && DB::table('budgets')->where('center_id', $center)->where('name', $name)->when($id, fn ($q) => $q->where('id', '!=', $id))->exists()) {
+            if ($name !== '' && DataScope::everything(fn () => DB::table('budgets')->where('center_id', $center)->where('name', $name)->when($id, fn ($q) => $q->where('id', '!=', $id))->exists())) {
                 $errors['name'] = __('budgets.errors.duplicate');
             }
             if ($program !== null && ! DB::table('programs')->where('id', $program)->where(fn ($q) => $q->where('is_active', true)->orWhere('id', $before?->program_id))->exists()) {
@@ -295,14 +303,14 @@ final class Budgets
             // The budget may be corrected at any time, as long as it still fits the distributions already on it.
             if ($before) {
                 $on = fn () => DB::table('distributions')->where('budget_id', $id)->whereNull('deleted_at');
-                if ($kind !== null && $on()->where('kind', '!=', $kind)->exists()) {
+                if ($kind !== null && DataScope::everything(fn () => $on()->where('kind', '!=', $kind)->exists())) {
                     $errors['kind'] = __('budgets.errors.kind_fixed');
                 }
-                if ($program !== null && $on()->whereNotNull('program_id')->where('program_id', '!=', $program)->exists()) {
+                if ($program !== null && DataScope::everything(fn () => $on()->whereNotNull('program_id')->where('program_id', '!=', $program)->exists())) {
                     $errors['program_id'] = __('budgets.errors.program_fixed');
                 }
             }
-            if ($before && $before->currency !== $currency && DB::table('distributions')->where('budget_id', $id)->whereNull('deleted_at')->whereNotNull('in_kind_cost')->exists()) {
+            if ($before && $before->currency !== $currency && DataScope::everything(fn () => DB::table('distributions')->where('budget_id', $id)->whereNull('deleted_at')->whereNotNull('in_kind_cost')->exists())) {
                 $errors['currency'] = __('budgets.errors.currency_fixed');
             }
             if ($errors) {
@@ -332,7 +340,7 @@ final class Budgets
         DB::transaction(function () use ($actor, $center, $id) {
             $row = DB::table('budgets')->where('id', $id)->where('center_id', $center)->whereNull('deleted_at')->lockForUpdate()->first();
             abort_if($row === null, 404);
-            if (DB::table('distributions')->where('budget_id', $id)->whereNull('deleted_at')->exists()) {
+            if (DataScope::everything(fn () => DB::table('distributions')->where('budget_id', $id)->whereNull('deleted_at')->exists())) {
                 throw ValidationException::withMessages(['record' => __('budgets.errors.in_use')]);
             }
             // Deleted distributions keep no link to a deleted budget.

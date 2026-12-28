@@ -5,6 +5,7 @@ namespace App\Services\Forms;
 use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
+use App\Support\DataScope;
 use App\Support\Filters\Multi;
 use App\Support\Text;
 use Illuminate\Support\Collection;
@@ -129,12 +130,12 @@ final class Forms
             if ($values['name'] !== '' && DB::table('forms')->where('center_id', $center)->where('name', $values['name'])->when($id, fn ($q) => $q->where('id', '!=', $id))->exists()) {
                 $errors['name'] = __('forms.errors.duplicate');
             }
-            if ($before && $before->target !== $values['target'] && DB::table('form_submissions')->where('form_id', $id)->exists()) {
+            if ($before && $before->target !== $values['target'] && DataScope::everything(fn () => DB::table('form_submissions')->where('form_id', $id)->exists())) {
                 $errors['target'] = __('forms.errors.target_fixed');
             }
             $existing = $id === null ? collect() : self::questions([$id]);
-            $answered = $existing->isEmpty() ? [] : DB::table('form_questions as q')->whereIn('q.id', $existing->keys())
-                ->whereExists(fn ($e) => $e->selectRaw('1')->from('form_answers as a')->whereColumn('a.form_question_id', 'q.id'))->pluck('q.id')->flip()->all();
+            $answered = $existing->isEmpty() ? [] : DataScope::everything(fn () => DB::table('form_questions as q')->whereIn('q.id', $existing->keys())
+                ->whereExists(fn ($e) => $e->selectRaw('1')->from('form_answers as a')->whereColumn('a.form_question_id', 'q.id'))->pluck('q.id')->flip()->all());
             foreach ($questions as $i => $q) {
                 if ($q['id'] === null) {
                     continue;
@@ -247,7 +248,7 @@ final class Forms
         DB::transaction(function () use ($actor, $center, $id) {
             $form = DB::table('forms')->where('id', $id)->where('center_id', $center)->whereNull('deleted_at')->lockForUpdate()->first();
             abort_if($form === null, 404);
-            if (DB::table('form_submissions')->where('form_id', $id)->whereNull('deleted_at')->exists()) {
+            if (DataScope::everything(fn () => DB::table('form_submissions')->where('form_id', $id)->whereNull('deleted_at')->exists())) {
                 throw ValidationException::withMessages(['record' => __('forms.errors.filled')]);
             }
             DB::table('forms')->where('id', $id)->update(['deleted_at' => now(), 'updated_at' => now(), 'updated_by' => $actor->id]);

@@ -5,7 +5,7 @@
  *
  *   node tools/screens/check.mjs                         everything
  *   node tools/screens/check.mjs --pages=families --roles=administrator --langs=ar
- *   node tools/screens/check.mjs --shots=D:/private/before --shot-widths=375,768,1280
+ *   node tools/screens/check.mjs --shots=D:/private/before --shot-widths=375,768,1280   (--shot-forms: also the forms that open inside a page)
  *   node tools/screens/check.mjs --self-test             a made-up page with one of each problem must be caught
  *
  * The report goes to storage/app/private/screens (not in git): report.md has no text of the pages, report.json has short pieces of it.
@@ -194,9 +194,9 @@ async function measure(tab, where, { dialogOnly = false, sizes = SIZES } = {}) {
             const r = await tab.run(`(async () => { document.documentElement.dataset.theme = '${theme}'; await new Promise((d) => requestAnimationFrame(() => requestAnimationFrame(d))); return window.__audit({ touch: ${size[2]}, dialogOnly: ${dialogOnly} }); })()`);
             where.dialog ??= r.dialog;
             for (const p of r.problems) problems.push({ ...where, width: size[0], theme, ...p });
-            if (SHOTS && SHOT_WIDTHS.includes(size[0]) && (!where.opened || where.dialog)) {
+            if (SHOTS && SHOT_WIDTHS.includes(size[0]) && (!where.opened || where.dialog || args['shot-forms'])) {
                 const name = where.page.replace(/[^\w.-]+/g, '~') + (where.opened ? '~~' + where.opened.replace(/[^\w]+/g, '-').slice(0, 50) : '');
-                await tab.picture(join(SHOTS, where.role, where.lang, theme, String(size[0]), name + '.jpg'), !where.opened);
+                await tab.picture(join(SHOTS, where.role, where.lang, theme, String(size[0]), name + '.jpg'), !where.dialog);
             }
         }
     }

@@ -59,7 +59,7 @@
         <div style="position:relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
             <button class="hc-icon-btn" type="button" @click="open = !open" :aria-expanded="open" aria-label="{{ __('hc.account') }}"><x-hc.icon name="user"/></button>
             <div class="hc-dropdown" x-show="open" x-cloak>
-                <div class="who"><strong class="ltr">{{ $account->username }}</strong>{{ __('hc.signed_in') }}</div>
+                <div class="who"><strong class="ltr">{{ $account->username }}</strong>{{ __('hc.signed_in') }}@if($scopeWords = App\Support\DataScope::words())<span>{{ __('scope.yours', ['what' => $scopeWords]) }}</span>@endif</div>
                 <a href="{{ route('account.password', ['locale' => $locale]) }}"><x-hc.icon name="shield" :size="18"/>{{ __('password.title') }}</a>
                 <div x-data="hcInstall()" x-show="can" x-cloak><button type="button" @click="install()"><x-hc.icon name="plus" :size="18"/>{{ __('hc.install_app') }}</button><p class="hc-hint" x-show="hint" style="padding:4px 12px;max-width:240px">{{ __('hc.install_ios') }}</p></div>
                 <form method="POST" action="{{ route('auth.logout', ['locale' => $locale]) }}">@csrf<button type="submit"><x-hc.icon name="logout" :size="18"/>{{ __('hc.logout') }}</button></form>

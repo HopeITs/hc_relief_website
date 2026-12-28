@@ -67,6 +67,8 @@ final class AccountManager
         }
 
         return ['name' => $target->name, 'username' => $target->username, 'email' => $target->email ?? '', 'is_active' => $target->is_active,
+            'scopeCities' => DB::table('account_data_scopes')->where('account_id', $id)->whereNotNull('city_id')->pluck('city_id')->map(fn ($v) => (string) $v)->all(),
+            'scopePrograms' => DB::table('account_data_scopes')->where('account_id', $id)->whereNotNull('program_id')->pluck('program_id')->map(fn ($v) => (string) $v)->all(),
             'partnerLinks' => $links, 'grants' => $grants, 'profileEditable' => $this->canEditProfile($actor, $target)];
     }
 
@@ -91,6 +93,8 @@ final class AccountManager
                 }
             }],
             'partner_links' => ['nullable', 'array'], 'partner_links.*' => ['nullable', 'array'], 'partner_links.*.*' => ['nullable', 'integer'],
+            'scope_cities' => ['sometimes', 'array'], 'scope_cities.*' => ['integer', Rule::exists('cities', 'id')],
+            'scope_programs' => ['sometimes', 'array'], 'scope_programs.*' => ['integer', Rule::exists('programs', 'id')],
             'grants' => ['required', 'array'], 'grants.*' => ['array'], 'grants.*.*' => ['string', Rule::in(array_keys(AccessRoles::ROLES))],
         ];
         if ($target === null || ($input['username'] ?? null) !== $target->username) {
@@ -153,6 +157,14 @@ final class AccountManager
                 }
                 foreach ($managed as $center) {
                     $this->syncPartnerLinks($actor, $account, (int) $center, in_array('partner_staff', array_values(array_unique($data['grants'][$center] ?? [])), true), array_map('intval', array_filter((array) ($data['partner_links'][$center] ?? []), 'is_numeric')));
+                }
+                if (isset($data['scope_cities']) || isset($data['scope_programs'])) {
+                    $this->syncScope($actor, $account, $data);
+                }
+                // Someone who runs the program sees everything; a limited manager could also lift the limit.
+                if (DB::table('account_data_scopes')->where('account_id', $account->id)->exists()
+                    && DB::table('account_center_capabilities')->where('account_id', $account->id)->where('capability', 'accounts.manage')->whereNull('revoked_at')->exists()) {
+                    throw ValidationException::withMessages(['scope' => __('accounts.scope_administrator')]);
                 }
                 foreach ($affected as $center) {
                     $wasManager = isset($before['id']) && DB::table('account_center_capabilities')->where('account_id', $before['id'])->where('center_id', $center)->where('capability', 'accounts.manage')->exists();
@@ -272,6 +284,32 @@ final class AccountManager
         }
         $this->audit->record($actor->id, 'account.partner_links_changed', 'succeeded', $center, 'account', $account->id,
             [['field' => 'partners', 'before' => implode(',', $old), 'after' => implode(',', $new)]]);
+    }
+
+    /** The governorates and funders the account is limited to, in every center; none means all data. */
+    private function syncScope(Account $actor, Account $account, array $data): void
+    {
+        foreach (['city_id' => 'scope_cities', 'program_id' => 'scope_programs'] as $column => $key) {
+            if (! isset($data[$key])) {
+                continue;
+            }
+            $new = array_values(array_unique(array_map('intval', $data[$key])));
+            $old = DB::table('account_data_scopes')->where('account_id', $account->id)->whereNotNull($column)->pluck($column)->map(fn ($id) => (int) $id)->all();
+            sort($new);
+            sort($old);
+            if ($old === $new) {
+                continue;
+            }
+            if (! $this->canEditProfile($actor, $account)) {
+                $this->denied($actor, $account->id);
+            }
+            DB::table('account_data_scopes')->where('account_id', $account->id)->whereNotNull($column)->whereNotIn($column, $new)->delete();
+            foreach (array_diff($new, $old) as $id) {
+                DB::table('account_data_scopes')->insert(['account_id' => $account->id, $column => $id, 'created_by' => $actor->id, 'created_at' => now(), 'updated_at' => now()]);
+            }
+            $this->audit->record($actor->id, 'account.scope_changed', 'succeeded', null, 'account', $account->id,
+                [['field' => $key, 'before' => implode(',', $old), 'after' => implode(',', $new)]]);
+        }
     }
 
     private function attributes(): array

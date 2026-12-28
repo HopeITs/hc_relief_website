@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Account;
+use App\Support\DataScope;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -40,7 +41,11 @@ final class AccountAccess
                 $rows = DB::table('centers as c')->join('account_center_capabilities as g', 'g.center_id', '=', 'c.id')
                     ->where('g.account_id', $key)->whereNull('g.revoked_at')->where('c.is_active', true)
                     ->orderBy('c.id')->get(['g.capability', 'c.id', 'c.code', 'c.name_ar', 'c.name_en']);
+                $limited = DataScope::of($key) !== null;
                 foreach ($rows as $row) {
+                    if ($limited && in_array($row->capability, DataScope::WHOLE_CENTER, true)) {
+                        continue;
+                    }
                     $centers[$row->capability][(int) $row->id] = (object) ['id' => (int) $row->id, 'code' => $row->code, 'name_ar' => $row->name_ar, 'name_en' => $row->name_en];
                 }
             }
@@ -55,6 +60,7 @@ final class AccountAccess
     public static function forget(): void
     {
         request()->attributes->remove(self::MEMO);
+        DataScope::forget();
     }
 
     public function active(Account $account): bool

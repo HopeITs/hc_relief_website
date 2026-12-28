@@ -5,6 +5,7 @@ namespace App\Services\Partners;
 use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
+use App\Support\DataScope;
 use App\Support\Filters\Multi;
 use App\Support\TableTools\ArabicSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -119,12 +120,16 @@ final class PartnerDirectory
             $groupRule = Rule::exists('partner_groups', 'id')->where(fn ($q) => $before?->partner_group_id
                 ? $q->where(fn ($q) => $q->where('is_active', true)->orWhere('id', $before->partner_group_id)) : $q->where('is_active', true));
             $validator = Validator::make($values, [
-                'name_ar' => ['required', 'string', 'max:100', Rule::unique('partners', 'name_ar')->where('center_id', $center)->whereNull('deleted_at')->ignore($id)],
+                'name_ar' => ['required', 'string', 'max:100', function ($attribute, $value, $fail) use ($center, $id): void {
+                    if (DataScope::everything(fn () => DB::table('partners')->where('center_id', $center)->where('name_ar', $value)->whereNull('deleted_at')->when($id, fn ($q) => $q->where('id', '!=', $id))->exists())) {
+                        $fail(__('partners.errors.duplicate'));
+                    }
+                }],
                 'name_en' => ['nullable', 'string', 'max:100', 'not_regex:/\p{Arabic}/u'],
                 'partner_group_id' => ['required', 'integer', $groupRule],
                 'is_active' => ['boolean'],
             ], [
-                'name_ar.unique' => __('partners.errors.duplicate'), 'name_en.not_regex' => __('partners.errors.latin'),
+                'name_en.not_regex' => __('partners.errors.latin'),
                 'partner_group_id.required' => __('partners.errors.group'), 'partner_group_id.exists' => __('partners.errors.group'),
             ], __('partners.fields'));
             $validator->after(function ($validator) use ($before, $values, $id) {
@@ -152,8 +157,8 @@ final class PartnerDirectory
 
     private function familiesOnPartner(int $partner): int
     {
-        return DB::table('family_enrollments as fe')->join('partner_programs as pp', 'pp.id', '=', 'fe.partner_program_id')
-            ->where('pp.partner_id', $partner)->where('fe.is_active', true)->whereNull('fe.deleted_at')->count();
+        return DataScope::everything(fn () => DB::table('family_enrollments as fe')->join('partner_programs as pp', 'pp.id', '=', 'fe.partner_program_id')
+            ->where('pp.partner_id', $partner)->where('fe.is_active', true)->whereNull('fe.deleted_at')->count());
     }
 
     /** Soft delete, only for a partner nothing refers to: no program link and no balance history. */
@@ -163,9 +168,9 @@ final class PartnerDirectory
         DB::transaction(function () use ($actor, $center, $id) {
             $before = $this->partners($center)->where('id', $id)->lockForUpdate()->first();
             abort_if($before === null, 404);
-            $used = DB::table('partner_programs')->where('partner_id', $id)->whereNull('deleted_at')->exists()
+            $used = DataScope::everything(fn () => DB::table('partner_programs')->where('partner_id', $id)->whereNull('deleted_at')->exists()
                 || DB::table('partner_year_closings')->where('partner_id', $id)->exists()
-                || DB::table('partner_balance_adjustments')->where('partner_id', $id)->exists();
+                || DB::table('partner_balance_adjustments')->where('partner_id', $id)->exists());
             if ($used) {
                 throw ValidationException::withMessages(['record' => __('partners.errors.in_use')]);
             }
@@ -252,7 +257,7 @@ final class PartnerDirectory
         $this->authorize($actor, $center, 'partners.manage');
         DB::transaction(function () use ($actor, $center, $link) {
             $before = $this->lockLink($center, $link);
-            if (DB::table('family_enrollments')->where('partner_program_id', $link)->exists() || DB::table('distribution_partners')->where('partner_program_id', $link)->exists()) {
+            if (DataScope::everything(fn () => DB::table('family_enrollments')->where('partner_program_id', $link)->exists() || DB::table('distribution_partners')->where('partner_program_id', $link)->exists())) {
                 throw ValidationException::withMessages(['link' => __('partners.errors.link_in_use')]);
             }
             DB::table('partner_programs')->where('id', $link)->update(['deleted_at' => now(), 'updated_at' => now(), 'updated_by' => $actor->id]);

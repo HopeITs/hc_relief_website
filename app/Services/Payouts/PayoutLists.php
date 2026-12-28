@@ -10,6 +10,7 @@ use App\Services\Distributions\Contents\Contents;
 use App\Services\Distributions\Contents\Entitlement;
 use App\Services\Distributions\Setup\PayoutScales;
 use App\Services\People\MemberCounts;
+use App\Support\DataScope;
 use App\Support\Text;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -47,6 +48,14 @@ final class PayoutLists
         $distribution = DB::table('distributions')->where('id', $partner->distribution_id)->when($lock, fn ($q) => $q->lockForUpdate())->first();
         $row = DB::table('distribution_partners')->where('id', $partnerId)->whereNull('deleted_at')->when($lock, fn ($q) => $q->lockForUpdate())->first();
         abort_if($distribution === null || $row === null, 404);
+
+        // Changing or approving a list changes all of it: an account that sees only some of its families may read it, no more.
+        if ($lock && DataScope::current() !== null) {
+            $rows = fn () => DB::table('payout_list_items')->where('distribution_partner_id', $partnerId)->whereNull('deleted_at')->count();
+            if ($rows() !== DataScope::everything($rows)) {
+                throw ValidationException::withMessages(['state' => __('scope.partly')]);
+            }
+        }
 
         return ['distribution' => $distribution, 'partner' => $row];
     }
@@ -102,9 +111,9 @@ final class PayoutLists
     /** Family already on a (non-deleted) list of this distribution, in any partner's list other than `$exceptPartner`'s own draft rows. */
     private function listedElsewhere(int $distribution, int $family, int $partnerId): bool
     {
-        return DB::table('payout_list_items as pl')->join('distribution_partners as dp', 'dp.id', '=', 'pl.distribution_partner_id')
+        return DataScope::everything(fn () => DB::table('payout_list_items as pl')->join('distribution_partners as dp', 'dp.id', '=', 'pl.distribution_partner_id')
             ->where('dp.distribution_id', $distribution)->where('pl.family_id', $family)->whereNull('pl.deleted_at')->whereNull('dp.deleted_at')
-            ->where('pl.distribution_partner_id', '!=', $partnerId)->exists();
+            ->where('pl.distribution_partner_id', '!=', $partnerId)->exists());
     }
 
     /** @return array{state: string, rows: int, total: string, eligible: int, can_generate: bool, can_approve: bool, can_late: bool} */

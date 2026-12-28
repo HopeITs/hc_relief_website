@@ -20,7 +20,7 @@ final class FamilyCodes
 
     public static function prefix(?int $cityId): string
     {
-        self::$letters ??= DB::table('cities')->pluck('code', 'id')->map(fn ($c) => (string) $c)->all();
+        self::$letters ??= DataScope::everything(fn () => DB::table('cities')->pluck('code', 'id')->map(fn ($c) => (string) $c)->all());
 
         return $cityId === null ? '' : (self::$letters[$cityId] ?? '');
     }

@@ -75,6 +75,7 @@ final class SiteSaver
             $byStaff = ($row['created_by'] ?? null) !== null || ($row['updated_by'] ?? null) !== null;
             $kind = match (true) {
                 $shared => 'shared',
+                $spec['global'] ?? false => 'new',
                 ($row['legacy_id'] ?? null) !== null => $row['updated_by'] === null ? 'known' : 'edited',
                 default => $byStaff ? 'new' : 'known',
             };
@@ -84,7 +85,7 @@ final class SiteSaver
                 }
             }
             if (! $shared) {
-                $this->need('centers', [$row['center_id']]);
+                ($spec['global'] ?? false) || $this->need('centers', [$row['center_id']]);
                 foreach (($spec['refs'] ?? []) + array_fill_keys(SiteTables::ACCOUNTS, 'accounts') as $column => $to) {
                     if (($row[$column] ?? null) !== null) {
                         $this->need($to, [$row[$column]]);

@@ -39,7 +39,7 @@
                     <fieldset class="accounts-role-set" wire:key="roles-{{ $center->id }}">
                         <legend>{{ app()->getLocale() === 'ar' ? $center->name_ar : $center->name_en }} <span class="accounts-id ltr">{{ $center->code }}</span></legend>
                         <div class="accounts-role-options">
-                            @foreach($roles as $role)
+                            @foreach([...$roles, ...($alone[$center->id] ?? [])] as $role)
                             <label class="accounts-check"><input type="checkbox" wire:model="grants.{{ $center->id }}" value="{{ $role }}"><span>{{ __('accounts.'.$role) }}</span></label>
                             @endforeach
                         </div>
@@ -57,6 +57,20 @@
                     @error('grants')<p class="hc-error" role="alert">{{ $message }}</p>@enderror
                     @foreach($errors->get('grants.*') as $messages)@foreach($messages as $message)<p class="hc-error" role="alert">{{ $message }}</p>@endforeach @endforeach
                 </div>
+                <fieldset class="accounts-role-set accounts-scope">
+                    <legend>{{ __('accounts.scope') }}</legend>
+                    <p class="hc-hint">{{ __('accounts.scope_hint') }}</p>
+                    @foreach(['scopeCities' => ['accounts.scope_cities', $cities], 'scopePrograms' => ['accounts.scope_programs', $programs]] as $model => [$label, $options])
+                    <div role="group" aria-label="{{ __($label) }}"><p class="hc-label">{{ __($label) }}</p>
+                        <div class="accounts-role-options">
+                            @foreach($options as $option)
+                            <label class="accounts-check"><input type="checkbox" wire:model="{{ $model }}" value="{{ $option->id }}" @disabled(!$profileEditable)><span dir="auto">{{ $model === 'scopePrograms' ? $option->code : (app()->getLocale() === 'ar' ? $option->name_ar : ($option->name_en ?: $option->name_ar)) }}</span></label>
+                            @endforeach
+                        </div>
+                    </div>
+                    @endforeach
+                    @error('scope')<p class="hc-error" role="alert">{{ $message }}</p>@enderror
+                </fieldset>
                 <div class="accounts-footer"><x-hc.button icon="x" variant="secondary" wire:click="cancel">{{ __('accounts.cancel') }}</x-hc.button><x-hc.button icon="check" type="submit" wire:loading.attr="disabled" wire:target="save">{{ __('accounts.save') }}</x-hc.button></div>
             </form>
         </x-hc.card>
@@ -75,7 +89,8 @@
             <tr wire:key="account-{{ $account->id }}">
                 <td><strong>{{ $account->name }}</strong><div class="accounts-id ltr">{{ $account->username }}</div></td>
                 <td><span class="accounts-id ltr">{{ $account->email ?? '—' }}</span></td>
-                <td><div class="accounts-badges">@forelse($account->accountCenterRoles as $grant)<x-hc.badge>{{ app()->getLocale() === 'ar' ? $grant->center->name_ar : $grant->center->name_en }} · {{ __('accounts.'.$grant->role) }}</x-hc.badge>@empty<span class="accounts-id">{{ __('accounts.no_roles') }}</span>@endforelse</div></td>
+                <td class="full"><div class="accounts-badges">@forelse($account->accountCenterRoles->groupBy('center_id') as $held)@foreach(App\Services\AccessRoles::choices($held->pluck('role')->all()) as $role)<x-hc.badge>{{ app()->getLocale() === 'ar' ? $held[0]->center->name_ar : $held[0]->center->name_en }} · {{ __('accounts.'.$role) }}</x-hc.badge>@endforeach @empty<span class="accounts-id">{{ __('accounts.no_roles') }}</span>@endforelse</div>
+                    @if($scopes->has($account->id))<div class="accounts-id">{{ __('scope.yours_only', ['what' => $scopes[$account->id]->pluck('name')->implode(app()->getLocale() === 'ar' ? '، ' : ', ')]) }}</div>@endif</td>
                 <td><x-hc.badge :tone="$account->is_active ? 'ok' : 'neutral'">{{ $account->is_active ? __('accounts.active') : __('accounts.inactive') }}</x-hc.badge></td>
                 <td><x-hc.button icon="edit" variant="secondary" size="sm" wire:click="edit({{ $account->id }})" :aria-label="__('accounts.edit_account').' · '.$account->username">{{ __('accounts.edit') }}</x-hc.button></td>
             </tr>

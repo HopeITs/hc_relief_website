@@ -249,11 +249,11 @@ final class SiteRestorer
     private function place(string $table, array $spec, array $row, bool $tell): ?array
     {
         unset($row['id']);
-        if (! ($spec['shared'] ?? false)) {
+        if (! ($spec['shared'] ?? false) && ! ($spec['global'] ?? false)) {
             $row['center_id'] = $this->person('centers', (int) $row['center_id']) ?? throw new \RuntimeException('A center of the save is not in this database.');
         }
         foreach (SiteTables::ACCOUNTS as $column) {
-            if (($row[$column] ?? null) !== null) {
+            if (($row[$column] ?? null) !== null && ! isset($spec['refs'][$column])) {
                 $account = $this->person('accounts', (int) $row[$column]);
                 if ($account === null && $tell) {
                     $this->note('account "'.($this->people['accounts'][$row[$column]]['username'] ?? '?').'" is not here: its name is left out of what it entered');
@@ -290,7 +290,7 @@ final class SiteRestorer
             if (count($filled) !== count($key) || ($table === 'payout_list_items' && $n === 1 && $here['family_id'] !== null)) {
                 continue;
             }
-            $query = DB::table($table)->when(! ($spec['shared'] ?? false), fn ($q) => $q->where('center_id', $here['center_id']));
+            $query = DB::table($table)->when(isset($here['center_id']), fn ($q) => $q->where('center_id', $here['center_id']));
             foreach ($key as $column) {
                 $query->where($column, $here[$column]);
             }

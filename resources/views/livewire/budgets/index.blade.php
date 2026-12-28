@@ -110,6 +110,7 @@
         <x-hc.stat :label="__('budgets.unallocated')" :value="$money($budget->unallocated)" />
     </x-hc.figures>
     <p class="hc-hint" style="margin-block-end:12px">{{ __('budgets.figures_hint') }}</p>
+    @if($budget->limited)<p class="hc-hint" style="margin-block-end:12px">{{ __('scope.budget_left') }}</p>@endif
     @if($budget->notes)<p dir="auto" style="margin-block-end:12px">{{ $budget->notes }}</p>@endif
     <x-hc.card flush>
         <div class="hc-table-wrap">

@@ -4,6 +4,7 @@ namespace App\Livewire\Visits;
 
 use App\Livewire\Concerns\WithTable;
 use App\Services\AccountAccess;
+use App\Support\DataScope;
 use App\Support\FamilyCodes;
 use App\Tables\VisitsTable;
 use Livewire\Component;
@@ -32,7 +33,8 @@ class Index extends Component
                 return;
             }
         }
-        $this->addError('newFamily', __('visits.family_not_found'));
+        $hidden = app(AccountAccess::class)->centers(auth()->user(), 'visits.manage')->contains(fn ($c) => DataScope::everything(fn () => FamilyCodes::resolve((int) $c->id, $this->newFamily)) !== null);
+        $this->addError('newFamily', $hidden ? __('scope.family_registered') : __('visits.family_not_found'));
     }
 
     public function render()

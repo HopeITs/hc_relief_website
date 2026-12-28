@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
 use App\Services\Payouts\PartnerScope;
+use App\Support\DataScope;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -100,7 +101,9 @@ final class PartnerBalances
 
     private function compute(int $center, int $partnerId, int $year): array
     {
-        $opening = $this->opening($center, $partnerId, $year);
+        // Closings and manual adjustments are for the partner's whole year: a limited account sees only the movements of its own lists.
+        $limited = DataScope::current() !== null;
+        $opening = $limited ? 0 : $this->opening($center, $partnerId, $year);
         $running = $opening;
         $incoming = $delivered = $admin = 0;
         $lines = $this->lines($center, $partnerId, $year)->map(function ($l) use (&$running, &$incoming, &$delivered, &$admin) {
@@ -116,10 +119,10 @@ final class PartnerBalances
 
             return $l;
         });
-        $adjustments = $this->adjustments($center, $partnerId, $year);
+        $adjustments = $limited ? collect() : $this->adjustments($center, $partnerId, $year);
         $adj = $adjustments->sum(fn ($a) => self::cents($a->amount));
         $closing = $opening + $incoming + $adj - $delivered - $admin;
-        $closed = $this->closing($center, $partnerId, $year);
+        $closed = $limited ? null : $this->closing($center, $partnerId, $year);
 
         return [
             'year' => $year, 'opening' => self::money($opening), 'incoming' => self::money($incoming), 'delivered' => self::money($delivered), 'admin' => self::money($admin),
@@ -161,8 +164,8 @@ final class PartnerBalances
     /** Is the year of this list closed for its partner? Used by the receipt contract. */
     public function isClosedFor(int $center, int $distributionPartnerId): bool
     {
-        $row = DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->join('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
-            ->where('dp.id', $distributionPartnerId)->where('dp.center_id', $center)->selectRaw(self::YEAR.' as y, pp.partner_id as partner_id')->first();
+        $row = DataScope::everything(fn () => DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->join('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
+            ->where('dp.id', $distributionPartnerId)->where('dp.center_id', $center)->selectRaw(self::YEAR.' as y, pp.partner_id as partner_id')->first());
 
         return $row !== null && $this->closing($center, (int) $row->partner_id, (int) $row->y) !== null;
     }

@@ -10,6 +10,7 @@ namespace App\Services\SiteSave;
  * unique: the keys the database allows once, deleted rows included.
  * all: every row is saved, because others point to it; elsewhere only what was entered or changed on the site.
  * shared: a list common to all centers, added when missing and otherwise left as it is.
+ * global: a row of no center.
  * later: columns that may point to a row of the same table further on.
  */
 final class SiteTables
@@ -49,6 +50,9 @@ final class SiteTables
         'attachments' => ['refs' => ['family_id' => 'families', 'person_id' => 'people', 'visit_id' => 'visits', 'partner_id' => 'partners', 'program_id' => 'programs', 'distribution_id' => 'distributions',
             'distribution_partner_id' => 'distribution_partners', 'complaint_id' => 'complaints', 'category_id' => 'attachment_categories'],
             'keys' => [['distribution_id', 'original_name', 'size_bytes']], 'files' => ['file_path']],
+        // Without these an account limited to a governorate or a funder would see everything after the reload.
+        'account_data_scopes' => ['all' => true, 'global' => true, 'refs' => ['account_id' => 'accounts', 'city_id' => 'cities', 'program_id' => 'programs'],
+            'keys' => [['account_id', 'city_id'], ['account_id', 'program_id']], 'unique' => [0, 1]],
     ];
 
     /** Columns that name an account. An account that did not come back leaves them empty, except where the row needs one. */

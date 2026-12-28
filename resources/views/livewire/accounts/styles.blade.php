@@ -11,6 +11,7 @@
 .accounts-module .accounts-role-set { border:1px solid var(--line); border-radius:var(--radius-sm); padding:12px 16px; }
 .accounts-module .accounts-role-set legend { padding-inline:6px; font-weight:700; }
 .accounts-module .accounts-role-options { display:flex; flex-wrap:wrap; gap:8px 24px; }
+.accounts-module .accounts-scope { margin-block-start:12px; display:grid; gap:10px; }
 .accounts-module .accounts-footer { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-block-start:24px; padding-block-start:18px; border-block-start:1px solid var(--line); }
 .accounts-module .accounts-id { color:var(--muted); font-size:.85rem; overflow-wrap:anywhere; }
 .accounts-module .accounts-badges { display:flex; flex-wrap:wrap; gap:6px; }

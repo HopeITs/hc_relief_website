@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reports;
 
+use App\Support\DataScope;
 use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -46,6 +47,6 @@ final class ReportCache
             ->whereNotIn('event_type', ['attachments.downloaded', 'payouts.printed', 'payouts.signature_viewed'])
             ->orderByDesc('id')->value('id');
 
-        return 'report-text:'.sha1(serialize([$key, app()->getLocale(), now()->toDateString(), (int) $version]));
+        return 'report-text:'.sha1(serialize([$key, DataScope::signature(), app()->getLocale(), now()->toDateString(), (int) $version]));
     }
 }

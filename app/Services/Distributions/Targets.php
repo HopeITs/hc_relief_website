@@ -7,6 +7,7 @@ use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
 use App\Services\Eligibility\EligibilityEvaluator;
 use App\Services\Eligibility\EligibilityFacts;
+use App\Support\DataScope;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -225,8 +226,8 @@ final class Targets
     /** @return array<int, int> families on an approved list of the distribution, as keys */
     private function frozenFamilies(int $distribution): array
     {
-        return DB::table('payout_list_items as pl')->join('distribution_partners as dp', 'dp.id', '=', 'pl.distribution_partner_id')->where('dp.distribution_id', $distribution)
-            ->where('dp.list_approved', true)->whereNull('dp.deleted_at')->whereNull('pl.deleted_at')->whereNotNull('pl.family_id')->pluck('pl.family_id')->flip()->all();
+        return DataScope::everything(fn () => DB::table('payout_list_items as pl')->join('distribution_partners as dp', 'dp.id', '=', 'pl.distribution_partner_id')->where('dp.distribution_id', $distribution)
+            ->where('dp.list_approved', true)->whereNull('dp.deleted_at')->whereNull('pl.deleted_at')->whereNotNull('pl.family_id')->pluck('pl.family_id')->flip()->all());
     }
 
     /** Soft deletes the targets and their draft list rows. @param list<int> $families */

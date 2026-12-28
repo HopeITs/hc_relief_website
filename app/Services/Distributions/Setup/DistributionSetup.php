@@ -8,6 +8,7 @@ use App\Services\AccountAuditTrail;
 use App\Services\Budgets\Budgets;
 use App\Services\Distributions\Contents\Contents;
 use App\Services\Transfer\Transforms;
+use App\Support\DataScope;
 use App\Support\Filters\Multi;
 use App\Support\TableTools\ArabicSearch;
 use App\Support\Text;
@@ -58,10 +59,10 @@ final class DistributionSetup
     /** Lists exist, or a partner's list is approved / its receipt approved / money recorded: the money side is fixed. */
     public function isLocked(int $distribution): bool
     {
-        return DB::table('distribution_partners as dp')->where('dp.distribution_id', $distribution)->whereNull('dp.deleted_at')
+        return DataScope::everything(fn () => DB::table('distribution_partners as dp')->where('dp.distribution_id', $distribution)->whereNull('dp.deleted_at')
             ->where(fn ($q) => $q->where('dp.list_approved', true)->orWhere('dp.receipt_approved', true)->orWhereNotNull('dp.received_amount')->orWhereNotNull('dp.admin_cost')
                 ->orWhereExists(fn ($e) => $e->from('payout_list_items as pl')->whereColumn('pl.distribution_partner_id', 'dp.id')))
-            ->exists();
+            ->exists());
     }
 
     /** @param array{search?: string, kind?: mixed, program?: mixed, year?: mixed, city?: mixed} $filters kind, program, year and city: one value or several */
@@ -210,7 +211,8 @@ final class DistributionSetup
             $values = $v['values'];
 
             // The name is unique per center even among deleted rows (the schema's unique index), so a deleted name stays taken.
-            if (DB::table('distributions')->where('center_id', $center)->where('name', $values['name'])->when($id, fn ($q) => $q->where('id', '!=', $id))->exists()) {
+            DataScope::checkCity($values['city_id'] ?? null, $before === null || ($before->city_id !== null && array_key_exists('city_id', $values)));
+            if (DataScope::everything(fn () => DB::table('distributions')->where('center_id', $center)->where('name', $values['name'])->when($id, fn ($q) => $q->where('id', '!=', $id))->exists())) {
                 $errors['name'] = __('distributions.errors.duplicate');
             }
             // The desktop asks for the date of a new distribution; an imported one without a date stays editable.
@@ -259,9 +261,9 @@ final class DistributionSetup
             if ($before && ($values['distributed_on'] ?? null) !== null && ! isset($errors['distributed_on'])) {
                 $oldYear = (int) substr((string) ($before->distributed_on ?: $before->created_at), 0, 4);
                 $newYear = (int) substr((string) $values['distributed_on'], 0, 4);
-                if ($oldYear !== $newYear && DB::table('partner_year_closings as c')->join('partner_programs as pp', 'pp.partner_id', '=', 'c.partner_id')
+                if ($oldYear !== $newYear && DataScope::everything(fn () => DB::table('partner_year_closings as c')->join('partner_programs as pp', 'pp.partner_id', '=', 'c.partner_id')
                     ->join('distribution_partners as dp', 'dp.partner_program_id', '=', 'pp.id')->where('dp.distribution_id', $id)->whereNull('dp.deleted_at')
-                    ->where('c.center_id', $center)->whereNull('c.deleted_at')->whereIn('c.fiscal_year', [$oldYear, $newYear])->exists()) {
+                    ->where('c.center_id', $center)->whereNull('c.deleted_at')->whereIn('c.fiscal_year', [$oldYear, $newYear])->exists())) {
                     $errors['distributed_on'] = __('distributions.errors.year_closed');
                 }
             }
@@ -433,11 +435,11 @@ final class DistributionSetup
         DB::transaction(function () use ($actor, $center, $id) {
             $before = $this->distributions($center)->where('id', $id)->lockForUpdate()->first();
             abort_if($before === null, 404);
-            if ($this->isLocked($id) || DB::table('attachments')->where('distribution_id', $id)->whereNull('deleted_at')->exists()) {
+            if ($this->isLocked($id) || DataScope::everything(fn () => DB::table('attachments')->where('distribution_id', $id)->whereNull('deleted_at')->exists())) {
                 throw ValidationException::withMessages(['record' => __('distributions.errors.in_use')]);
             }
             $stamp = ['deleted_at' => now(), 'updated_at' => now(), 'updated_by' => $actor->id];
-            $partnerIds = DB::table('distribution_partners')->where('distribution_id', $id)->whereNull('deleted_at')->pluck('id')->all();
+            $partnerIds = DataScope::everything(fn () => DB::table('distribution_partners')->where('distribution_id', $id)->whereNull('deleted_at')->pluck('id')->all());
             DB::table('distribution_slots')->whereIn('distribution_partner_id', $partnerIds ?: [0])->whereNull('deleted_at')->update($stamp);
             DB::table('distribution_partners')->where('distribution_id', $id)->whereNull('deleted_at')->update($stamp);
             DB::table('distribution_targets')->where('distribution_id', $id)->whereNull('deleted_at')->update($stamp);
@@ -508,7 +510,7 @@ final class DistributionSetup
         DB::transaction(function () use ($actor, $center, $id) {
             $row = $this->lockPartner($center, $id);
             $used = $row->list_approved || $row->receipt_approved || $row->admin_cost !== null || $row->received_amount !== null
-                || DB::table('payout_list_items')->where('distribution_partner_id', $id)->where(fn ($q) => $q->whereNotNull('legacy_id')->orWhere('is_received', true))->exists();
+                || DataScope::everything(fn () => DB::table('payout_list_items')->where('distribution_partner_id', $id)->where(fn ($q) => $q->whereNotNull('legacy_id')->orWhere('is_received', true))->exists());
             if ($used) {
                 throw ValidationException::withMessages(['partner' => __('distributions.errors.partner_in_use')]);
             }

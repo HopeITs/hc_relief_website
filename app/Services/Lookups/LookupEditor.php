@@ -5,6 +5,7 @@ namespace App\Services\Lookups;
 use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
+use App\Support\DataScope;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -123,7 +124,7 @@ final class LookupEditor
                 // Deliberately includes other centers and soft-deleted history. Never expose the referencing records.
                 foreach ($this->catalog->schema() as $source => $definition) {
                     foreach ($definition['columns'] as $column) {
-                        if (($column['references'] ?? null) === $table && DB::table($source)->where($column['name'], $id)->exists()) {
+                        if (($column['references'] ?? null) === $table && DataScope::everything(fn () => DB::table($source)->where($column['name'], $id)->exists())) {
                             throw ValidationException::withMessages(['record' => __('lookups.in_use')]);
                         }
                     }

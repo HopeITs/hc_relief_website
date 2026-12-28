@@ -5,6 +5,7 @@ namespace App\Services\Distributions\Setup;
 use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
+use App\Support\DataScope;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -166,7 +167,7 @@ final class PayoutScales
                 }
             }
             // A scale that distributions already use is never changed in place: the edit is stored as a new scale and the old one stays as it was.
-            if ($before && $stepChanges !== [] && DB::table('distributions')->where('payout_scale_id', $id)->whereNull('deleted_at')->exists()) {
+            if ($before && $stepChanges !== [] && DataScope::everything(fn () => DB::table('distributions')->where('payout_scale_id', $id)->whereNull('deleted_at')->exists())) {
                 $from = (int) $id;
                 $base = $name;
                 for ($n = 2; $name === $before->name || $this->scales($center)->where('name', $name)->exists(); $n++) {
@@ -224,7 +225,7 @@ final class PayoutScales
         DB::transaction(function () use ($actor, $center, $id) {
             $before = $this->scales($center)->where('id', $id)->lockForUpdate()->first();
             abort_if($before === null, 404);
-            if (DB::table('distributions')->where('payout_scale_id', $id)->exists()) {
+            if (DataScope::everything(fn () => DB::table('distributions')->where('payout_scale_id', $id)->exists())) {
                 throw ValidationException::withMessages(['record' => __('distributions.scale_errors.in_use')]);
             }
             if ($before->is_default && $this->scales($center)->where('id', '!=', $id)->exists()) {

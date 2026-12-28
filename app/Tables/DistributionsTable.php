@@ -2,6 +2,7 @@
 
 namespace App\Tables;
 
+use App\Support\DataScope;
 use App\Support\TableTools\Column;
 use App\Support\TableTools\Filter;
 use App\Support\TableTools\TableDefinition;
@@ -40,8 +41,8 @@ final class DistributionsTable extends TableDefinition
     public function columns(): array
     {
         $name = app()->getLocale() === 'ar' ? 'name_ar' : 'name_en';
-        $lists = '(SELECT COUNT(*) FROM distribution_partners dp WHERE dp.distribution_id = d.id AND dp.deleted_at IS NULL)';
-        $approved = '(SELECT COUNT(*) FROM distribution_partners dp WHERE dp.distribution_id = d.id AND dp.deleted_at IS NULL AND dp.list_approved = 1)';
+        $lists = '(SELECT COUNT(*) FROM distribution_partners dp WHERE dp.distribution_id = d.id AND dp.deleted_at IS NULL'.DataScope::also('distribution_partners', 'dp').')';
+        $approved = '(SELECT COUNT(*) FROM distribution_partners dp WHERE dp.distribution_id = d.id AND dp.deleted_at IS NULL AND dp.list_approved = 1'.DataScope::also('distribution_partners', 'dp').')';
 
         return [
             new Column('name', 'search.cols.distribution', 'd.name', sortable: true, searchable: true),

@@ -28,6 +28,27 @@ final class AccessRoles
         'partner_staff' => ['payouts.partner'],
     ];
 
+    /** One choice on the accounts page for two roles kept apart in the database, so the old interface understands it. */
+    public const TOGETHER = ['entry_monitoring' => ['data_entry', 'monitoring']];
+
+    /** @param list<string> $roles stored roles @return list<string> as the accounts page offers them */
+    public static function choices(array $roles): array
+    {
+        foreach (self::TOGETHER as $choice => $both) {
+            if (array_diff($both, $roles) === []) {
+                $roles = [$choice, ...array_diff($roles, $both)];
+            }
+        }
+
+        return array_values($roles);
+    }
+
+    /** @param list<string> $choices @return list<string> the roles to store */
+    public static function stored(array $choices): array
+    {
+        return array_values(array_unique(array_merge([], ...array_map(fn ($c) => is_string($c) ? (self::TOGETHER[$c] ?? [$c]) : [$c], array_values($choices)))));
+    }
+
     /** @return list<string> */
     public static function capabilities(string $role): array
     {

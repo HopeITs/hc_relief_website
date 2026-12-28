@@ -4,6 +4,8 @@ namespace App\Services\People;
 
 use App\Models\Account;
 use App\Services\AccountAuditTrail;
+use App\Services\Entry\DesktopRules;
+use App\Support\DataScope;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -321,11 +323,11 @@ final class PersonService
         if ($person['national_number'] === null) {
             return;
         }
-        $other = DB::table('people as p')->leftJoin('family_members as m', fn ($j) => $j->on('m.person_id', '=', 'p.id')->whereNull('m.deleted_at')->whereNull('m.left_on'))
+        $other = DataScope::everything(fn () => DB::table('people as p')->leftJoin('family_members as m', fn ($j) => $j->on('m.person_id', '=', 'p.id')->whereNull('m.deleted_at')->whereNull('m.left_on'))
             ->leftJoin('families as f', 'f.id', '=', 'm.family_id')->where('p.center_id', $center)->whereNull('p.deleted_at')
-            ->where('p.national_number', $person['national_number'])->when($personId !== null, fn ($q) => $q->where('p.id', '!=', $personId))->first(['p.id', 'f.code']);
+            ->where('p.national_number', $person['national_number'])->when($personId !== null, fn ($q) => $q->where('p.id', '!=', $personId))->first(['p.id', 'f.code']));
         if ($other !== null) {
-            throw ValidationException::withMessages(['person.national_number' => __('people.national_number_taken', ['code' => $other->code ?? '—'])]);
+            throw ValidationException::withMessages(['person.national_number' => DesktopRules::taken($center, $person['national_number'], $other->code ?? '—')]);
         }
     }
 

@@ -106,6 +106,11 @@ class SiteSaveTest extends TestCase
         // On desktop rows: a receipt, and a printed card.
         DB::table('payout_list_items')->where('legacy_id', 101)->update(['is_received' => true, 'received_at' => '2026-12-06 10:00:00', 'received_by' => $this->admin->id, 'receipt_method' => 'manual', 'updated_by' => $this->admin->id, 'updated_at' => now()]);
         DB::table('families')->where('legacy_id', 1)->update(['qr_token' => 'printed-card']);
+
+        $limited = $this->account('hama', 'data_entry', $this->center);
+        foreach ([['city_id' => $city], ['program_id' => (int) DB::table('programs')->orderBy('id')->value('id')]] as $limit) {
+            DB::table('account_data_scopes')->insert($limit + ['account_id' => $limited->id, 'created_by' => $this->admin->id, 'created_at' => now(), 'updated_at' => now()]);
+        }
     }
 
     /** Everything goes, and the desktop rows come again. */
@@ -140,6 +145,7 @@ class SiteSaveTest extends TestCase
             'slots' => $rows(DB::table('distribution_slots as s')->join('distribution_partners as dp', 'dp.id', '=', 's.distribution_partner_id')->select('dp.title', 's.slot_date', 's.start_time', 's.location')),
             'targets' => $rows(DB::table('distribution_targets as t')->join('families as fa', 'fa.id', '=', 't.family_id')->join('distribution_partners as dp', 'dp.id', '=', 't.distribution_partner_id')->select('fa.code', 'dp.title', 't.source')),
             'files' => $rows(DB::table('attachments as a')->join('distribution_partners as dp', 'dp.id', '=', 'a.distribution_partner_id')->select('a.original_name', 'a.file_path', 'dp.title')),
+            'limits' => $rows(DB::table('account_data_scopes as s')->join('accounts as u', 'u.id', '=', 's.account_id')->leftJoin('cities as c', 'c.id', '=', 's.city_id')->leftJoin('programs as p', 'p.id', '=', 's.program_id')->select('u.username', 'c.code', 'p.name_ar')),
             'cards' => $rows(DB::table('families')->select('code', 'qr_token')),
         ];
     }

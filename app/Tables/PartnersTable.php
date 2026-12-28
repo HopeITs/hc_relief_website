@@ -2,6 +2,7 @@
 
 namespace App\Tables;
 
+use App\Support\DataScope;
 use App\Support\TableTools\Column;
 use App\Support\TableTools\Filter;
 use App\Support\TableTools\TableDefinition;
@@ -40,7 +41,7 @@ final class PartnersTable extends TableDefinition
     public function columns(): array
     {
         $name = app()->getLocale() === 'ar' ? 'name_ar' : 'name_en';
-        $programs = '(SELECT GROUP_CONCAT(pr.code ORDER BY pr.sort_order SEPARATOR \'، \') FROM partner_programs pp JOIN programs pr ON pr.id = pp.program_id WHERE pp.partner_id = pa.id AND pp.is_active = 1 AND pp.deleted_at IS NULL)';
+        $programs = '(SELECT GROUP_CONCAT(pr.code ORDER BY pr.sort_order SEPARATOR \'، \') FROM partner_programs pp JOIN programs pr ON pr.id = pp.program_id WHERE pp.partner_id = pa.id AND pp.is_active = 1 AND pp.deleted_at IS NULL'.DataScope::also('partner_programs', 'pp').')';
 
         return [
             new Column('name', 'search.cols.partner', 'COALESCE(NULLIF(pa.'.$name.", ''), pa.name_ar)", sortable: true, searchable: true),
