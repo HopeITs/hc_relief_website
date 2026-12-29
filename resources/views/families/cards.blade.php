@@ -93,6 +93,7 @@
 <body>
 <div class="bar">
     <form method="get">
+        @isset($picked)<input type="hidden" name="families" value="{{ $picked }}"><input type="hidden" name="center" value="{{ $center }}">@endisset
         @if($links !== null)
             @if($centers->count() > 1)<label>{{ __('card.center') }}<select name="center" onchange="this.form.link.value='';this.form.submit()">@foreach($centers as $c)<option value="{{ $c->id }}" @selected($c->id === $center)>{{ app()->getLocale() === 'ar' ? $c->name_ar : $c->name_en }}</option>@endforeach</select></label>@else<input type="hidden" name="center" value="{{ $center }}">@endif
             <label>{{ __('card.partner') }}<select name="link" required><option value="">{{ __('card.pick') }}</option>@foreach($links as $l)<option value="{{ $l->id }}" @selected((int) $l->id === $link)>{{ $l->code }} · {{ app()->getLocale() === 'ar' ? $l->name_ar : ($l->name_en ?: $l->name_ar) }} ({{ $l->families }})</option>@endforeach</select></label>
@@ -107,6 +108,8 @@
         @if($pages?->hasPages())<p>@if($pages->previousPageUrl())<a href="{{ $pages->previousPageUrl() }}">{{ __('card.previous') }}</a>@endif {{ __('card.range', ['from' => $pages->firstItem(), 'to' => $pages->lastItem(), 'total' => $pages->total()]) }} @if($pages->nextPageUrl())<a href="{{ $pages->nextPageUrl() }}">{{ __('card.next') }}</a>@endif</p>@endif
         <p>{{ __('card.duplex') }}</p>
     @elseif($link > 0)<p>{{ __('card.empty') }}</p>@endif
+    @if(($left ?? 0) > 0)<p>{{ __('card.left_out', ['count' => $left]) }}</p>@endif
+    @if($many ?? false)<p>{{ __('card.too_many', ['max' => \App\Services\FamilyCards\FamilyCards::PICKED]) }}</p>@endif
 </div>
 <main class="{{ $a4 ? 'a4' : 'one' }}">
 @foreach($sheets as $sheet)

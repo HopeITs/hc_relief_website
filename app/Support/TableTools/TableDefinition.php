@@ -67,6 +67,30 @@ abstract class TableDefinition
     /** A stable order ending with a unique column, used after the chosen sort and when none is chosen. */
     abstract public function defaultOrder(Builder $query): void;
 
+    /** The definition for what else the screen chose (the receipt period of the families); called with the untrusted input before anything is read. */
+    public function with(array $input): static
+    {
+        return $this;
+    }
+
+    /** @return list<Group> how the summary view may divide the list; empty = no summary view */
+    public function groups(): array
+    {
+        return [];
+    }
+
+    /** @return list<string> the number columns the summary view may add up */
+    public function measures(): array
+    {
+        return [];
+    }
+
+    /** @return list<array<string, mixed>> what with() took, for the audit entry of a file */
+    public function auditDetails(): array
+    {
+        return [];
+    }
+
     /** Extra OR conditions for one search word (an exact record number, a related table). @return (Closure(Builder, string): void)|null */
     public function searchAlso(): ?Closure
     {

@@ -16,4 +16,8 @@ return [
     'pdf_truncated' => 'This copy shows the first :max rows only. Export to Excel for the full list.',
     'export_denied' => 'You may not export this list.',
     'export_too_large' => 'The list has more than :max rows. Narrow the search or filters, then export.',
+    // R09
+    'export_of_picked' => 'Export selected', 'export_whole' => 'Export the whole list', 'of_all' => 'of :total', 'shape' => 'View', 'shape_table' => 'Table', 'shape_summary' => 'Summary and chart',
+    'group_by' => 'Group by', 'group_then' => 'And split each row by', 'group_only' => 'None', 'measure' => 'Measure', 'measure_rows' => 'Count', 'measure_total' => 'Total of :column', 'total' => 'Total',
+    'group_none' => 'Not recorded', 'group_other' => 'A value no longer used', 'group_hint' => 'Press an underlined name or number to see who is in it.',
 ];

@@ -1,9 +1,9 @@
 {{--
-    T06: the toolbar of a list using App\Livewire\Concerns\WithTable — search box, choice filters, column picker, export and the count.
+    T06: the toolbar of a list using App\Livewire\Concerns\WithTable — search box, choice filters, column picker and export in one row; what is in use, the page's own controls (slot) and the count in the next (:counted="true" when the page shows <x-table.count> beside its title).
     <x-table.tools :table="$table" :rows="$rows" :can-export="$canExport" :export-error="$exportError" :placeholder="__('...')"/>
     Everything here only names keys; the server rechecks each one (TableQuery).
 --}}
-@props(['table', 'rows', 'canExport' => false, 'exportError' => null, 'placeholder' => null])
+@props(['table', 'rows', 'canExport' => false, 'exportError' => null, 'placeholder' => null, 'all' => null, 'counted' => false])
 @php
     $id = 'tbl-'.$table->definition->key();
     $label = fn ($center) => app()->getLocale() === 'ar' ? $center->name_ar : ($center->name_en ?: $center->name_ar);
@@ -22,7 +22,6 @@
             <x-hc.icon name="filter" :size="16"/>{{ __('tables.filters') }}@if($table->state->filters !== [])<span class="hc-filter-count num">{{ count($table->state->filters) }}</span>@endif
         </button>
     @endif
-    @if($dirty)<button type="button" class="hc-btn hc-btn-secondary hc-btn-sm" wire:click="clearTable"><x-hc.icon name="x" :size="16"/>{{ __('tables.clear') }}</button>@endif
 
     <div class="hc-table-picker" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.stop="open = false">
         <button type="button" class="hc-btn hc-btn-secondary hc-btn-sm" @click="open = ! open" :aria-expanded="open ? 'true' : 'false'" aria-controls="{{ $id }}-columns">
@@ -41,15 +40,14 @@
         </div>
     </div>
 
-    @if($canExport)
-        <div class="hc-export" role="group" aria-label="{{ __('tables.export') }}">
-            @foreach(['xlsx' => 'download', 'pdf' => 'printer', 'csv' => 'file'] as $format => $icon)
-                <x-hc.button variant="secondary" size="sm" :icon="$icon" wire:click="exportList('{{ $format }}')" wire:loading.attr="disabled" wire:target="exportList">{{ __('tables.export_'.$format) }}</x-hc.button>
-            @endforeach
-        </div>
-    @endif
-    <span class="hc-ts-count" role="status">{{ trans_choice('tables.results', $rows->total(), ['count' => number_format($rows->total())]) }}</span>
+    @if($canExport)<x-table.export :id="$id.'-export'"/>@endif
 </div>
 @if(($__livewire->askUnknown ?? []) !== [])<p class="hc-ask-note" role="status">{{ __('tables.ask_unknown') }} <bdi>{{ implode('، ', $__livewire->askUnknown) }}</bdi></p>@endif
-@if($table->filters !== [])<x-table.filters :table="$table" :id="$id"/>@endif
+@if($table->filters !== [])<x-table.filters :table="$table" :id="$id" :chips="false"/>@endif
+<div class="hc-list-use">
+    {{ $slot }}
+    <x-table.applied :table="$table" :id="$id"/>
+    @if($dirty)<button type="button" class="hc-btn hc-btn-secondary hc-btn-sm" wire:click="clearTable"><x-hc.icon name="x" :size="16"/>{{ __('tables.clear') }}</button>@endif
+    @unless($counted)<x-table.count :rows="$rows" :all="$all"/>@endunless
+</div>
 @if($exportError)<div class="hc-table-alert"><x-hc.alert type="danger">{{ $exportError }}</x-hc.alert></div>@endif

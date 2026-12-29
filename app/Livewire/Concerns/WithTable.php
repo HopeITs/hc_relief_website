@@ -138,7 +138,7 @@ trait WithTable
     /**
      * Everything the view needs. The checked state is written back, so a dropped filter or sort is not shown as active.
      *
-     * @return array{table: PreparedTable, rows: LengthAwarePaginator, canExport: bool}
+     * @return array{table: PreparedTable, rows: LengthAwarePaginator, canExport: bool, all: ?int} all: how many there are without the search and filters, when there are any
      */
     protected function table(): array
     {
@@ -152,6 +152,9 @@ trait WithTable
         }
         $canExport = app(TableQuery::class)->centers(auth()->user(), $table->definition, export: true) !== [];
 
-        return ['table' => $table, 'rows' => $table->paginate($this->tablePerPage()), 'canExport' => $canExport];
+        $narrowed = $table->state->search !== '' || $table->state->filters !== [];
+
+        return ['table' => $table, 'rows' => $table->paginate($this->tablePerPage()), 'canExport' => $canExport,
+            'all' => $narrowed ? app(TableQuery::class)->prepare(auth()->user(), app($this->tableDefinition()), [])->count() : null];
     }
 }

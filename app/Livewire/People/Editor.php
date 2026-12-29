@@ -9,6 +9,7 @@ use App\Services\People\PeopleAccess;
 use App\Services\People\PersonData;
 use App\Services\People\PersonProfile;
 use App\Services\People\PersonService;
+use App\Support\FamilyCodes;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -196,7 +197,7 @@ class Editor extends Component
     public function render()
     {
         $actor = auth()->user();
-        $family = $this->familyId === null ? null : DB::table('families')->where('id', $this->familyId)->first(['id', 'code']);
+        $family = $this->familyId === null ? null : DB::table('families')->where('id', $this->familyId)->first(['id', 'code', 'city_id']);
         $profile = $this->personId === null ? null : app(PersonProfile::class)->show($actor, $this->centerId, $this->personId);
         $lists = $this->centerId === null ? [] : app(PersonProfile::class)->lookups($actor, $this->centerId, $profile);
         $receiver = $this->familyId === null ? null : DB::table('family_members as m')->join('people as p', 'p.id', '=', 'm.person_id')
@@ -205,13 +206,10 @@ class Editor extends Component
         $candidates = [];
         if ($this->familyId === null && $this->personId === null) {
             $centers = app(AccountAccess::class)->centers($actor, 'people.manage')->pluck('id')->all();
-            $term = mb_substr(trim($this->familySearch), 0, 10);
-            $candidates = DB::table('families')->whereIn('center_id', $centers)->whereNull('deleted_at')
-                ->when($term !== '', fn ($q) => $q->where('code', 'like', str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term).'%'))
-                ->orderBy('code')->limit(12)->get(['id', 'code'])->all();
+            $candidates = FamilyCodes::candidates($centers, $this->familySearch);
         }
         $contacts = $this->centerId !== null && app(PeopleAccess::class)->canSeeContacts($actor, $this->centerId);
-        $title = $this->personId === null ? ($family ? __('people.new_in_family', ['code' => $family->code]) : __('people.new')) : __('people.edit_title');
+        $title = $this->personId === null ? ($family ? __('people.new_in_family', ['code' => FamilyCodes::show($family->code, $family->city_id)]) : __('people.new')) : __('people.edit_title');
 
         $guide = $this->centerId === null ? null : $this->rail($contacts);
 

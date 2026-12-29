@@ -44,6 +44,7 @@ final class TableQuery
     /** @param  array<string, mixed>  $input  search, filters, sort, dir, columns; only = the ids of ticked rows */
     public function prepare(Account $account, TableDefinition $definition, array $input, bool $export = false): PreparedTable
     {
+        $definition = $definition->with($input);
         $centers = $this->centers($account, $definition, $export);
         abort_if($centers === [], 403);
 

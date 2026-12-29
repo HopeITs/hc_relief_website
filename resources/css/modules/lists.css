@@ -1,0 +1,59 @@
+/* R09: the lists. One row of tools and one of what is in use, so the table starts high; what to do with ticked rows stands at the bottom. */
+.hc-page-head.is-list { margin-block-end: 12px; }
+.hc-page-head.is-list h1 { line-height: 1.2; }
+.hc-list-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.hc-list-title .hc-ts-count { margin: 0; font-size: .92rem; }
+.hc-list-use:not(:has(> *)) { display: none; }
+.hc-list-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.hc-table-bar { gap: 8px; padding-block: 8px; }
+.hc-table-bar .hc-ts-box { flex: 1 1 340px; }
+.hc-list-use { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 20px; border-block-end: 1px solid var(--line); }
+.hc-list-use .hc-applied-filters { display: contents; }
+.hc-list-use .hc-ts-count { padding-block: 6px; }
+.hc-table-picker { position: relative; }
+.hc-export-menu .hc-dropdown { z-index: 30; min-width: 170px; }
+/* The box has its own direction (dir="auto"), so the icon's room is kept on both sides. */
+.hc-ts-box .hc-ts-search.hc-ts-search { padding-inline: 38px; }
+/* Empty, it reads the way the page does: otherwise the start of an Arabic hint is cut. */
+html[dir="rtl"] .hc-ts-search:placeholder-shown { direction: rtl; }
+html[dir="ltr"] .hc-ts-search:placeholder-shown { direction: ltr; }
+.hc-list-filters:not(:has(> .hc-deck:not([style*="none"]), > .hc-applied-filters)) { padding: 0; margin: 0; border: 0; }
+.hc-table .row-link { text-decoration: underline; text-underline-offset: 3px; }
+.hc-shape { display: flex; }
+.hc-shape .hc-btn:first-child { border-start-end-radius: 0; border-end-end-radius: 0; }
+.hc-shape .hc-btn:last-child { border-start-start-radius: 0; border-end-start-radius: 0; margin-inline-start: -1px; }
+.hc-shape .hc-btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.hc-period { z-index: 30; padding: 14px; width: min(320px, calc(100vw - 32px)); }
+.hc-period .hc-field { margin-block-end: 10px; }
+.hc-period .hc-btn { width: auto; border: 1px solid var(--field-border); }
+.hc-period .hc-btn-primary { border-color: var(--brand-fill); background: var(--brand-fill); color: var(--brand-ink); }
+.hc-period-do { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.hc-pick-page { padding: 4px 16px; }
+@media (min-width: 768px) { .hc-pick-page { display: none; } }
+.hc-table th.hc-pick { padding-block: 0; }
+.hc-picked { position: sticky; z-index: 20; inset-block-end: 0; justify-content: space-between; border-block: 1px solid var(--line-strong); border-block-end: 0; background: var(--surface-2); border-end-start-radius: var(--radius); border-end-end-radius: var(--radius); --muted: var(--muted-on-soft); }
+.hc-picked .hc-dropdown { inset-block: auto calc(100% + 6px); }
+@media (max-width: 767px) {
+    .hc-picked { inset-block-end: var(--bottombar-h, 0px); }
+    .hc-list-use { padding-inline: 16px; }
+    .hc-export-menu .hc-dropdown, .hc-period { inset-inline: 0 auto; }
+}
+@media print { .hc-picked, .hc-list-use, .hc-pick, .hc-pick-page { display: none !important; } }
+
+.hc-when { display: grid; gap: 1px; justify-items: start; }
+.hc-when-words { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+@media (min-width: 768px) { .hc-when-words { flex-wrap: nowrap; white-space: nowrap; } }
+.hc-when small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.hc-late { display: inline-flex; align-items: center; gap: 4px; color: var(--danger); font-weight: 600; }
+
+.hc-summary-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; padding: 14px 20px; border-block-end: 1px solid var(--line); }
+.hc-summary-bars { padding: 8px 20px; }
+.hc-summary .hc-hint { padding: 12px 20px; }
+.hc-summary .hc-link { border: 0; background: none; padding: 0; font: inherit; color: var(--ink); text-align: start; cursor: pointer; }
+.hc-summary-grid tbody th { text-align: start; font-weight: 500; font-size: .88rem; color: var(--ink); }
+.hc-map-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+.hc-map-bar .hc-ts-box { flex: 1 1 300px; }
+.hc-map-bar + .hc-list-filters { padding-inline: 0; }
+.hc-form-stack { display: grid; gap: 14px; }
+.hc-appointment-left { margin: 6px 0 0; padding-inline-start: 18px; }

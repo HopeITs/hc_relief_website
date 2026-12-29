@@ -16,4 +16,8 @@ return [
     'pdf_truncated' => 'تعرض هذه النسخة أول :max سطر فقط. صدّر إلى Excel للحصول على القائمة كاملة.',
     'export_denied' => 'لا تملك صلاحية تصدير هذه القائمة.',
     'export_too_large' => 'القائمة أكبر من :max سطر. ضيّق البحث أو الفلاتر ثم صدّر.',
+    // R09
+    'export_of_picked' => 'تصدير المحدد', 'export_whole' => 'تصدير القائمة كلها', 'of_all' => 'من :total', 'shape' => 'طريقة العرض', 'shape_table' => 'جدول', 'shape_summary' => 'ملخص ورسم',
+    'group_by' => 'قسّم حسب', 'group_then' => 'وقسّم كل سطر حسب', 'group_only' => 'بدون', 'measure' => 'احسب', 'measure_rows' => 'العدد', 'measure_total' => 'مجموع :column', 'total' => 'المجموع',
+    'group_none' => 'غير مسجّل', 'group_other' => 'قيمة لم تعد مستعملة', 'group_hint' => 'اضغط اسماً أو رقماً مسطّراً لترى من فيه.',
 ];

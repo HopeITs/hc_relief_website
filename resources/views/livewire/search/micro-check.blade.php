@@ -1,6 +1,7 @@
 <div>
+    <header class="hc-page-head is-list"><h1>{{ __('national.title') }}</h1></header>
     <x-hc.card>
-        <form wire:submit="check" class="hc-toolbar" style="padding:0;align-items:end">
+        <form wire:submit="check" class="hc-toolbar" style="padding:0;border:0;align-items:end">
             <x-hc.field :label="__('national.number')" for="national-number" :error="$errors->first('number')" class="grow">
                 <input class="hc-input ltr" id="national-number" wire:model="number" inputmode="numeric" dir="ltr" maxlength="20" autocomplete="off" autofocus placeholder="00000000000">
             </x-hc.field>

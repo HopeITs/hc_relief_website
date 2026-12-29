@@ -2,6 +2,7 @@
 
 namespace App\Tables;
 
+use App\Support\FamilyCodes;
 use App\Support\TableTools\Column;
 use App\Support\TableTools\Filter;
 use App\Support\TableTools\TableDefinition;
@@ -42,6 +43,7 @@ final class ActiveFamiliesTable extends TableDefinition
     public function base(): Builder
     {
         return DB::table('family_enrollments as e')->join('families as f', 'f.id', '=', 'e.family_id')->join('centers as c', 'c.id', '=', 'e.center_id')
+            ->leftJoin('cities as ci', 'ci.id', '=', 'f.city_id')
             ->join('partner_programs as pp', 'pp.id', '=', 'e.partner_program_id')->join('partners as pa', 'pa.id', '=', 'pp.partner_id')->join('programs as pr', 'pr.id', '=', 'pp.program_id')
             ->where('e.is_active', true)->whereNull('e.deleted_at')->whereNull('f.deleted_at')->select('e.id', 'e.center_id', 'e.family_id');
     }
@@ -51,7 +53,7 @@ final class ActiveFamiliesTable extends TableDefinition
         $name = app()->getLocale() === 'ar' ? 'name_ar' : 'name_en';
 
         return [
-            new Column('code', 'families.fields.code', 'f.code', sortable: true, searchable: true),
+            new Column('code', 'families.fields.code', FamilyCodes::sql('f'), sortable: true, searchable: true),
             new Column('receiver', 'desk.cols.receiver', self::RECEIVER, searchable: true),
             new Column('program', 'desk.cols.program', 'pr.code', sortable: true, searchable: true),
             new Column('partner', 'desk.cols.partner', "COALESCE(NULLIF(pa.$name, ''), pa.name_ar)", sortable: true, searchable: true),
