@@ -29,7 +29,6 @@ use App\Livewire\Distributions\Catalogue;
 use App\Livewire\Distributions\Directory;
 use App\Livewire\Distributions\Needs;
 use App\Livewire\Distributions\OrphanRows;
-use App\Livewire\Distributions\Setup\Scales;
 use App\Livewire\Families\Editor;
 use App\Livewire\Families\Map;
 use App\Livewire\Families\Profile;
@@ -101,7 +100,7 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
         Route::get('/distribution-lists', Directory::class)->name('distribution-lists.index');
         Route::get('/my-distributions', Portal::class)->name('partner.home');
         Route::get('/distributions/calendar', Calendar::class)->name('distributions.calendar');
-        Route::get('/distributions/scales', Scales::class)->name('distributions.scales');
+        Route::get('/distributions/scales', Catalogue::class)->name('distributions.scales');
         Route::get('/distributions/catalogue', Catalogue::class)->name('distributions.catalogue');
         Route::get('/distributions/orphans', OrphanRows::class)->name('distributions.orphans');
         Route::get('/scan/{token?}', App\Livewire\Scan\Index::class)->where('token', '[A-Za-z0-9]{24}')->name('scan.show');

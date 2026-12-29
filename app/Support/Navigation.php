@@ -54,7 +54,7 @@ final class Navigation
             ['key' => 'accounts', 'icon' => 'shield', 'route' => 'admin.accounts.index', 'capability' => 'accounts.manage', 'on' => ['admin.centers.index']],
             ['key' => 'criteria', 'icon' => 'filter', 'route' => 'criteria.index', 'capability' => 'criteria.manage'],
             ['key' => 'payout_scales', 'icon' => 'coins', 'route' => 'distributions.scales', 'capability' => 'distributions.view'],
-            ['key' => 'catalogue', 'icon' => 'cart', 'route' => 'distributions.catalogue', 'capability' => 'distributions.view'],
+            ['key' => 'catalogue', 'icon' => 'cart', 'route' => 'distributions.catalogue', 'query' => ['tab' => 'kits'], 'capability' => 'distributions.view', 'list' => false],
             ['key' => 'lookups', 'icon' => 'settings', 'route' => 'lookups.index', 'capability' => 'lookups.manage'],
             ['key' => 'attachments', 'icon' => 'folder', 'route' => 'attachments.index', 'capability' => null],
             ['key' => 'audit', 'icon' => 'clock', 'route' => 'admin.audit', 'capability' => 'audit.view'],

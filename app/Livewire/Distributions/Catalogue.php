@@ -6,6 +6,7 @@ use App\Livewire\Concerns\AsksFilters;
 use App\Services\AccountAccess;
 use App\Services\Distributions\Contents\Catalogue as Service;
 use App\Services\Distributions\Contents\Entitlement;
+use App\Services\Distributions\Setup\PayoutScales;
 use App\Support\Filters\Multi;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
@@ -13,7 +14,10 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-/** Schema v9: the item catalogue and ready-made baskets of a center. All checks live in the service. */
+/**
+ * R22: what distributions are set up from, on one page: payout scales, ready-made baskets and items. Each opens in a window in the middle.
+ * All checks live in the two services; a distribution never changes when something is edited here.
+ */
 class Catalogue extends Component
 {
     use AsksFilters;
@@ -22,8 +26,9 @@ class Catalogue extends Component
     #[Url(as: 'center', except: 0)]
     public int $centerId = 0;
 
-    #[Url(except: 'items')]
-    public string $tab = 'items';
+    /** The section a link opens on: "scales", "kits" or "items". Everything is on the page either way. */
+    #[Url(except: '')]
+    public string $tab = '';
 
     #[Url(as: 'q', except: '')]
     public string $search = '';
@@ -32,7 +37,14 @@ class Catalogue extends Component
     #[Url]
     public $category = [];
 
-    /** "item" or "kit" while the drawer is open. */
+    /** @var list<string> the ticked items */
+    public array $picked = [];
+
+    /** What was just done, shown in its own section. @var array{section: string, text: string}|null */
+    #[Locked]
+    public ?array $notice = null;
+
+    /** "scale", "kit" or "item" while the window is open. */
     #[Locked]
     public ?string $editing = null;
 
@@ -50,6 +62,11 @@ class Catalogue extends Component
     private function service(): Service
     {
         return app(Service::class);
+    }
+
+    private function scales(): PayoutScales
+    {
+        return app(PayoutScales::class);
     }
 
     /** @return array<string, array<string, mixed>> */
@@ -74,6 +91,7 @@ class Catalogue extends Component
         }
         if (in_array($property, ['centerId', 'search', 'category'], true)) {
             $this->resetPage();
+            $this->reset('picked', 'notice');
         }
     }
 
@@ -86,10 +104,56 @@ class Catalogue extends Component
     private function open(string $what, ?int $id, array $form): void
     {
         $this->resetValidation();
+        $this->notice = null;
         $this->editing = $what;
         $this->editingId = $id;
         $this->form = $form;
     }
+
+    private function done(string $section, string $text): void
+    {
+        $this->close();
+        $this->notice = ['section' => $section, 'text' => $text];
+    }
+
+    // Payout scales -------------------------------------------------------------------------------------------------
+
+    public function createScale(): void
+    {
+        $this->scales()->authorize(auth()->user(), $this->centerId, 'distributions.manage');
+        $this->open('scale', null, ['name' => '', 'is_default' => false, 'steps' => [['members_count' => '1', 'amount' => '']]]);
+    }
+
+    /** Opens for reading too; the service decides who may save. */
+    public function editScale(int $id): void
+    {
+        $row = $this->scales()->find(auth()->user(), $this->centerId, $id);
+        $this->open('scale', $id, ['name' => $row->name, 'is_default' => (bool) $row->is_default,
+            'steps' => $row->steps->map(fn ($s) => ['members_count' => (string) $s->members_count, 'amount' => Entitlement::trim($s->amount)])->all()]);
+    }
+
+    public function addStep(): void
+    {
+        abort_unless($this->editing === 'scale', 422);
+        $last = collect($this->form['steps'] ?? [])->pluck('members_count')->filter(fn ($v) => is_numeric($v))->max();
+        $this->form['steps'][] = ['members_count' => (string) (($last ?? 0) + 1), 'amount' => ''];
+    }
+
+    public function removeStep(int $index): void
+    {
+        abort_unless($this->editing === 'scale', 422);
+        unset($this->form['steps'][$index]);
+        $this->form['steps'] = array_values($this->form['steps'] ?? []);
+    }
+
+    public function deleteScale(int $id): void
+    {
+        $this->resetValidation();
+        $this->scales()->delete(auth()->user(), $this->centerId, $id);
+        $this->done('scales', __('distributions.scale_deleted'));
+    }
+
+    // Items and baskets ---------------------------------------------------------------------------------------------
 
     public function createItem(): void
     {
@@ -135,18 +199,37 @@ class Catalogue extends Component
     {
         abort_unless($this->editing !== null, 422);
         $this->resetValidation();
-        $this->editing === 'item'
-            ? $this->service()->saveItem(auth()->user(), $this->centerId, $this->editingId, $this->form)
-            : $this->service()->saveKit(auth()->user(), $this->centerId, $this->editingId, $this->form);
-        $this->close();
-        session()->flash('catalogue_status', __('catalogue.saved'));
+        $user = auth()->user();
+        if ($this->editing === 'scale') {
+            $scales = $this->scales();
+            $scales->save($user, $this->centerId, $this->editingId, $this->form);
+            $this->done('scales', $scales->forked ? __('catalogue.scale_copied', ['name' => $scales->forked[1]])
+                : __($this->editingId === null ? 'distributions.scale_created' : 'distributions.scale_saved'));
+        } elseif ($this->editing === 'kit') {
+            $this->service()->saveKit($user, $this->centerId, $this->editingId, $this->form);
+            $this->done('kits', __('catalogue.saved'));
+        } else {
+            $this->service()->saveItem($user, $this->centerId, $this->editingId, $this->form);
+            $this->done('items', __('catalogue.saved'));
+        }
+    }
+
+    /** Stops the ticked items, or switches them on again: the same save as in the window, one item after the other. */
+    public function switchPicked(bool $active): void
+    {
+        $service = $this->service();
+        $service->authorize(auth()->user(), $this->centerId, 'distributions.manage');
+        $rows = DB::table('catalog_items')->where('center_id', $this->centerId)->whereNull('deleted_at')->whereIn('id', Multi::ids($this->picked))
+            ->where('is_active', ! $active)->get(['id', 'name', 'unit', 'category_id']);
+        DB::transaction(fn () => $rows->each(fn ($row) => $service->saveItem(auth()->user(), $this->centerId, (int) $row->id, ['is_active' => $active] + (array) $row)));
+        $this->reset('picked');
+        $this->done('items', trans_choice($active ? 'catalogue.switched_on' : 'catalogue.switched_off', $rows->count(), ['count' => $rows->count()]));
     }
 
     public function deleteKit(int $id): void
     {
         $this->service()->deleteKit(auth()->user(), $this->centerId, $id);
-        $this->close();
-        session()->flash('catalogue_status', __('catalogue.deleted'));
+        $this->done('kits', __('catalogue.deleted'));
     }
 
     public function render(): mixed
@@ -159,8 +242,10 @@ class Catalogue extends Component
             'canManage' => $service->canManage($user, $this->centerId),
             'categories' => $service->categories(),
             'fields' => $this->askFields(),
-            'rows' => $this->tab === 'kits' ? null : $service->items($user, $this->centerId, ['search' => $this->search, 'category' => $this->category]),
-            'kits' => $this->tab === 'kits' ? $service->kits($user, $this->centerId) : null,
+            'scales' => $this->scales()->list($user, $this->centerId),
+            'scale' => $this->editing === 'scale' && $this->editingId ? $this->scales()->find($user, $this->centerId, $this->editingId) : null,
+            'rows' => $service->items($user, $this->centerId, ['search' => $this->search, 'category' => $this->category]),
+            'kits' => $service->kits($user, $this->centerId),
             // A basket being edited keeps showing an item that has since been switched off.
             'choices' => $this->editing === 'kit' ? DB::table('catalog_items')->where('center_id', $this->centerId)->whereNull('deleted_at')
                 ->where(fn ($q) => $q->where('is_active', true)->orWhereIn('id', array_map('intval', array_column($this->form['lines'] ?? [], 'catalog_item_id'))))

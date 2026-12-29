@@ -197,8 +197,8 @@
 | N4 | المعايير: سنة وفترة وممول وترتيب، شروط واستثناءات، تفعيل، عدد العائلات، «فحص عائلة» | «المعايير» | R32 | جزئياً | ☐ |
 | N5 | 40 قائمة مساعدة بكل حقولها (الترتيب، خطير، إعاقة، فئة، عمر أدنى وأقصى...)، تعطيل بدل حذف المستعمل | «القوائم المساعدة» | R32 | جزئياً | ☐ |
 | N6 | كل المرفقات: 7 أنواع سجلات، فلاتر، تصنيف وتاريخ وملاحظة، إضافة من الصفحة، PDF وصور حتى 10 MB و10 ملفات | «كل المرفقات» وزر في كل سجل | R32 | جزئياً | ☐ |
-| N7 | سلالم الصرف: درجات، وتعديل المستعمل ينشئ نسخة | «السلالم والسلال» | R22 | جزئياً | ☐ |
-| N8 | المواد: وحدة، تصنيف، إيقاف؛ والسلال: محتويات، نسخ، حذف | «السلالم والسلال» | R22 | جزئياً | ☐ |
+| N7 | سلالم الصرف: درجات، وتعديل المستعمل ينشئ نسخة | «السلالم والسلال» | R22 | جزئياً | ☑ |
+| N8 | المواد: وحدة، تصنيف، إيقاف؛ والسلال: محتويات، نسخ، حذف | «السلالم والسلال» | R22 | جزئياً | ☑ |
 | N9 | سجل الأحداث: فلاتر، تفاصيل، تصدير، وأرشيف سجل المكتبي | «سجل الأحداث» | R32 | جزئياً | ☐ |
 | N10 | أوامر الصيانة (الملحق 8): التحميل والتصحيح بعد كل مزامنة، والحسابات المحصورة قبل العودة إلى القديم | لا شاشة لها، وتبقى بأسمائها | R39 | غير مرسوم | ☐ |
 
@@ -223,7 +223,7 @@
 | Desk/AidHistory | عرض فقط | J15 |
 | Desk/Board | `toggleEdit` `openPicker` `closePicker` `add` `remove` `move` `resetLayout` | B1 B2 B7 |
 | Distributions/Calendar | `shift` `today` `openDay` `pick` `addTime` `removeTime` `addFor` `openSlot` `close` `add` `save` `move` `cancelSlot` `restoreSlot` `remove` | L1 L2 L3 L4 |
-| Distributions/Catalogue | `close` `createItem` `editItem` `createKit` `editKit` `addLine` `removeLine` `save` `deleteKit` | N8 |
+| Distributions/Catalogue | `close` `createItem` `editItem` `createKit` `editKit` `addLine` `removeLine` `save` `deleteKit` `switchPicked`، ومن السلالم `createScale` `editScale` `addStep` `removeStep` `deleteScale` | N8 N7 |
 | Distributions/Directory | `selectPage` `export` `clearFilters` | J14 |
 | Distributions/ListBoard | `run` | J1 J2 J10 |
 | Distributions/Needs | عرض فقط | J13 |

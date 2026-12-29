@@ -48,17 +48,21 @@ final class PayoutScales
         return DB::table('payout_scale_steps')->where('payout_scale_id', $scale)->whereNull('deleted_at');
     }
 
-    /** Scales with their step count, top amount and the distributions using them. */
+    /** Scales with their steps, top amount and the distributions using them. */
     public function list(Account $actor, int $center): Collection
     {
         $this->authorize($actor, $center);
 
-        return $this->scales($center)->orderByDesc('is_default')->orderBy('name')->orderBy('id')
+        $rows = $this->scales($center)->orderByDesc('is_default')->orderBy('name')->orderBy('id')
             ->select(['id', 'name', 'is_default'])
             ->selectSub(DB::table('payout_scale_steps as s')->whereColumn('s.payout_scale_id', 'payout_scales.id')->whereNull('s.deleted_at')->selectRaw('COUNT(*)'), 'steps_count')
             ->selectSub(DB::table('payout_scale_steps as s')->whereColumn('s.payout_scale_id', 'payout_scales.id')->whereNull('s.deleted_at')->selectRaw('MAX(s.amount)'), 'top_amount')
             ->selectSub(DB::table('distributions as d')->whereColumn('d.payout_scale_id', 'payout_scales.id')->whereNull('d.deleted_at')->selectRaw('COUNT(*)'), 'distributions')
             ->get();
+        $steps = DB::table('payout_scale_steps')->whereIn('payout_scale_id', $rows->pluck('id'))->whereNull('deleted_at')->orderBy('members_count')
+            ->get(['payout_scale_id', 'members_count', 'amount'])->groupBy('payout_scale_id');
+
+        return $rows->each(fn ($row) => $row->steps = $steps->get($row->id, collect()));
     }
 
     public function find(Account $actor, int $center, int $id): object

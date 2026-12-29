@@ -1,127 +1,115 @@
-{{-- Schema v9: the item catalogue and ready-made baskets. --}}
+{{-- R22: payout scales, ready-made baskets and items on one page. What is opened stands in a window in the middle (catalogue-window). --}}
 @php($ar = app()->getLocale() === 'ar')
 @php($categoryName = fn ($c, $a = 'name_ar', $e = 'name_en') => $ar ? $c->{$a} : ($c->{$e} ?: $c->{$a}))
-<div class="distribution-screen">
-    @include('livewire.distributions.setup.styles')
+@php($number = fn ($v) => \App\Services\Distributions\Contents\Entitlement::trim(number_format((float) $v, 2)))
+<div class="setup-page">
     <header class="hc-page-head">
-        <div><p class="hc-eyebrow">{{ __('hc.group_distributions') }}</p><h1>{{ __('catalogue.title') }}</h1><p>{{ __('catalogue.intro') }}</p></div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px">
-            <x-hc.button variant="secondary" icon="wallet" :href="route('distributions.index', ['locale' => app()->getLocale()])">{{ __('distributions.title') }}</x-hc.button>
-            @if($canManage)<x-hc.button wire:click="{{ $tab === 'kits' ? 'createKit' : 'createItem' }}" icon="plus" wire:loading.attr="disabled">{{ __($tab === 'kits' ? 'catalogue.add_kit' : 'catalogue.add_item') }}</x-hc.button>@endif
-        </div>
+        <div><p class="hc-eyebrow">{{ __('hc.group_admin') }}</p><h1>{{ __('catalogue.title') }}</h1><p>{{ __('catalogue.intro') }}</p></div>
+        <x-hc.button variant="secondary" icon="wallet" :href="route('distributions.index', ['locale' => app()->getLocale()])">{{ __('distributions.title') }}</x-hc.button>
     </header>
-    @if(session('catalogue_status'))<div style="margin-block-end:16px"><x-hc.alert type="success">{{ session('catalogue_status') }}</x-hc.alert></div>@endif
+    @if($centers->count() > 1)
+    <div class="hc-field setup-center"><label class="hc-label" for="cat-center">{{ __('catalogue.center') }}</label>
+        <select id="cat-center" class="hc-select" wire:model.live="centerId">
+            @foreach($centers as $center)<option value="{{ $center->id }}">{{ $categoryName($center) }}</option>@endforeach
+        </select></div>
+    @endif
 
-    <div role="group" aria-label="{{ __('catalogue.title') }}" style="display:flex;gap:8px;margin-block-end:16px">
-        @foreach(['items' => 'catalogue.tab_items', 'kits' => 'catalogue.tab_kits'] as $key => $label)
-            <button type="button" class="hc-btn {{ $tab === $key ? 'hc-btn-primary' : 'hc-btn-secondary' }}" aria-pressed="{{ $tab === $key ? 'true' : 'false' }}" wire:click="$set('tab', '{{ $key }}')">{{ __($label) }}</button>
-        @endforeach
-    </div>
-
-    @if($rows !== null)<x-filters.deck :fields="$fields" :done="$askDone" :unknown="$askUnknown" search="search"/>@endif
-    <x-hc.card flush>
-        <div class="hc-toolbar" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
-            @if($centers->count() > 1)
-            <div class="hc-field"><label class="hc-label" for="cat-center">{{ __('catalogue.center') }}</label>
-                <select id="cat-center" class="hc-select" wire:model.live="centerId">
-                    @foreach($centers as $center)<option value="{{ $center->id }}">{{ $categoryName($center) }}</option>@endforeach
-                </select></div>
-            @endif
-        </div>
+    <div class="setup-sections" @if(in_array($tab, ['kits', 'items'], true)) x-data x-init="$nextTick(() => document.getElementById(@js('setup-'.$tab))?.scrollIntoView())" @endif>
+    <x-hc.card flush id="setup-scales" :title="__('distributions.scales_title')" :subtitle="__('catalogue.scales_intro')">
+        @if($canManage)<x-slot:actions><x-hc.button size="sm" icon="plus" wire:click="createScale" wire:loading.attr="disabled">{{ __('distributions.add_scale') }}</x-hc.button></x-slot:actions> @endif
+        @if(($notice['section'] ?? null) === 'scales')<div class="setup-notice"><x-hc.alert type="success">{{ $notice['text'] }}</x-hc.alert></div>@endif
         <div class="hc-table-wrap">
-        @if($rows !== null)
             <table class="hc-table stack">
-                <caption class="sr-only">{{ __('catalogue.tab_items') }}</caption>
-                <thead><tr><th scope="col">{{ __('catalogue.name') }}</th><th scope="col">{{ __('catalogue.unit') }}</th><th scope="col">{{ __('catalogue.category') }}</th><th scope="col">{{ __('catalogue.status') }}</th><th scope="col"><span class="sr-only">{{ __('catalogue.actions') }}</span></th></tr></thead>
+                <caption class="sr-only">{{ __('distributions.scales_title') }}</caption>
+                <thead><tr><th scope="col">{{ __('distributions.scale_name') }}</th><th scope="col">{{ __('distributions.steps') }}</th><th scope="col">{{ __('distributions.top_amount') }}</th><th scope="col">{{ __('distributions.used_by') }}</th><th scope="col" class="hc-row-do"><span class="sr-only">{{ __('distributions.actions') }}</span></th></tr></thead>
                 <tbody>
-                @forelse($rows as $row)
-                    <tr wire:key="item-{{ $row->id }}">
-                        <td data-label="{{ __('catalogue.name') }}" dir="auto"><strong>{{ $row->name }}</strong></td>
-                        <td data-label="{{ __('catalogue.unit') }}" dir="auto">{{ $row->unit }}</td>
-                        <td data-label="{{ __('catalogue.category') }}">{{ $categoryName($row, 'category_ar', 'category_en') }}</td>
-                        <td data-label="{{ __('catalogue.status') }}"><x-hc.badge :tone="$row->is_active ? 'ok' : 'warn'">{{ __($row->is_active ? 'catalogue.active' : 'catalogue.inactive') }}</x-hc.badge></td>
-                        <td class="full">@if($canManage)<x-hc.button variant="secondary" size="sm" icon="pencil" wire:click="editItem({{ $row->id }})" wire:loading.attr="disabled">{{ __('catalogue.edit') }}</x-hc.button>@endif</td>
+                @forelse($scales as $row)
+                    <tr wire:key="scale-{{ $row->id }}">
+                        <td class="full" data-label="{{ __('distributions.scale_name') }}"><strong dir="auto">{{ $row->name }}</strong> @if($row->is_default)<x-hc.badge tone="ok">{{ __('distributions.default') }}</x-hc.badge>@endif</td>
+                        <td class="full" data-label="{{ __('distributions.steps') }} ({{ $row->steps_count }})">
+                            <ul class="setup-steps">
+                                @foreach($row->steps->take(12) as $step)<li><span>{{ $step->members_count }}@if($loop->iteration === $row->steps->count()) {{ __('catalogue.or_more') }}@endif<span class="sr-only"> {{ __('distributions.members') }}</span></span><strong class="ltr">{{ $number($step->amount) }}</strong></li>@endforeach
+                            </ul>
+                            @if($row->steps->count() > 12)<div class="hc-hint">{{ __('catalogue.more_steps', ['count' => $row->steps->count() - 12]) }}</div>@endif
+                        </td>
+                        <td data-label="{{ __('distributions.top_amount') }}"><span class="ltr">{{ $row->top_amount === null ? '—' : $number($row->top_amount) }}</span></td>
+                        <td data-label="{{ __('distributions.used_by') }}">{{ number_format($row->distributions) }}</td>
+                        <td class="full hc-row-do"><x-hc.button variant="secondary" size="sm" :icon="$canManage ? 'pencil' : 'eye'" wire:click="editScale({{ $row->id }})" wire:loading.attr="disabled">{{ __($canManage ? 'distributions.edit' : 'distributions.view') }}<span class="sr-only">: {{ $row->name }}</span></x-hc.button></td>
                     </tr>
                 @empty
-                    <tr><td colspan="5"><x-hc.empty :title="__('catalogue.items_empty')" icon="layers">{{ __('catalogue.items_empty_hint') }}</x-hc.empty></td></tr>
+                    <tr><td colspan="5" class="full"><x-hc.empty :title="__('distributions.scales_empty')" icon="coins">{{ __('distributions.scales_empty_hint') }}</x-hc.empty></td></tr>
                 @endforelse
                 </tbody>
             </table>
-        @else
+        </div>
+    </x-hc.card>
+
+    <x-hc.card flush id="setup-kits" :title="__('catalogue.tab_kits')" :subtitle="__('catalogue.kits_intro')">
+        @if($canManage)<x-slot:actions><x-hc.button size="sm" icon="plus" wire:click="createKit" wire:loading.attr="disabled">{{ __('catalogue.add_kit') }}</x-hc.button></x-slot:actions> @endif
+        @if(($notice['section'] ?? null) === 'kits')<div class="setup-notice"><x-hc.alert type="success">{{ $notice['text'] }}</x-hc.alert></div>@endif
+        <div class="hc-table-wrap">
             <table class="hc-table stack">
                 <caption class="sr-only">{{ __('catalogue.tab_kits') }}</caption>
-                <thead><tr><th scope="col">{{ __('catalogue.name') }}</th><th scope="col">{{ __('catalogue.contents') }}</th><th scope="col">{{ __('catalogue.status') }}</th><th scope="col"><span class="sr-only">{{ __('catalogue.actions') }}</span></th></tr></thead>
+                <thead><tr><th scope="col">{{ __('catalogue.name') }}</th><th scope="col">{{ __('catalogue.contents') }}</th><th scope="col">{{ __('catalogue.status') }}</th><th scope="col" class="hc-row-do"><span class="sr-only">{{ __('catalogue.actions') }}</span></th></tr></thead>
                 <tbody>
                 @forelse($kits as $kit)
                     <tr wire:key="kit-{{ $kit->id }}">
-                        <td data-label="{{ __('catalogue.name') }}" dir="auto"><strong>{{ $kit->name }}</strong>@if($kit->notes)<div class="hc-hint">{{ $kit->notes }}</div>@endif</td>
-                        <td data-label="{{ __('catalogue.contents') }}">@foreach($kit->lines as $line)<div dir="auto">{{ $line->name }}: <span class="ltr">{{ \App\Services\Distributions\Contents\Entitlement::trim($line->quantity) }}</span> {{ $line->unit }}</div>@endforeach</td>
+                        <td data-label="{{ __('catalogue.name') }}"><strong dir="auto">{{ $kit->name }}</strong>@if($kit->notes)<div class="hc-hint setup-note" dir="auto">{{ $kit->notes }}</div>@endif</td>
+                        <td class="setup-contents" data-label="{{ __('catalogue.contents') }}">@foreach($kit->lines as $line)<div><bdi>{{ $line->name }}</bdi>: <span class="ltr">{{ $number($line->quantity) }}</span> <bdi>{{ $line->unit }}</bdi></div>@endforeach</td>
                         <td data-label="{{ __('catalogue.status') }}"><x-hc.badge :tone="$kit->is_active ? 'ok' : 'warn'">{{ __($kit->is_active ? 'catalogue.active' : 'catalogue.inactive') }}</x-hc.badge></td>
-                        <td class="full">@if($canManage)<div style="display:flex;flex-wrap:wrap;gap:8px">
-                            <x-hc.button variant="secondary" size="sm" icon="pencil" wire:click="editKit({{ $kit->id }})" wire:loading.attr="disabled">{{ __('catalogue.edit') }}</x-hc.button>
-                            <x-hc.button variant="secondary" size="sm" icon="plus" wire:click="editKit({{ $kit->id }}, true)" wire:loading.attr="disabled">{{ __('catalogue.copy') }}</x-hc.button>
+                        <td class="full hc-row-do">@if($canManage)<div class="setup-actions">
+                            <x-hc.button variant="secondary" size="sm" icon="pencil" wire:click="editKit({{ $kit->id }})" wire:loading.attr="disabled">{{ __('catalogue.edit') }}<span class="sr-only">: {{ $kit->name }}</span></x-hc.button>
+                            <x-hc.button variant="secondary" size="sm" icon="copy" wire:click="editKit({{ $kit->id }}, true)" wire:loading.attr="disabled">{{ __('catalogue.copy') }}<span class="sr-only">: {{ $kit->name }}</span></x-hc.button>
                         </div>@endif</td>
                     </tr>
                 @empty
-                    <tr><td colspan="4"><x-hc.empty :title="__('catalogue.kits_empty')" icon="layers">{{ __('catalogue.kits_empty_hint') }}</x-hc.empty></td></tr>
+                    <tr><td colspan="4" class="full"><x-hc.empty :title="__('catalogue.kits_empty')" icon="layers">{{ __('catalogue.kits_empty_hint') }}</x-hc.empty></td></tr>
                 @endforelse
                 </tbody>
             </table>
-        @endif
         </div>
-        @if($rows !== null && $rows->hasPages())<div class="distribution-pages">{{ $rows->links() }}</div>@endif
     </x-hc.card>
 
-    @if($editing !== null)
-    <x-hc.drawer id="catalogue-drawer" :title="__($editing === 'item' ? ($editingId ? 'catalogue.edit_item' : 'catalogue.add_item') : ($editingId ? 'catalogue.edit_kit' : 'catalogue.add_kit'))">
-        <form wire:submit="save" id="catalogue-form" style="display:grid;gap:16px">
-            <x-hc.field :label="__('catalogue.name')" for="cat-name" :error="$errors->first('name')" required>
-                <input id="cat-name" class="hc-input" dir="auto" wire:model="form.name" maxlength="{{ $editing === 'item' ? 150 : 100 }}" required>
-            </x-hc.field>
-            @if($editing === 'item')
-                <x-hc.field :label="__('catalogue.unit')" for="cat-unit" :error="$errors->first('unit')" :hint="__('catalogue.unit_hint')" required>
-                    <input id="cat-unit" class="hc-input" dir="auto" wire:model="form.unit" maxlength="40" required>
-                </x-hc.field>
-                <x-hc.field :label="__('catalogue.category')" for="cat-category" :error="$errors->first('category_id')" required>
-                    <select id="cat-category" class="hc-select" wire:model="form.category_id" required>
-                        <option value=""></option>
-                        @foreach($categories as $c)<option value="{{ $c->id }}">{{ $categoryName($c) }}</option>@endforeach
-                    </select>
-                </x-hc.field>
-            @else
-                <x-hc.field :label="__('catalogue.notes')" for="cat-notes" :error="$errors->first('notes')">
-                    <textarea id="cat-notes" class="hc-input" rows="2" dir="auto" wire:model="form.notes" maxlength="5000"></textarea>
-                </x-hc.field>
-                <div style="display:grid;gap:8px">
-                    @error('lines')<x-hc.alert type="danger">{{ $message }}</x-hc.alert>@enderror
-                    @foreach($form['lines'] ?? [] as $i => $line)
-                        <div wire:key="line-{{ $i }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;align-items:end;padding-block-end:8px;border-block-end:1px dashed var(--line)">
-                            <x-hc.field :label="__('catalogue.item')" :for="'lines.'.$i.'.catalog_item_id'" :error="$errors->first('lines.'.$i.'.catalog_item_id')">
-                                <select class="hc-select" wire:model="form.lines.{{ $i }}.catalog_item_id">
-                                    <option value="">{{ __('catalogue.choose_item') }}</option>
-                                    @foreach($choices as $c)<option value="{{ $c->id }}">{{ $c->name }} ({{ $c->unit }})</option>@endforeach
-                                </select>
-                            </x-hc.field>
-                            <x-hc.field :label="__('catalogue.quantity')" :for="'lines.'.$i.'.quantity'" :error="$errors->first('lines.'.$i.'.quantity')">
-                                <input class="hc-input ltr" inputmode="decimal" wire:model="form.lines.{{ $i }}.quantity" maxlength="10">
-                            </x-hc.field>
-                            <div><x-hc.button icon="trash" type="button" variant="danger" size="sm" wire:click="removeLine({{ $i }})">{{ __('catalogue.remove') }}</x-hc.button></div>
-                        </div>
-                    @endforeach
-                    <div><x-hc.button type="button" variant="secondary" size="sm" icon="plus" wire:click="addLine">{{ __('catalogue.add_line') }}</x-hc.button></div>
-                </div>
-            @endif
-            <label class="hc-check"><input type="checkbox" wire:model="form.is_active"><span>{{ __('catalogue.active') }}</span></label>
-        </form>
-        <x-slot:footer>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;width:100%">
-                <div style="display:flex;gap:8px">
-                    <x-hc.button icon="check" type="submit" form="catalogue-form" wire:loading.attr="disabled">{{ __('catalogue.save') }}</x-hc.button>
-                    <x-hc.button variant="secondary" wire:click="close">{{ __('catalogue.cancel') }}</x-hc.button>
-                </div>
-                @if($editing === 'kit' && $editingId)<x-hc.button variant="danger" wire:click="deleteKit({{ $editingId }})" wire:confirm="{{ __('catalogue.confirm_delete') }}" wire:loading.attr="disabled">{{ __('catalogue.delete') }}</x-hc.button>@endif
+    <x-hc.card flush id="setup-items" :title="__('catalogue.tab_items')" :subtitle="__('catalogue.items_intro')">
+        @if($canManage)<x-slot:actions><x-hc.button size="sm" icon="plus" wire:click="createItem" wire:loading.attr="disabled">{{ __('catalogue.add_item') }}</x-hc.button></x-slot:actions> @endif
+        @if(($notice['section'] ?? null) === 'items')<div class="setup-notice"><x-hc.alert type="success">{{ $notice['text'] }}</x-hc.alert></div>@endif
+        <div class="hc-list-filters"><x-filters.deck :fields="$fields" :done="$askDone" :unknown="$askUnknown" search="search" :placeholder="__('catalogue.items_search')"/></div>
+        @php($ids = $canManage ? collect($rows->items())->map(fn ($row) => (string) $row->id)->all() : [])
+        @if($ids !== [])
+        <div class="hc-picked" x-data="hcPicked(@js($ids))" wire:key="picked-{{ md5(implode(',', $ids)) }}">
+            <label class="hc-check"><input type="checkbox" :checked="all" x-on:change="page($event.target.checked)"><span>{{ __('catalogue.pick_items') }}</span></label>
+            <div x-show="count" x-cloak role="status"><strong><span class="num" x-text="count"></span> {{ __('tables.picked') }}</strong></div>
+            <div class="hc-picked-do" x-show="count" x-cloak role="group" aria-label="{{ __('tables.picked_actions') }}">
+                <x-hc.button variant="secondary" size="sm" icon="pause" wire:click="switchPicked(false)" wire:loading.attr="disabled">{{ __('catalogue.stop') }}</x-hc.button>
+                <x-hc.button variant="secondary" size="sm" icon="check" wire:click="switchPicked(true)" wire:loading.attr="disabled">{{ __('catalogue.start') }}</x-hc.button>
+                <x-hc.button variant="secondary" size="sm" icon="x" x-on:click="none()">{{ __('tables.pick_none') }}</x-hc.button>
             </div>
-        </x-slot:footer>
-    </x-hc.drawer>
-    @endif
+        </div>
+        @endif
+        <div class="hc-table-wrap">
+            <table class="hc-table stack">
+                <caption class="sr-only">{{ __('catalogue.tab_items') }}</caption>
+                <thead><tr>@if($ids !== [])<th scope="col" class="hc-pick"><span class="sr-only">{{ __('tables.pick') }}</span></th>@endif<th scope="col">{{ __('catalogue.name') }}</th><th scope="col">{{ __('catalogue.unit') }}</th><th scope="col">{{ __('catalogue.category') }}</th><th scope="col">{{ __('catalogue.status') }}</th><th scope="col" class="hc-row-do"><span class="sr-only">{{ __('catalogue.actions') }}</span></th></tr></thead>
+                <tbody>
+                @forelse($rows as $row)
+                    <tr wire:key="item-{{ $row->id }}">
+                        @if($ids !== [])<td class="hc-pick full"><label><input type="checkbox" value="{{ $row->id }}" wire:model="picked"><span>{{ __('tables.pick') }}<span class="sr-only">: {{ $row->name }}</span></span></label></td>@endif
+                        <td data-label="{{ __('catalogue.name') }}"><strong dir="auto">{{ $row->name }}</strong></td>
+                        <td data-label="{{ __('catalogue.unit') }}"><bdi>{{ $row->unit }}</bdi></td>
+                        <td data-label="{{ __('catalogue.category') }}">{{ $categoryName($row, 'category_ar', 'category_en') }}</td>
+                        <td data-label="{{ __('catalogue.status') }}"><x-hc.badge :tone="$row->is_active ? 'ok' : 'warn'">{{ __($row->is_active ? 'catalogue.active' : 'catalogue.inactive') }}</x-hc.badge></td>
+                        <td class="full hc-row-do">@if($canManage)<x-hc.button variant="secondary" size="sm" icon="pencil" wire:click="editItem({{ $row->id }})" wire:loading.attr="disabled">{{ __('catalogue.edit') }}<span class="sr-only">: {{ $row->name }}</span></x-hc.button>@endif</td>
+                    </tr>
+                @empty
+                    @php($filtered = trim($search) !== '' || \App\Support\Filters\Multi::clean($category) !== [])
+                    <tr><td colspan="6" class="full"><x-hc.empty :title="__($filtered ? 'tables.empty' : 'catalogue.items_empty')" icon="layers">{{ $filtered ? '' : __('catalogue.items_empty_hint') }}</x-hc.empty></td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div>
+        <x-hc.live-pager :rows="$rows"/>
+    </x-hc.card>
+    </div>
+
+    @if($editing !== null)@include('livewire.distributions.catalogue-window')@endif
 </div>
