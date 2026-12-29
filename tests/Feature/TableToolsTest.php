@@ -194,7 +194,8 @@ class TableToolsTest extends TestCase
         $this->assertStringContainsString('A003', $csv);
         $this->assertStringNotContainsString('A001', $csv);
         $this->assertStringNotContainsString('B001', $csv);
-        $this->assertStringContainsString('"field":"picked","before":null,"after":"3"', (string) DB::table('account_audit_events')->where('event_type', 'exports.table')->value('details'));
+        $details = json_decode((string) DB::table('account_audit_events')->where('event_type', 'exports.table')->value('details'), true);
+        $this->assertSame('3', collect($details)->firstWhere('field', 'picked')['after'] ?? null);
 
         // Another search starts a new choice, so nothing hidden is exported by mistake; sorting and columns keep it.
         $list->call('sortBy', 'code')->assertCount('picked', 4)->set('search', 'A001')->assertCount('picked', 0);

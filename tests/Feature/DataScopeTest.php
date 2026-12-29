@@ -387,7 +387,8 @@ class DataScopeTest extends TestCase
     public function test_every_table_that_belongs_to_a_record_is_known_to_the_scope(): void
     {
         $columns = ['family_id', 'person_id', 'visit_id', 'program_id', 'partner_program_id', 'city_id', 'distribution_id', 'distribution_partner_id', 'complaint_id', 'budget_id', 'form_submission_id', 'person_visit_record_id'];
-        $tables = DB::table('information_schema.columns')->where('table_schema', DB::getDatabaseName())->whereIn('column_name', $columns)->distinct()->pluck('table_name')->all();
+        $tables = DB::table('information_schema.columns')->where('table_schema', DB::getDatabaseName())->whereIn('column_name', $columns)
+            ->select('table_name as name')->distinct()->pluck('name')->all(); // MySQL names the column TABLE_NAME, MariaDB table_name
         // The limits themselves, and a table the loader of old lists fills, are not records a page shows.
         $this->assertSame([], array_values(array_diff($tables, DataScope::tables(), ['account_data_scopes'])), 'add these tables to DataScope');
     }
