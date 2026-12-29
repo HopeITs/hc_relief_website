@@ -39,9 +39,9 @@ final class DataScope
         'visit_aids' => ['visit_id' => 'visits'], 'visit_assets' => ['visit_id' => 'visits'], 'visit_building_conditions' => ['visit_id' => 'visits'],
         'visit_devices' => ['visit_id' => 'visits'], 'visit_expenses' => ['visit_id' => 'visits'], 'visit_households' => ['visit_id' => 'visits'],
         'visit_incomes' => ['visit_id' => 'visits'], 'visit_links' => ['visit_id' => 'visits'], 'visit_vehicles' => ['visit_id' => 'visits'], 'visit_visitors' => ['visit_id' => 'visits'],
-        'person_educations' => ['person_id' => 'people'], 'person_marital_history' => ['person_id' => 'people'], 'person_microproject_records' => ['person_id' => 'people'],
-        'person_status_history' => ['person_id' => 'people'], 'person_visit_diseases' => ['person_id' => 'people'], 'person_visit_records' => ['person_id' => 'people'],
-        'person_visit_needs' => ['person_visit_record_id' => 'person_visit_records'], 'person_work_records' => ['person_id' => 'people'],
+        'person_educations' => ['person_id' => 'people'], 'person_marital_history' => ['person_id' => 'people'], 'person_microproject_records' => ['person_id' => 'people', 'visit_id?' => 'visits'],
+        'person_status_history' => ['person_id' => 'people', 'family_id' => 'families'], 'person_visit_diseases' => ['person_id' => 'people', 'visit_id?' => 'visits'], 'person_visit_records' => ['person_id' => 'people', 'visit_id' => 'visits'],
+        'person_visit_needs' => ['person_visit_record_id' => 'person_visit_records'], 'person_work_records' => ['person_id' => 'people', 'visit_id?' => 'visits'],
         'distribution_items' => ['distribution_id' => 'distributions'], 'distribution_kits' => ['distribution_id' => 'distributions'],
         'distribution_slots' => ['distribution_partner_id' => 'distribution_partners'],
         'distribution_targets' => ['distribution_id' => 'distributions', 'family_id' => 'families'],
@@ -151,7 +151,9 @@ final class DataScope
         if (isset(self::PARENTS[$table])) {
             $parts = [];
             foreach (self::PARENTS[$table] as $column => $parent) {
-                $parts[] = $this->in("$alias.$column", $parent);
+                // "column?" may be empty: such a row belongs to its other parents only.
+                $rule = $this->in($alias.'.'.rtrim($column, '?'), $parent);
+                $parts[] = $rule !== null && str_ends_with($column, '?') ? "($alias.".rtrim($column, '?')." is null or $rule)" : $rule;
             }
             $parts = array_filter($parts);
 

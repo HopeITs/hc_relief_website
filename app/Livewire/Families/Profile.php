@@ -9,7 +9,7 @@ use App\Services\Families\FamilyFlags;
 use App\Services\Families\FamilyService;
 use App\Services\FamilyCards\FamilyCards;
 use App\Services\FamilyScreens\Workspace;
-use App\Services\Visits\FamilySurvey;
+use App\Services\Funding\FamilyFunding;
 use App\Services\Visits\VisitService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -29,8 +29,13 @@ class Profile extends Component
     #[Locked]
     public int $familyId;
 
+    /** The section an address asks for (?tab=visits); every section is on the page, so the browser only moves to it. */
     #[Url(except: 'overview')]
     public string $tab = 'overview';
+
+    /** The open window: a follow-up flag, "link", or none. */
+    #[Locked]
+    public string $window = '';
 
     public array $flagStates = [];
 
@@ -63,13 +68,32 @@ class Profile extends Component
         }
     }
 
-    public function selectTab(string $tab): void
+    public function editFlag(string $flag): void
+    {
+        $this->manage();
+        abort_unless(in_array($flag, FamilyFlags::FLAGS, true), 422);
+        $this->loadFlags();
+        $this->window = $flag;
+    }
+
+    public function openLink(): void
+    {
+        $this->manage();
+        $this->window = 'link';
+    }
+
+    public function close(): void
+    {
+        $this->window = '';
+        $this->resetValidation();
+        $this->reset(['otherFamily', 'relatedSearch', 'cohabitationNote']);
+        $this->loadFlags();
+    }
+
+    private function manage(): void
     {
         $this->profile();
-        abort_unless(in_array($tab, app(Workspace::class)->tabs(auth()->user(), $this->centerId), true), 403);
-        $this->tab = $tab;
-        $this->resetPage('tabPage');
-        $this->resetPage();
+        abort_unless(app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'families.manage'), 403);
     }
 
     /** Opens the family questionnaire on today's M&E visit, recording the visit first when there is none. */
@@ -102,7 +126,7 @@ class Profile extends Component
         } catch (ValidationException $e) {
             throw ValidationException::withMessages(['flag_'.$flag => $e->validator->errors()->first()]);
         }
-        $this->loadFlags();
+        $this->close();
         session()->flash('family_saved', __('family-ui.flag_saved'));
     }
 
@@ -111,7 +135,7 @@ class Profile extends Component
         $this->profile();
         $this->validate(['otherFamily' => ['required', 'integer', 'min:1']], ['otherFamily.min' => __('family-ui.choose_family')]);
         app(FamilyCohabitations::class)->set(auth()->user(), $this->centerId, $this->familyId, $this->otherFamily, ['is_on' => true, 'note' => $this->cohabitationNote]);
-        $this->reset(['otherFamily', 'relatedSearch', 'cohabitationNote']);
+        $this->close();
         session()->flash('family_saved', __('family-ui.link_saved'));
     }
 
@@ -122,36 +146,41 @@ class Profile extends Component
         session()->flash('family_saved', __('family-ui.link_removed'));
     }
 
-    /** The attachments drawer added or removed a file: refresh the count on the button. */
+    /** A file was added or removed, or the funding changed: refresh what the head of the page says. */
     #[On('attachments-changed')]
+    #[On('funding-changed')]
     public function attachmentsChanged(): void {}
 
     public function render()
     {
+        $actor = auth()->user();
         $profile = $this->profile();
         $workspace = app(Workspace::class);
-        $tabs = $workspace->tabs(auth()->user(), $this->centerId);
-        abort_unless(in_array($this->tab, $tabs, true), 403);
-        $canManage = app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'families.manage');
-        $rows = in_array($this->tab, ['overview', 'history', 'funding', 'forms'], true) ? null : $workspace->rows(auth()->user(), $this->centerId, $this->familyId, $this->tab);
-        $history = $this->tab === 'history' ? app(FamilyFlags::class)->history(auth()->user(), $this->centerId, $this->familyId) : null;
-        $candidates = $canManage && $this->tab === 'overview' ? $workspace->candidates(auth()->user(), $this->centerId, $this->familyId, $this->relatedSearch) : [];
-        $name = app()->getLocale() === 'ar' ? 'name_ar' : 'name_en';
-        $labels = ['denomination_id' => DB::table('denominations')->where('id', $profile['family']['denomination_id'])->value($name),
-            'area_id' => DB::table('areas')->where('center_id', $this->centerId)->where('id', $profile['family']['area_id'])->value($name)];
-        $actors = $history ? DB::table('accounts')->whereIn('id', collect($history->items())->pluck('account_id')->filter())->pluck('name', 'id')->all() : [];
-
-        $attachmentCount = app(AttachmentStore::class)->counts(auth()->user(), $this->centerId, 'family', [$this->familyId])[$this->familyId] ?? 0;
-        $canCard = app(FamilyCards::class)->eligible($this->centerId, $this->familyId);
+        $sections = $workspace->tabs($actor, $this->centerId);
+        $rows = [];
+        foreach (array_intersect(['people', 'visits', 'payouts', 'complaints'], $sections) as $section) {
+            $rows[$section] = $workspace->rows($actor, $this->centerId, $this->familyId, $section);
+        }
         $access = app(AccountAccess::class);
-        $canSurveys = $this->tab === 'overview' && $access->check(auth()->user(), $this->centerId, 'visits.view');
-        $survey = $canSurveys ? app(FamilySurvey::class)->latest(auth()->user(), $this->centerId, $this->familyId) : null;
-        $canFill = $canSurveys && $access->check(auth()->user(), $this->centerId, 'visits.manage');
-        $canAddMember = $this->tab === 'overview' && $access->check(auth()->user(), $this->centerId, 'people.manage');
+        $may = fn (string $capability) => $access->check($actor, $this->centerId, $capability);
+        $can = ['manage' => $may('families.manage'), 'fill' => $may('visits.view') && $may('visits.manage'), 'visits' => $may('visits.manage'),
+            'people' => $may('people.manage'), 'complaints' => $may('complaints.manage'), 'card' => app(FamilyCards::class)->eligible($this->centerId, $this->familyId)];
+        $history = app(FamilyFlags::class)->history($actor, $this->centerId, $this->familyId);
+        $name = app()->getLocale() === 'ar' ? 'name_ar' : 'name_en';
+        $family = $profile['family'];
+        $accounts = collect($history->items())->pluck('account_id')->merge(collect($profile['flags'])->pluck('set_by_account_id'))->filter()->unique();
 
-        return view('livewire.families.profile', compact('profile', 'tabs', 'canManage', 'rows', 'history', 'candidates', 'labels', 'actors', 'attachmentCount', 'canCard', 'canSurveys', 'survey', 'canFill', 'canAddMember') + ['canAddPerson' => $this->tab === 'people' && app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'people.manage'),
-            'canAddVisit' => $this->tab === 'visits' && app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'visits.manage'),
-            'canAddComplaint' => $this->tab === 'complaints' && app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'complaints.manage')])
-            ->layout('components.layouts.hc', ['title' => __('family-ui.file').' · '.($profile['family']['full_code'] ?? $profile['family']['code'])]);
+        return view('livewire.families.profile', [
+            'profile' => $profile, 'family' => $family, 'sections' => $sections, 'rows' => $rows, 'can' => $can, 'history' => $history,
+            'candidates' => $can['manage'] && $this->window === 'link' ? $workspace->candidates($actor, $this->centerId, $this->familyId, $this->relatedSearch) : [],
+            'labels' => ['denomination_id' => DB::table('denominations')->where('id', $family['denomination_id'])->value($name),
+                'city_id' => DB::table('cities')->where('id', $family['city_id'])->value($name),
+                'area_id' => DB::table('areas')->where('center_id', $this->centerId)->where('id', $family['area_id'])->value($name)],
+            'actors' => DB::table('accounts')->whereIn('id', $accounts)->pluck('name', 'id')->all(),
+            'funding' => app(FamilyFunding::class)->overview($actor, $this->centerId, $this->familyId)['active'],
+            'membersCount' => isset($rows['people']) ? DB::table('family_members as m')->join('people as p', 'p.id', '=', 'm.person_id')->where('m.center_id', $this->centerId)
+                ->where('m.family_id', $this->familyId)->whereNull('m.left_on')->whereNull('m.deleted_at')->whereNull('p.deleted_at')->count() : null,
+            'attachmentCount' => app(AttachmentStore::class)->counts($actor, $this->centerId, 'family', [$this->familyId])[$this->familyId] ?? 0,
+        ])->layout('components.layouts.hc', ['title' => __('family-ui.file').' · '.($family['full_code'] ?? $family['code'])]);
     }
 }

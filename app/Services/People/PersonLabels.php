@@ -57,6 +57,12 @@ final class PersonLabels
         return $degree;
     }
 
+    /** The first of January is how the old program kept a year without a day, so the file shows the year alone. */
+    public static function birth(?string $date): string
+    {
+        return $date === null ? '—' : (substr($date, 5, 5) === '01-01' ? __('record.year_only', ['year' => substr($date, 0, 4)]) : substr($date, 0, 10));
+    }
+
     public static function age(?string $birthDate): ?int
     {
         return $birthDate === null ? null : Carbon::parse($birthDate)->age;

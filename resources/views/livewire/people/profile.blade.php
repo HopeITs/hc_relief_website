@@ -1,3 +1,4 @@
+{{-- R11: the person file is one page like the family file: fixed information, "from the visit" with its switcher, the histories, the rest of the family. --}}
 <div class="people-screen">
     @include('livewire.people.styles')
     @php
@@ -19,60 +20,58 @@
             <x-attachments.button owner="person" :id="$personId" :center="$centerId" :count="$attachmentCount" :name="$profile['name']" size="" />
             @if($current && $familyUrl($current['family_id']))<x-hc.button variant="secondary" :href="$familyUrl($current['family_id'])" icon="home-heart">{{ __('people.open_family') }}</x-hc.button>@endif
             @if($can['manage'])
-                <x-hc.button variant="secondary" wire:click="openMove" icon="route">{{ __('people.move') }}</x-hc.button>
-                <x-hc.button :href="route('people.edit', ['locale' => $locale, 'center' => $profile['center'], 'person' => $p['id']])" icon="edit">{{ __('people.edit') }}</x-hc.button>
+                <x-hc.button wire:click="openMove" variant="secondary" icon="route">{{ __('people.move') }}</x-hc.button>
             @endif
         </div>
     </header>
     @if(session('people_saved'))<div class="people-notice"><x-hc.alert type="success">{{ session('people_saved') }}</x-hc.alert></div>@endif
 
-    <div class="people-sections">
-        <x-hc.card :title="__('people.sections.person')">
-            <dl class="people-details">
+    <div class="file-sections">
+        <x-hc.card id="person-fixed" :title="__('record.fixed')" :subtitle="__('record.fixed_hint')">
+            @if($can['manage'])<x-slot:actions><x-hc.button icon="edit" size="sm" variant="secondary" :href="route('people.edit', ['locale' => $locale, 'center' => $profile['center'], 'person' => $p['id']])">{{ __('record.edit_fixed') }}</x-hc.button></x-slot:actions> @endif
+            <dl class="file-details">
                 @foreach(['first_name', 'father_name', 'last_name'] as $f)<div><dt>{{ __('people.fields.'.$f) }}</dt><dd>{{ $dash($p[$f]) }}</dd></div>@endforeach
                 @foreach(['first_name_en', 'father_name_en', 'last_name_en'] as $f)<div><dt>{{ __('people.fields.'.$f) }}</dt><dd class="ltr" dir="ltr">{{ $dash($p[$f]) }}</dd></div>@endforeach
                 <div><dt>{{ __('people.fields.sex') }}</dt><dd>{{ $p['sex'] ? __('people.sex.'.$p['sex']) : '—' }}</dd></div>
-                <div><dt>{{ __('people.fields.birth_date') }}</dt><dd><span class="ltr">{{ $dash($p['birth_date']) }}</span>@if($profile['age'] !== null) ({{ $profile['age'] }})@endif</dd></div>
+                <div><dt>{{ __('people.fields.birth_date') }}</dt><dd>{{ \App\Services\People\PersonLabels::birth($p['birth_date']) }}@if($profile['age'] !== null) ({{ $profile['age'] }})@endif</dd></div>
                 <div><dt>{{ __('people.fields.nationality_id') }}</dt><dd>{{ $dash($profile['nationality']) }}</dd></div>
                 @if($can['view_contacts'])<div><dt>{{ __('people.fields.national_number') }}</dt><dd class="ltr">{{ $dash($p['national_number']) }}</dd></div>@endif
                 <div><dt>{{ __('people.fields.is_educated') }}</dt><dd>{{ $p['is_educated'] === null ? '—' : ($p['is_educated'] ? __('people.yes') : __('people.no')) }}</dd></div>
-                <div class="people-wide"><dt>{{ __('people.fields.notes') }}</dt><dd>{{ $dash($p['notes']) }}</dd></div>
+                <div class="file-wide"><dt>{{ __('people.fields.notes') }}</dt><dd>{{ $dash($p['notes']) }}</dd></div>
             </dl>
-        </x-hc.card>
-
-        <x-hc.card :title="__('people.sections.education')">
+            <h3 class="file-sub">{{ __('people.sections.education') }}</h3>
             @forelse($profile['educations'] as $position => $e)
-                <p class="people-sub">{{ __('people.education_n', ['n' => $position]) }}</p>
-                <dl class="people-details">
+                <p class="file-small">{{ __('people.education_n', ['n' => $position]) }}</p>
+                <dl class="file-details">
                     <div><dt>{{ __('people.fields.education_level_id') }}</dt><dd>{{ $dash($e['level']) }}</dd></div>
                     <div><dt>{{ __('people.fields.education_type_id') }}</dt><dd>{{ $dash($e['type']) }}</dd></div>
                     <div><dt>{{ __('people.fields.education_field_id') }}</dt><dd>{{ $dash($e['field']) }}</dd></div>
-                    <div class="people-wide"><dt>{{ __('people.fields.education_note') }}</dt><dd>{{ $dash($e['note']) }}</dd></div>
+                    <div class="file-wide"><dt>{{ __('people.fields.education_note') }}</dt><dd>{{ $dash($e['note']) }}</dd></div>
                 </dl>
-            @empty<p class="people-small">{{ __('people.no_records') }}</p>@endforelse
-        </x-hc.card>
-
-        <x-hc.card :title="__('people.sections.family')">
+            @empty<p class="file-none">{{ __('people.no_records') }}</p>@endforelse
+            <h3 class="file-sub">{{ __('people.sections.family') }}</h3>
             @if($current)
-            <dl class="people-details">
+            <dl class="file-details">
                 <div><dt>{{ __('people.fields.family_code') }}</dt><dd>@if($familyUrl($current['family_id']))<a class="row-link ltr" href="{{ $familyUrl($current['family_id']) }}">{{ $current['code'] }}</a>@else<span class="ltr">{{ $current['code'] }}</span>@endif</dd></div>
                 <div><dt>{{ __('people.fields.relation_id') }}</dt><dd>{{ $dash($current['relation']) }}</dd></div>
                 <div><dt>{{ __('people.fields.is_receiver') }}</dt><dd>@if($current['is_receiver'])<x-hc.badge tone="ok">{{ __('people.yes') }}</x-hc.badge>@else{{ __('people.no') }}@endif</dd></div>
                 <div><dt>{{ __('people.fields.person_status_id') }}</dt><dd>{{ $dash($status['status'] ?? null) }}</dd></div>
                 <div><dt>{{ __('people.fields.status_year') }}</dt><dd>{{ $dash($status['year'] ?? null) }}</dd></div>
                 <div><dt>{{ __('people.fields.residence_id') }}</dt><dd>{{ $dash($status['residence'] ?? null) }}</dd></div>
-                <div class="people-wide"><dt>{{ __('people.fields.address_text') }}</dt><dd>{{ $dash($status['address_text'] ?? null) }}</dd></div>
+                <div class="file-wide"><dt>{{ __('people.fields.address_text') }}</dt><dd>{{ $dash($status['address_text'] ?? null) }}</dd></div>
                 @if(($status['support_source'] ?? null) || ($status['support_amount'] ?? null) || ($status['support_note'] ?? null))
                     <div><dt>{{ __('people.fields.support_amount') }}</dt><dd class="ltr">{{ $status['support_amount'] === null ? '—' : number_format((float) $status['support_amount'], 2) }}</dd></div>
                     <div><dt>{{ __('people.fields.support_period_id') }}</dt><dd>{{ $dash($status['support_period']) }}</dd></div>
-                    <div class="people-wide"><dt>{{ __('people.fields.support_note') }}</dt><dd>{{ $dash($status['support_note']) }}</dd></div>
+                    <div class="file-wide"><dt>{{ __('people.fields.support_note') }}</dt><dd>{{ $dash($status['support_note']) }}</dd></div>
                 @endif
                 <div><dt>{{ __('people.fields.marital_status_id') }}</dt><dd>{{ $dash($marital['status'] ?? null) }}</dd></div>
             </dl>
             @else<x-hc.alert type="warning">{{ __('people.no_current_family') }}</x-hc.alert>@endif
         </x-hc.card>
 
-        <x-hc.card :title="__('people.sections.memberships')" flush>
+        @if($can['visits'])<livewire:visits.from-visit :center-id="$centerId" :person-id="$personId" :key="'from-visit-'.$personId.'-'.$profile['family_id']"/>@endif
+
+        <x-hc.card id="person-families" :title="__('people.sections.memberships')" flush>
             <div class="hc-table-wrap"><table class="hc-table stack"><thead><tr>
                 @foreach(['family_code', 'relation_id', 'is_receiver', 'joined_on', 'left_on'] as $f)<th scope="col">{{ __('people.fields.'.$f) }}</th>@endforeach
             </tr></thead><tbody>
@@ -88,7 +87,7 @@
             </tbody></table></div>
         </x-hc.card>
 
-        <x-hc.card :title="__('people.sections.status_history')" flush>
+        <x-hc.card id="person-statuses" :title="__('people.sections.status_history')" flush>
             <div class="hc-table-wrap"><table class="hc-table stack"><thead><tr>
                 @foreach(['recorded_on', 'family_code', 'person_status_id', 'status_year', 'residence_id', 'support_amount', 'note'] as $f)<th scope="col">{{ __('people.fields.'.$f) }}</th>@endforeach
             </tr></thead><tbody>
@@ -106,7 +105,7 @@
             </tbody></table></div>
         </x-hc.card>
 
-        <x-hc.card :title="__('people.sections.marital_history')" flush>
+        <x-hc.card id="person-marital" :title="__('people.sections.marital_history')" flush>
             <div class="hc-table-wrap"><table class="hc-table stack"><thead><tr><th scope="col">{{ __('people.fields.recorded_on') }}</th><th scope="col">{{ __('people.fields.marital_status_id') }}</th></tr></thead><tbody>
             @forelse($profile['marital'] as $h)
                 <tr wire:key="h-{{ $h['id'] }}"><td data-label="{{ __('people.fields.recorded_on') }}" class="ltr">{{ $dash($h['recorded_on']) }}</td><td data-label="{{ __('people.fields.marital_status_id') }}">{{ $dash($h['status']) }} @if($h['is_current'])<x-hc.badge tone="ok">{{ __('people.current') }}</x-hc.badge>@endif</td></tr>
@@ -114,7 +113,7 @@
             </tbody></table></div>
         </x-hc.card>
 
-        <x-hc.card :title="__('people.sections.work')" :subtitle="__('people.history_from_visits')" flush>
+        <x-hc.card id="person-work" :title="__('people.sections.work')" :subtitle="__('people.history_from_visits')" flush>
             <div class="hc-table-wrap"><table class="hc-table stack"><thead><tr>
                 @foreach(['visited_on', 'kind', 'position', 'place', 'wage', 'business'] as $f)<th scope="col">{{ __('people.fields.'.$f) }}</th>@endforeach
             </tr></thead><tbody>
@@ -124,7 +123,7 @@
             </tbody></table></div>
         </x-hc.card>
 
-        <x-hc.card :title="__('people.sections.health')" :subtitle="__('people.history_from_visits')" flush>
+        <x-hc.card id="person-health" :title="__('people.sections.health')" :subtitle="__('people.history_from_visits')" flush>
             <div class="hc-table-wrap"><table class="hc-table stack"><thead><tr>
                 @foreach(['visited_on', 'disease', 'category', 'degree', 'recovered', 'note'] as $f)<th scope="col">{{ __('people.fields.'.$f) }}</th>@endforeach
             </tr></thead><tbody>
@@ -134,8 +133,28 @@
             </tbody></table></div>
         </x-hc.card>
 
+        @if($profile['family_id'] !== null)
+        <x-hc.card id="person-rest" :title="__('record.rest')" flush>
+            <div class="hc-table-wrap"><table class="hc-table stack"><thead><tr>
+                @foreach(['family-ui.person', 'family-ui.relation', 'record.age', 'record.birth', 'family-ui.state'] as $f)<th scope="col">{{ __($f) }}</th>@endforeach
+            </tr></thead><tbody>
+            @forelse($rest as $m)
+                <tr wire:key="rest-{{ $m['id'] }}">
+                    <td data-label="{{ __('family-ui.person') }}"><a class="row-link" href="{{ route('people.show', ['locale' => $locale, 'center' => $centerId, 'person' => $m['id']]) }}">{{ $m['name'] ?: '—' }}</a></td>
+                    <td data-label="{{ __('family-ui.relation') }}">{{ $m['relation'] ?: ($m['is_receiver'] ? '' : '—') }}@if($m['is_receiver']) <x-hc.badge tone="ok">{{ __('family-ui.receiver') }}</x-hc.badge>@endif</td>
+                    <td data-label="{{ __('record.age') }}">{{ $dash($m['age']) }}</td>
+                    <td data-label="{{ __('record.birth') }}">{{ \App\Services\People\PersonLabels::birth($m['birth_date']) }}</td>
+                    <td data-label="{{ __('family-ui.state') }}">{{ $dash($m['status']) }}</td>
+                </tr>
+            @empty<tr><td colspan="5" class="full"><x-hc.empty :title="__('record.rest_none')"/></td></tr>@endforelse
+            </tbody></table></div>
+        </x-hc.card>
+        @endif
+
         @if($can['delete'])
-        <div class="people-footer"><x-hc.button icon="trash" variant="danger" wire:click="archive" wire:confirm="{{ __('people.delete_confirm', ['name' => $profile['name']]) }}">{{ __('people.delete') }}</x-hc.button></div>
+        <x-hc.card id="person-archive" :title="__('record.archive_title')" :subtitle="__('record.archive_hint')" flush>
+            <x-slot:actions><x-hc.button icon="trash" size="sm" variant="danger" wire:click="archive" wire:confirm="{{ __('people.delete_confirm', ['name' => $profile['name']]) }}">{{ __('people.delete') }}</x-hc.button></x-slot:actions>
+        </x-hc.card>
         @endif
     </div>
 

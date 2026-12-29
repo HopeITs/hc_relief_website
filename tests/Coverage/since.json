@@ -1,8 +1,17 @@
 {
     "added": {
+        "action:Families/Profile@close": "C11",
+        "action:Families/Profile@editFlag": "C11",
+        "action:Families/Profile@openLink": "C12",
         "action:Pages/Index@togglePin": "A16",
+        "action:Visits/FromVisit@attachmentsChanged": "C16",
+        "action:Visits/FromVisit@show": "C13",
         "address:GET /{locale}/pages": "A16",
+        "button:Families/Profile@close": "C11",
+        "button:Families/Profile@editFlag": "C11",
+        "button:Families/Profile@openLink": "C12",
         "button:Pages/Index@togglePin": "A16",
+        "button:Visits/FromVisit@show": "C13",
         "command:accounts:scoped": "N10",
         "command:reports:reference": "N10",
         "command:site:restore": "N10",
@@ -22,7 +31,11 @@
         "menu:team_output": "A5",
         "route:pages.index": "A16",
         "screen:Pages/Index": "A16",
-        "screen:Pages/Pinned": "A16"
+        "screen:Pages/Pinned": "A16",
+        "screen:Visits/FromVisit": "C13"
     },
-    "moved": {}
+    "moved": {
+        "action:Families/Profile@selectTab": "screen:Families/Profile",
+        "button:Families/Profile@selectTab": "screen:Families/Profile"
+    }
 }

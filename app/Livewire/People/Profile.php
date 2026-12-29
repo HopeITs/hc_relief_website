@@ -94,7 +94,9 @@ class Profile extends Component
 
         $attachmentCount = app(AttachmentStore::class)->counts(auth()->user(), $this->centerId, 'person', [$this->personId])[$this->personId] ?? 0;
 
-        return view('livewire.people.profile', compact('profile', 'candidates', 'lists', 'attachmentCount'))
+        $rest = $profile['family_id'] === null ? [] : array_filter(app(PersonProfile::class)->members(auth()->user(), $this->centerId, $profile['family_id']), fn ($m) => $m['id'] !== $this->personId);
+
+        return view('livewire.people.profile', compact('profile', 'candidates', 'lists', 'attachmentCount', 'rest'))
             ->layout('components.layouts.hc', ['title' => $profile['name'] ?: __('people.title')]);
     }
 }

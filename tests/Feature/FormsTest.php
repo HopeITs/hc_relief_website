@@ -177,7 +177,7 @@ class FormsTest extends TestCase
         $form = (int) DB::table('forms')->value('id');
         [$a, $b] = $this->ids($form);
 
-        Livewire::test(Profile::class, ['center' => $this->center, 'family' => $this->family])->call('selectTab', 'forms')->assertSee(__('forms.fill'));
+        Livewire::test(Profile::class, ['center' => $this->center, 'family' => $this->family])->assertSee(__('forms.fill'));
         $panel = Livewire::test(FamilyPanel::class, ['centerId' => $this->center, 'familyId' => $this->family])->set('choose', (string) $form)->call('start')->assertSee('السكن')->assertDontSee('قيمة الأجار')
             ->set('input.answers.'.$a, 'أجار')->assertSee('قيمة الأجار')->set('input.answers.'.$b, '150')->call('save')->assertHasNoErrors()->assertSee('150');
         $panel->call('edit', (int) DB::table('form_submissions')->value('id'))->assertSet('input.answers.'.$b, '150')->set('input.answers.'.$a, 'ملك')->call('save')->assertHasNoErrors()->assertDontSee('150');

@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Livewire\Accounts\Index as Accounts;
+use App\Livewire\Families\Profile as FamilyFile;
 use App\Livewire\Search\Palette;
+use App\Livewire\Visits\FromVisit;
 use App\Livewire\Visits\Index as Visits;
 use App\Models\Account;
 use App\Services\AccessRoles;
@@ -248,6 +250,51 @@ class DataScopeTest extends TestCase
                     $name === 'people.create' && $response->getStatusCode() === 200 || $this->assertContains($response->getStatusCode(), [403, 404], "$who opened $name of $set");
                     $this->assertNothingOf($outside, $this->text($response), "$who $name");
                 }
+            }
+        }
+    }
+
+    /** Someone moved between a permitted family and one outside the limit; the visits of both families asked about them. */
+    public function test_the_family_and_person_files_hide_the_other_side_of_a_move(): void
+    {
+        $member = fn (string $set, int $person, ?string $left) => $this->row('family_members', ['family_id' => $this->ids[$set]['family'], 'person_id' => $person, 'joined_on' => '2025-01-01', 'left_on' => $left]);
+        $new = fn (string $name) => $this->row('people', ['first_name' => $name, 'last_name' => 'كنية', 'sex' => 'male', 'birth_date' => '1990-01-01']);
+        $moved = [];
+        foreach (['city', 'funder'] as $other) {
+            $came = $new('جاء'.$other);
+            $left = $new('ذهب'.$other);
+            foreach ([[$came, $other, 'in'], [$left, 'in', $other]] as [$person, $from, $to]) {
+                $member($from, $person, '2026-01-01');
+                $member($to, $person, null);
+                foreach ([$from, $to] as $set) {
+                    $this->row('person_visit_records', ['visit_id' => $this->ids[$set]['visit'], 'person_id' => $person]);
+                    $this->row('person_status_history', ['family_id' => $this->ids[$set]['family'], 'person_id' => $person, 'recorded_on' => '2026-01-01', 'support_note' => self::NAMES[$set][0]]);
+                    $this->row('person_work_records', ['visit_id' => $this->ids[$set]['visit'], 'person_id' => $person, 'business_name' => self::NAMES[$set][0]]);
+                }
+            }
+            $this->row('family_cohabitations', ['family_id' => $this->ids['in']['family'], 'other_family_id' => $this->ids[$other]['family'], 'note' => self::NAMES[$other][0]]);
+            $moved[$other] = [$came, $left];
+        }
+        foreach ($this->accounts() as $who => [$account, $outside]) {
+            $this->actingAs($account);
+            $family = $this->ids['in']['family'];
+            foreach ($outside as $set) {
+                [$came, $left] = $moved[$set];
+                $theirs = $this->ids[$set]['visit'];
+                foreach (["families/{$this->center}/$family", "families/{$this->center}/$family?visit=$theirs", "people/{$this->center}/$came", "people/{$this->center}/$came?visit=$theirs", "records/family/{$this->center}/$family/export", "records/person/{$this->center}/$came/export"] as $address) {
+                    $this->assertNothingOf($outside, $this->text($this->get('/ar/'.$address)->assertOk()), "$who $address");
+                }
+                foreach (["people/{$this->center}/$left", "people/{$this->center}/$left/edit", "families/{$this->center}/{$this->ids[$set]['family']}?visit=$theirs"] as $address) {
+                    $this->get('/ar/'.$address)->assertNotFound();
+                }
+                foreach ([['familyId' => $family], ['personId' => $came]] as $file) {
+                    $page = Livewire::test(FromVisit::class, ['centerId' => $this->center] + $file);
+                    $this->assertSame([$this->ids['in']['visit']], $page->viewData('visits')->pluck('id')->all(), "$who the switcher");
+                    $page->call('show', $this->ids['in']['visit'])->assertOk()->call('show', $theirs)->assertNotFound();
+                    Livewire::withQueryParams(['visit' => $theirs])->test(FromVisit::class, ['centerId' => $this->center] + $file)->assertSet('visit', '');
+                }
+                // The windows that look for another family do not find it either.
+                Livewire::test(FamilyFile::class, ['center' => $this->center, 'family' => $family])->call('openLink')->set('relatedSearch', self::NAMES[$set][1])->assertViewHas('candidates', fn ($c) => count($c) === 0);
             }
         }
     }
