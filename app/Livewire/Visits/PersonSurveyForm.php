@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Visits;
 
+use App\Livewire\Concerns\KeepsOthersEdits;
 use App\Services\AccountAccess;
 use App\Services\Visits\FamilySurvey;
 use App\Services\Visits\PersonSurvey;
@@ -16,6 +17,8 @@ use Livewire\Component;
 /** The member pages of a visit's questionnaire: pick a member, then their questions in the desktop order; draft per member. */
 class PersonSurveyForm extends Component
 {
+    use KeepsOthersEdits;
+
     #[Locked]
     public int $centerId = 0;
 
@@ -52,6 +55,31 @@ class PersonSurveyForm extends Component
         return app(PersonSurvey::class);
     }
 
+    protected function storedForm(): array
+    {
+        return $this->survey()->form($this->survey()->load(auth()->user(), $this->centerId, $this->visitId, (int) $this->personId));
+    }
+
+    protected function typedForm(): array
+    {
+        return $this->form;
+    }
+
+    protected function putForm(array $form): void
+    {
+        $this->form = $form;
+    }
+
+    protected function editedRecord(): array
+    {
+        return ['locks' => ['visits' => $this->visitId], 'subject' => ['visits', $this->visitId]];
+    }
+
+    protected function clashLabel(string $path): string
+    {
+        return PersonSurvey::label($path);
+    }
+
     private function draftKey(): string
     {
         return 'visit-person-draft:'.auth()->id().':'.$this->centerId.':'.$this->visitId.':'.$this->personId;
@@ -66,16 +94,17 @@ class PersonSurveyForm extends Component
     private function open(): void
     {
         $this->resetValidation();
-        $this->form = [];
+        $this->form = $this->seen = $this->clashes = [];
         $this->copiedFrom = $this->draftAt = null;
         $this->dirty = false;
         if ($this->personId === null) {
             return;
         }
-        $this->form = $this->survey()->form($this->survey()->load(auth()->user(), $this->centerId, $this->visitId, $this->personId));
+        $this->form = $this->seen = $this->storedForm();
         $draft = Cache::get($this->draftKey());
         if (is_array($draft) && $this->editable() && $draft['form'] !== $this->form) {
             $this->form = $draft['form'];
+            $this->seen = $draft['seen'] ?? $this->seen;
             $this->copiedFrom = $draft['copied_from'];
             $this->draftAt = $draft['at'];
             $this->dirty = true;
@@ -95,7 +124,7 @@ class PersonSurveyForm extends Component
             return;
         }
         $this->dirty = true;
-        Cache::put($this->draftKey(), ['form' => $this->form, 'copied_from' => $this->copiedFrom, 'at' => now()->format('Y-m-d H:i')], now()->addDays(7));
+        Cache::put($this->draftKey(), ['form' => $this->form, 'seen' => $this->seen, 'copied_from' => $this->copiedFrom, 'at' => now()->format('Y-m-d H:i')], now()->addDays(7));
     }
 
     public function discardDraft(): void
@@ -137,12 +166,20 @@ class PersonSurveyForm extends Component
         abort_if($this->personId === null, 404);
         $this->resetValidation();
         try {
-            $changed = $this->survey()->save(auth()->user(), $this->centerId, $this->visitId, $this->personId, $this->form, $this->copiedFrom);
+            $changed = 0;
+            $saved = $this->saveOver(function () use (&$changed): void {
+                $changed = $this->survey()->save(auth()->user(), $this->centerId, $this->visitId, $this->personId, $this->form, $this->copiedFrom);
+            });
         } catch (ValidationException $e) {
             foreach ($e->errors() as $key => $messages) {
                 $this->addError('form.'.$key, $messages[0]);
             }
             session()->flash('survey_error', __('survey.errors.summary'));
+
+            return;
+        }
+        if (! $saved) {
+            $this->updatedForm();
 
             return;
         }
@@ -171,6 +208,6 @@ class PersonSurveyForm extends Component
 
         $canEditPerson = app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'people.manage');
 
-        return view('livewire.visits.person-survey', compact('canEditPerson', 'people', 'data', 'editable', 'compare', 'previous', 'lists', 'visit'));
+        return view('livewire.visits.person-survey', ['clashRows' => $this->clashRows()] + compact('canEditPerson', 'people', 'data', 'editable', 'compare', 'previous', 'lists', 'visit'));
     }
 }

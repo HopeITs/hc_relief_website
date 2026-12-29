@@ -2,8 +2,8 @@
 @php($rowSlots = \App\Services\Visits\PersonSurvey::ROW_SLOTS[$grid] ?? [])
 <div class="survey-grid visit-wide">
     <h3>{{ __('survey.person.grids.'.$grid) }}</h3>
-    @forelse($this->form['grids'][$grid] as $i => $row)
-    <div class="survey-row" wire:key="sp-{{ $grid }}-{{ $row['id'] ?: 'n'.$i }}">
+    @forelse($form['grids'][$grid] as $i => $row)
+    <div class="survey-row" wire:key="sp-{{ $root }}-{{ $grid }}-{{ $row['id'] ?: 'n'.$i }}">
         <div class="visit-grid survey-3">
         @foreach($columns as $column => $kind)
             @php($path = "grids.$grid.$i.$column")
@@ -26,10 +26,10 @@
             @endforeach
         @endif
         </div>
-        @if($editable)<div class="visit-footer"><button type="button" class="hc-btn hc-btn-ghost hc-btn-sm" wire:click="removeRow('{{ $grid }}', {{ $i }})">{{ __('survey.remove_row') }}</button></div>@endif
+        @if($editable)<div class="visit-footer"><button type="button" class="hc-btn hc-btn-ghost hc-btn-sm" wire:click="removeRow('{{ $grid }}', {{ $i }}{{ $root === 'form' ? '' : ", '".$root."'" }})">{{ __('survey.remove_row') }}</button></div>@endif
     </div>
     @empty
     <p class="visit-small">{{ __('survey.no_rows') }}</p>
     @endforelse
-    @if($editable)<button type="button" class="hc-btn hc-btn-secondary hc-btn-sm" wire:click="addRow('{{ $grid }}')"><x-hc.icon name="plus" :size="16"/> {{ __('survey.add_row') }}</button>@endif
+    @if($editable)<button type="button" class="hc-btn hc-btn-secondary hc-btn-sm" wire:click="addRow('{{ $grid }}'{{ $root === 'form' ? '' : ", '".$root."'" }})"><x-hc.icon name="plus" :size="16"/> {{ __('survey.add_row') }}</button>@endif
 </div>

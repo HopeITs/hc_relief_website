@@ -3,6 +3,7 @@
 .file-sections > *, .file-sections section { min-width: 0; scroll-margin-block-start: 84px; }
 .file-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .file-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-block-start: 6px; }
+.file-facts .hc-badge { white-space: normal; }
 .file-small { font-size: .85rem; }
 .file-details { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 16px 20px; margin: 0; }
 .file-details > div { min-width: 0; }

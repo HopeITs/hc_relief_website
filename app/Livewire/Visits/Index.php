@@ -40,13 +40,14 @@ class Index extends Component
     }
 
     /** A visit can start from the agenda, not only from a family's file: type the family code and go to the form. */
-    public function startVisit(): void
+    public function startVisit(string $route = 'visits.create'): void
     {
+        abort_unless(in_array($route, ['visits.create', 'entry.family'], true), 404);
         $this->resetErrorBag('newFamily');
         foreach (app(AccountAccess::class)->centers(auth()->user(), 'visits.manage') as $center) {
             $family = FamilyCodes::resolve((int) $center->id, $this->newFamily);
             if ($family !== null) {
-                $this->redirectRoute('visits.create', ['locale' => app()->getLocale(), 'center' => $center->id, 'family' => $family]);
+                $this->redirectRoute($route, ['locale' => app()->getLocale(), 'center' => $center->id, 'family' => $family]);
 
                 return;
             }
@@ -54,6 +55,12 @@ class Index extends Component
         $hidden = app(AccountAccess::class)->centers(auth()->user(), 'visits.manage')->contains(fn ($c) => DataScope::everything(fn () => FamilyCodes::resolve((int) $c->id, $this->newFamily)) !== null);
         $this->adding = true; // the message stands in the window
         $this->addError('newFamily', $hidden ? __('scope.family_registered') : __('visits.family_not_found'));
+    }
+
+    /** The visit already took place: straight to the entry page, with its questions and the members. */
+    public function startEntry(): void
+    {
+        $this->startVisit('entry.family');
     }
 
     public function render()

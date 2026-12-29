@@ -5,7 +5,7 @@
     $add = ['people' => [$can['people'], 'people.create', 'survey.add_person'], 'visits' => [$can['visits'], 'visits.create', 'visits.add'], 'complaints' => [$can['complaints'], 'complaints.create', 'complaints.new']][$section] ?? [false];
 @endphp
 <x-hc.card :id="'family-'.$section" :title="__(['people' => 'record.members', 'visits' => 'record.visits'][$section] ?? 'family-ui.'.$section)" flush>
-    @if($add[0])<x-slot:actions><x-hc.button icon="plus" size="sm" variant="secondary" :href="route($add[1], ['locale' => app()->getLocale(), 'family' => $familyId] + ($section === 'people' ? [] : ['center' => $centerId]))">{{ __($add[2]) }}</x-hc.button></x-slot:actions> @endif
+    @if($add[0])<x-slot:actions>@if($section === 'visits')<x-hc.button icon="clipboard" size="sm" variant="secondary" :href="route('entry.family', ['locale' => app()->getLocale(), 'center' => $centerId, 'family' => $familyId])">{{ __('entry.record_visit_members') }}</x-hc.button>@endif<x-hc.button icon="plus" size="sm" variant="secondary" :href="route($add[1], ['locale' => app()->getLocale(), 'family' => $familyId] + ($section === 'people' ? [] : ['center' => $centerId]))">{{ __($add[2]) }}</x-hc.button></x-slot:actions> @endif
     <div class="hc-table-wrap"><table class="hc-table stack">
     <thead><tr>@foreach($keys as $key)<th scope="col">{{ __(match($key) { 'age', 'birth' => 'record.'.$key, 'member_state' => 'family-ui.state', default => 'family-ui.'.$key }) }}</th>@endforeach</tr></thead><tbody>
     @forelse($records as $record)<tr wire:key="{{ $section }}-{{ $record->id }}">

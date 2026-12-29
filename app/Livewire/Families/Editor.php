@@ -3,6 +3,7 @@
 namespace App\Livewire\Families;
 
 use App\Livewire\Concerns\GuidedForm;
+use App\Livewire\Concerns\KeepsOthersEdits;
 use App\Services\AccountAccess;
 use App\Services\Entry\DesktopRules;
 use App\Services\Families\FamilyData;
@@ -13,16 +14,13 @@ use Livewire\Component;
 
 class Editor extends Component
 {
-    use GuidedForm;
+    use GuidedForm, KeepsOthersEdits;
 
     #[Locked]
     public ?int $familyId = null;
 
     #[Locked]
     public int $centerId = 0;
-
-    #[Locked]
-    public array $original = [];
 
     public int $selectedCenter = 0;
 
@@ -39,12 +37,7 @@ class Editor extends Component
         $this->form['lives_with_other_family'] = false;
         $this->form['city_id'] = (string) (DB::table('cities')->where('is_active', true)->orderBy('id')->value('id') ?? '');
         if ($family !== null) {
-            $profile = app(FamilyService::class)->profile(auth()->user(), $this->centerId, $family);
-            foreach (FamilyData::FIELDS as $field) {
-                $this->form[$field] = $profile['family'][$field] ?? '';
-            }
-            $this->form['lives_with_other_family'] = (bool) $this->form['lives_with_other_family'];
-            $this->original = $this->form;
+            $this->form = $this->seen = $this->storedForm();
         }
         app(FamilyService::class)->lookups(auth()->user(), $this->centerId, $family);
         $this->guardContacts();
@@ -63,10 +56,43 @@ class Editor extends Component
     {
         $allowed = app(AccountAccess::class)->check(auth()->user(), $this->familyId ? $this->centerId : $this->selectedCenter, 'contacts.view');
         if (! $allowed) {
-            unset($this->form['mobile'], $this->form['mobile_2'], $this->form['landline'], $this->original['mobile'], $this->original['mobile_2'], $this->original['landline']);
+            unset($this->form['mobile'], $this->form['mobile_2'], $this->form['landline'], $this->seen['mobile'], $this->seen['mobile_2'], $this->seen['landline']);
         }
 
         return $allowed;
+    }
+
+    protected function storedForm(): array
+    {
+        $family = app(FamilyService::class)->profile(auth()->user(), $this->centerId, $this->familyId)['family'];
+        $form = [];
+        foreach (FamilyData::FIELDS as $field) {
+            $form[$field] = $family[$field] ?? '';
+        }
+        $form['lives_with_other_family'] = (bool) $form['lives_with_other_family'];
+
+        return $form;
+    }
+
+    protected function typedForm(): array
+    {
+        return $this->form;
+    }
+
+    protected function putForm(array $form): void
+    {
+        $this->form = $form;
+        $this->guardContacts();
+    }
+
+    protected function editedRecord(): array
+    {
+        return ['locks' => ['families' => $this->familyId], 'subject' => ['families', (int) $this->familyId]];
+    }
+
+    protected function clashLabel(string $path): string
+    {
+        return __('families.fields.'.$path);
     }
 
     public function save(): void
@@ -74,11 +100,19 @@ class Editor extends Component
         $center = $this->familyId ? $this->centerId : $this->selectedCenter;
         $this->guardContacts();
         $this->guardEntry();
-        $data = $this->form;
-        if ($this->familyId) {
-            $data = array_filter($data, fn ($v, $k) => (string) (FamilyData::clean([$v])[0] ?? '') !== (string) (FamilyData::clean([$this->original[$k] ?? null])[0] ?? ''), ARRAY_FILTER_USE_BOTH);
+        $id = $this->familyId;
+        $write = function () use (&$id, $center): void {
+            $data = $this->form;
+            if ($this->familyId) {
+                $data = array_filter($data, fn ($v, $k) => (string) (FamilyData::clean([$v])[0] ?? '') !== (string) (FamilyData::clean([$this->seen[$k] ?? null])[0] ?? ''), ARRAY_FILTER_USE_BOTH);
+            }
+            $id = app(FamilyService::class)->save(auth()->user(), $center, $this->familyId, $data);
+        };
+        if ($this->familyId === null) {
+            $write();
+        } elseif (! $this->saveOver($write)) {
+            return;
         }
-        $id = app(FamilyService::class)->save(auth()->user(), $center, $this->familyId, $data);
         session()->flash('family_saved', __('family-ui.saved'));
         $this->redirectRoute('families.show', ['locale' => app()->getLocale(), 'center' => $center, 'family' => $id]);
     }
@@ -96,7 +130,7 @@ class Editor extends Component
 
     protected function entryIssues(): array
     {
-        return app(DesktopRules::class)->family($this->form, $this->familyId ? $this->original : null, $this->familyId ? $this->centerId : $this->selectedCenter, $this->familyId);
+        return app(DesktopRules::class)->family($this->form, $this->familyId ? $this->seen : null, $this->familyId ? $this->centerId : $this->selectedCenter, $this->familyId);
     }
 
     private function rail(bool $contacts): array
@@ -130,7 +164,7 @@ class Editor extends Component
 
         $contacts = $this->guardContacts();
 
-        return view('livewire.families.editor', ['lookups' => $lookups, 'canContacts' => $contacts, 'guide' => $this->rail($contacts), 'centers' => app(AccountAccess::class)->centers(auth()->user(), 'families.manage')])
+        return view('livewire.families.editor', ['lookups' => $lookups, 'clashRows' => $this->clashRows(), 'canContacts' => $contacts, 'guide' => $this->rail($contacts), 'centers' => app(AccountAccess::class)->centers(auth()->user(), 'families.manage')])
             ->layout('components.layouts.hc', ['title' => __($this->familyId ? 'family-ui.edit' : 'family-ui.create')]);
     }
 }

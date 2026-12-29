@@ -1,12 +1,13 @@
 <div class="family-screen" x-on:coordinates-selected="$wire.$set('form.latitude',$event.detail.latitude,false);$wire.$set('form.longitude',$event.detail.longitude,false)">
     @include('livewire.families.styles')
     @vite('resources/js/family-map.js')
-    <header class="hc-page-head"><div><h1>{{ __($familyId ? 'family-ui.edit':'family-ui.create') }}</h1>@if($familyId)<p class="ltr">{{ $original['code'] }}</p>@endif</div><x-hc.button icon="x" variant="secondary" :href="$familyId ? route('families.show',['locale'=>app()->getLocale(),'center'=>$centerId,'family'=>$familyId]) : route('families.index',['locale'=>app()->getLocale()])">{{ __('family-ui.cancel') }}</x-hc.button></header>
+    <header class="hc-page-head"><div><h1>{{ __($familyId ? 'family-ui.edit':'family-ui.create') }}</h1>@if($familyId)<p class="ltr">{{ $seen['code'] }}</p>@endif</div><x-hc.button icon="x" variant="secondary" :href="$familyId ? route('families.show',['locale'=>app()->getLocale(),'center'=>$centerId,'family'=>$familyId]) : route('families.index',['locale'=>app()->getLocale()])">{{ __('family-ui.cancel') }}</x-hc.button></header>
     @php($err = fn (string $key) => $errors->first($key) ?: ($guide['shown'][$key] ?? ''))
     @php($note = fn (string $key) => $guide['issues']['warnings'][$key] ?? null)
     <div class="hc-guided" x-data="{ dirty: false }" x-on:input="dirty = true" x-on:change="dirty = true" x-on:submit="dirty = false" x-on:beforeunload.window="if (dirty) { $event.preventDefault(); $event.returnValue = ''; }" x-on:form-errors.window="dirty = true; setTimeout(() => $el.querySelector('.hc-error')?.closest('.hc-field, div')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 150)">
     <x-hc.guide-rail :guide="$guide"><x-hc.button icon="check" type="submit" form="family-form" wire:loading.attr="disabled" wire:target="save" style="margin-block-start:12px;inline-size:100%">{{ __('family-ui.save') }}</x-hc.button></x-hc.guide-rail>
     <form id="family-form" wire:submit="save" class="family-sections hc-guided-form" novalidate>
+        <x-entry.clashes :rows="$clashRows" :by="$clashBy"/>
         @if($errors->any())<x-hc.alert type="danger">{{ __('people.fix_errors') }}</x-hc.alert>@endif
         <x-hc.card id="step-basics" :title="__('family-ui.basics')"><div class="family-form-grid">
             @if(!$familyId)<x-hc.field :label="__('family-ui.center')" for="family-center"><select id="family-center" class="hc-select" wire:model.live.number="selectedCenter">@foreach($centers as $center)<option value="{{ $center->id }}">{{ app()->getLocale()==='ar'?$center->name_ar:$center->name_en }}</option>@endforeach</select></x-hc.field>@endif

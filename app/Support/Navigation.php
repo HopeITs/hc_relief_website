@@ -22,7 +22,7 @@ final class Navigation
             ['key' => 'distribution_calendar', 'icon' => 'calendar', 'route' => 'distributions.calendar', 'capability' => 'distributions.view'],
         ],
         'families' => [
-            ['key' => 'families', 'icon' => 'home-heart', 'route' => 'families.index', 'capability' => 'families.view', 'on' => ['families.active', 'families.show', 'families.create', 'families.edit']],
+            ['key' => 'families', 'icon' => 'home-heart', 'route' => 'families.index', 'capability' => 'families.view', 'on' => ['families.active', 'families.show', 'families.create', 'entry.family', 'families.edit']],
             ['key' => 'people', 'icon' => 'user', 'route' => 'people.index', 'capability' => 'people.view', 'on' => ['people.*']],
             ['key' => 'visits', 'icon' => 'calendar', 'route' => 'visits.index', 'capability' => 'visits.view', 'on' => ['visits.*', 'legacy-scores.*']],
             ['key' => 'forms', 'icon' => 'clipboard', 'route' => 'forms.index', 'capability' => 'families.view'],

@@ -40,8 +40,8 @@ class SchemaTest extends TestCase
         $this->assertCount(100, $schema['tables']);
         foreach ($schema['tables'] as $table => $t) {
             $this->assertTrue(Schema::hasTable($table), "missing table {$table}");
-            // Columns added after the approved schema: a stored generated guard (loaders leave it out), the second mobile number, the unified flow (2026-12-23) and the city of a budget (2026-12-28).
-            $guards = ['payout_list_items' => ['live_family_guard'], 'families' => ['mobile_2'],
+            // Columns added after the approved schema: a stored generated guard (loaders leave it out), the second mobile number, the unified flow (2026-12-23) the city of a budget (2026-12-28) and the follow-up date of a complaint (2026-12-29).
+            $guards = ['payout_list_items' => ['live_family_guard'], 'families' => ['mobile_2'], 'complaints' => ['follow_up_on'],
                 'budgets' => ['program_id', 'kind', 'payout_scale_id', 'kit_id', 'city_id'], 'distribution_partners' => ['submitted_at', 'submitted_by']][$table] ?? [];
             $this->assertSame(array_column($t['columns'], 'name'), array_values(array_diff(Schema::getColumnListing($table), $guards)), "columns of {$table}");
         }

@@ -1,0 +1,18 @@
+/* R14: the forms builder, and filling a form in the file of a family or a person. */
+.form-screen, .form-panel, .form-panel > * { min-width: 0; }
+.form-panel { display: grid; gap: 16px; }
+.form-stack { display: grid; gap: 18px; }
+.form-plain { min-width: 0; margin: 0; padding: 0; border: 0; }
+.form-plain > legend { margin-block-end: 8px; }
+.form-rule { width: 100%; margin: 0; border: 0; border-block-start: 1px solid var(--line); }
+.form-choices { display: flex; flex-wrap: wrap; gap: 10px 20px; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.form-actions-end { margin-block-start: 14px; }
+.form-notice { margin-block-end: 16px; }
+.form-start { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.form-start > .hc-field { flex: 1 1 240px; min-width: 0; }
+.form-title { margin: 0; font-size: 1.125rem; font-weight: 700; }
+.form-question { display: grid; gap: 14px; min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.form-question-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.form-question-head h3 { margin: 0; font-size: 1rem; font-weight: 700; }
+.form-question-head > div { display: flex; flex-wrap: wrap; gap: 8px; }

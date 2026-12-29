@@ -1,26 +1,20 @@
 {{-- The forms of a center, and the page that builds one. --}}
 @php($ar = app()->getLocale() === 'ar')
-<div class="distribution-screen">
-    @include('livewire.distributions.setup.styles')
-    <style>
-        .form-question{display:grid;gap:14px;padding:18px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
-        .form-question-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
-        .form-question-head>div{display:flex;flex-wrap:wrap;gap:8px}
-    </style>
+<div class="form-screen">
     <header class="hc-page-head">
         <div><p class="hc-eyebrow">{{ __('hc.group_families') }}</p><h1 dir="auto">{{ $editing ? ($formId ? $form['name'] : __('forms.new')) : __('forms.title') }}</h1>@unless($editing)<p>{{ __('forms.intro') }}</p>@endunless</div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <div class="form-actions">
             @if($editing)<x-hc.button variant="secondary" icon="back" wire:click="back">{{ __('forms.back') }}</x-hc.button>
             @elseif($canManage)<x-hc.button icon="plus" wire:click="create" wire:loading.attr="disabled">{{ __('forms.new') }}</x-hc.button>@endif
         </div>
     </header>
-    @if(session('forms_status'))<div style="margin-block-end:16px"><x-hc.alert type="success">{{ session('forms_status') }}</x-hc.alert></div>@endif
-    @error('record')<div style="margin-block-end:16px"><x-hc.alert type="danger">{{ $message }}</x-hc.alert></div>@enderror
+    @if(session('forms_status'))<div class="form-notice"><x-hc.alert type="success">{{ session('forms_status') }}</x-hc.alert></div>@endif
+    @error('record')<div class="form-notice"><x-hc.alert type="danger">{{ $message }}</x-hc.alert></div>@enderror
 
     @if($editing)
-    <form wire:submit="save" style="display:grid;gap:16px">
-        <fieldset @disabled(! $canManage) style="border:0;padding:0;margin:0;display:grid;gap:16px;min-width:0">
-        <section class="distribution-editor" style="margin:0;display:grid;gap:16px">
+    <form wire:submit="save" class="form-stack">
+        <fieldset @disabled(! $canManage) class="form-plain form-stack">
+        <section class="form-question">
             <div class="hc-form-grid">
                 <x-hc.field :label="__('forms.name')" for="form-name" :error="$errors->first('name')" required><input id="form-name" class="hc-input" dir="auto" maxlength="100" wire:model="form.name" required></x-hc.field>
                 <x-hc.field :label="__('forms.kind')" for="form-kind" :error="$errors->first('kind')" required><select id="form-kind" class="hc-select" wire:model="form.kind">@foreach(\App\Services\Forms\Forms::KINDS as $k)<option value="{{ $k }}">{{ __('forms.kinds.'.$k) }}</option>@endforeach</select></x-hc.field>
@@ -29,12 +23,12 @@
             <x-hc.field :label="__('forms.description')" for="form-description" :error="$errors->first('description')"><input id="form-description" class="hc-input" dir="auto" maxlength="500" wire:model="form.description"></x-hc.field>
             <label class="hc-check"><input type="checkbox" wire:model="form.is_active"><span>{{ __('forms.active') }}</span></label>
         </section>
-        <h2 style="font-size:1.125rem;font-weight:700">{{ __('forms.questions') }}</h2>
+        <h2 class="form-title">{{ __('forms.questions') }}</h2>
         @error('questions')<x-hc.alert type="danger">{{ $message }}</x-hc.alert>@enderror
         @php($earlier = [])
         @foreach($form['questions'] as $i => $q)
         <section class="form-question" wire:key="question-{{ $q['uid'] }}" aria-labelledby="question-title-{{ $i }}">
-            <div class="form-question-head"><h3 id="question-title-{{ $i }}" style="font-weight:700">{{ __('forms.question_n', ['n' => $i + 1]) }}</h3>
+            <div class="form-question-head"><h3 id="question-title-{{ $i }}">{{ __('forms.question_n', ['n' => $i + 1]) }}</h3>
                 @if($canManage)<div>
                     @if($i > 0)<x-hc.button variant="secondary" size="sm" wire:click="move({{ $i }}, -1)">{{ __('forms.up') }}</x-hc.button>@endif
                     @if($i < count($form['questions']) - 1)<x-hc.button variant="secondary" size="sm" wire:click="move({{ $i }}, 1)">{{ __('forms.down') }}</x-hc.button>@endif
@@ -65,9 +59,9 @@
         </fieldset>
         @if($canManage)
         <div><x-hc.button variant="secondary" icon="plus" wire:click="addQuestion" wire:loading.attr="disabled">{{ __('forms.add_question') }}</x-hc.button></div>
-        <div class="distribution-form-actions">
+        <div class="form-actions">
             <x-hc.button type="submit" icon="check" wire:loading.attr="disabled">{{ __('forms.save') }}</x-hc.button>
-            <x-hc.button variant="secondary" wire:click="back">{{ __('forms.cancel') }}</x-hc.button>
+            <x-hc.button variant="secondary" icon="x" wire:click="back">{{ __('forms.cancel') }}</x-hc.button>
             @if($formId)<x-hc.button variant="danger" icon="trash" wire:click="delete" wire:confirm="{{ __('forms.delete_confirm') }}">{{ __('forms.delete') }}</x-hc.button>@endif
         </div>
         @endif
@@ -88,13 +82,13 @@
                     <td data-label="{{ __('forms.questions') }}" class="ltr">{{ $row->questions }}</td>
                     <td data-label="{{ __('forms.filled') }}" class="ltr">{{ number_format($row->filled) }}</td>
                     <td data-label="{{ __('forms.status') }}"><x-hc.badge :tone="$row->is_active ? 'ok' : 'warn'">{{ __($row->is_active ? 'forms.active' : 'forms.inactive') }}</x-hc.badge></td>
-                    <td class="full"><div style="display:flex;flex-wrap:wrap;gap:8px">
+                    <td class="full"><div class="form-actions">
                         <x-hc.button variant="secondary" size="sm" :icon="$canManage ? 'edit' : 'eye'" wire:click="edit({{ $row->id }})" wire:loading.attr="disabled">{{ __($canManage ? 'forms.edit' : 'forms.open') }}</x-hc.button>
                         @if($canManage)<x-hc.button variant="secondary" size="sm" icon="plus" wire:click="edit({{ $row->id }}, true)" wire:loading.attr="disabled">{{ __('forms.copy') }}</x-hc.button>@endif
                     </div></td>
                 </tr>
             @empty
-                <tr><td colspan="7"><x-hc.empty :title="__('forms.empty')" icon="clipboard">{{ __('forms.empty_hint') }}</x-hc.empty></td></tr>
+                <tr><td colspan="7" class="full"><x-hc.empty :title="__('forms.empty')" icon="clipboard">{{ __('forms.empty_hint') }}</x-hc.empty></td></tr>
             @endforelse
             </tbody>
         </table></div>

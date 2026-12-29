@@ -250,4 +250,40 @@ class ComplaintsTest extends TestCase
         $this->assertStringContainsString("/complaints/{$this->center}/{$id}", $html);
         $this->assertStringContainsString("/complaints/create/{$this->center}/{$this->family}", $html);
     }
+
+    public function test_the_follow_up_date_is_set_shown_late_filtered_and_audited(): void
+    {
+        $this->actingAs($this->admin);
+        $this->travelTo('2026-04-01 10:00:00');
+        Livewire::test(Editor::class, ['center' => $this->center, 'family' => $this->family])->set('form.received_on', '2026-03-10')->set('form.description', 'شكوى')->set('form.follow_up_on', '2026-03-01')
+            ->call('save')->assertHasErrors('follow_up_on')->set('form.follow_up_on', '2026-04-05')->call('save')->assertHasNoErrors();
+        $id = (int) DB::table('complaints')->value('id');
+        $this->assertDatabaseHas('complaints', ['id' => $id, 'follow_up_on' => '2026-04-05']);
+        $none = $this->complaint();
+        $this->assertDatabaseHas('complaints', ['id' => $none, 'follow_up_on' => null]);
+        $list = fn (string $filter) => Livewire::test(Index::class)->set('filters.follow_up', $filter)->viewData('rows')->pluck('id')->all();
+        $this->assertSame([[$id], [], [$none]], [$list('week'), $list('late'), $list('none')]);
+
+        $this->travelTo('2026-04-10 10:00:00');
+        $this->assertSame([[], [$id]], [$list('week'), $list('late')]);
+        Livewire::test(Index::class)->assertSee(__('complaints.follow_up_late'));
+        $page = Livewire::test(Show::class, ['center' => $this->center, 'complaint' => $id])->assertSee(__('complaints.follow_up_late'))
+            ->set('followUpOn', '2026-01-01')->call('saveFollowUp')->assertHasErrors('follow_up_on')->set('followUpOn', '2026-04-20')->call('saveFollowUp')->assertHasNoErrors()->assertDontSee(__('complaints.follow_up_late'));
+        $this->assertDatabaseHas('account_audit_events', ['event_type' => 'complaints.follow_up_set', 'subject_id' => $id]);
+        $page->set('followUpOn', '')->call('saveFollowUp')->assertHasNoErrors();
+        $this->assertDatabaseHas('complaints', ['id' => $id, 'follow_up_on' => null]);
+
+        DB::table('complaints')->where('id', $id)->update(['status' => 'closed', 'follow_up_on' => '2026-04-02']);
+        $this->assertSame([], $list('late'));
+        $page->set('followUpOn', '2026-05-01')->call('saveFollowUp')->assertStatus(422);
+        $this->actingAs($this->account('nobody2', null));
+        $this->assertSame(403, $this->code(fn () => $this->service()->followUp(auth()->user(), $this->center, $none, '2026-05-01')));
+    }
+
+    public function test_a_new_complaint_starts_from_a_window(): void
+    {
+        $this->actingAs($this->admin);
+        Livewire::test(Index::class)->assertDontSee('startCode', false)->call('openNew')->assertSee('startCode', false)->set('startCode', 'ZZZ')->call('start')->assertHasErrors('startCode')->assertSee('startCode', false)
+            ->set('startCode', 'K1')->call('start')->assertRedirect(route('complaints.create', ['locale' => app()->getLocale(), 'center' => $this->center, 'family' => $this->family]));
+    }
 }

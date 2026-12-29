@@ -3,6 +3,7 @@
 namespace App\Livewire\People;
 
 use App\Livewire\Concerns\GuidedForm;
+use App\Livewire\Concerns\KeepsOthersEdits;
 use App\Services\AccountAccess;
 use App\Services\Entry\DesktopRules;
 use App\Services\People\PeopleAccess;
@@ -20,11 +21,9 @@ use Livewire\Component;
  */
 class Editor extends Component
 {
-    use GuidedForm;
+    use GuidedForm, KeepsOthersEdits;
 
-    /** The stored values of the person being edited; null when adding. */
-    #[Locked]
-    public ?array $original = null;
+    private const PARTS = ['identity', 'membership', 'status', 'marital', 'educations'];
 
     #[Locked]
     public ?int $centerId = null;
@@ -57,7 +56,9 @@ class Editor extends Component
             $this->centerId = (int) $center;
             $this->personId = $person;
             app(PeopleAccess::class)->person($actor, $this->centerId, $person, 'people.manage');
-            $this->fillFrom(app(PersonProfile::class)->show($actor, $this->centerId, $person));
+            $this->familyId = app(PersonService::class)->currentFamilyId($this->centerId, $person);
+            $this->seen = $this->storedForm();
+            $this->putForm($this->seen);
         } elseif ($family !== null) {
             $this->pickFamily($family);
         } else {
@@ -73,25 +74,53 @@ class Editor extends Component
         $this->membership = ['relation_id' => null, 'is_receiver' => false, 'joined_on' => now()->toDateString()];
     }
 
-    private function fillFrom(array $profile): void
+    protected function storedForm(): array
     {
-        $this->identity = array_intersect_key($profile['person'], array_flip(PersonData::PERSON));
-        $this->identity['is_educated'] = $this->identity['is_educated'] === null ? '' : (string) (int) $this->identity['is_educated'];
-        unset($this->identity['national_number']);
-        if ($profile['can']['view_contacts']) {
-            $this->identity['national_number'] = $profile['person']['national_number'];
+        $profile = app(PersonProfile::class)->show(auth()->user(), $this->centerId, $this->personId);
+        $identity = array_intersect_key($profile['person'], array_flip(PersonData::PERSON));
+        $identity['is_educated'] = $identity['is_educated'] === null ? '' : (string) (int) $identity['is_educated'];
+        if (! $profile['can']['view_contacts']) {
+            unset($identity['national_number']);
         }
-        $this->familyId = $profile['family_id'];
         $member = collect($profile['memberships'])->firstWhere('current', true);
-        $this->membership = $member ? ['relation_id' => $member['relation_id'], 'is_receiver' => $member['is_receiver'], 'joined_on' => $member['joined_on']] : [];
-        $current = collect($profile['statuses'])->first(fn ($s) => $s['is_current'] && $s['family_id'] === $this->familyId);
-        $this->status = array_intersect_key($current ?? [], array_flip(PersonData::STATUS));
-        $this->givesSupport = ($this->status['support_source_id'] ?? null) !== null || ($this->status['support_amount'] ?? null) !== null;
-        $this->marital = ['marital_status_id' => collect($profile['marital'])->firstWhere('is_current', true)['marital_status_id'] ?? null];
-        foreach ([1, 2] as $position) {
-            $this->educations[$position] = array_intersect_key($profile['educations'][$position] ?? [], array_flip(PersonData::EDUCATION));
+        $membership = $member ? ['relation_id' => $member['relation_id'], 'is_receiver' => $member['is_receiver'], 'joined_on' => $member['joined_on']] : [];
+        $current = collect($profile['statuses'])->first(fn ($s) => $s['is_current'] && $s['family_id'] === $profile['family_id']);
+        $blank = array_fill_keys(PersonData::EDUCATION, null);
+
+        return ['identity' => $identity, 'membership' => $membership,
+            'status' => array_intersect_key($current ?? [], array_flip(PersonData::STATUS)) + array_fill_keys(PersonData::STATUS, null),
+            'marital' => ['marital_status_id' => collect($profile['marital'])->firstWhere('is_current', true)['marital_status_id'] ?? null],
+            'educations' => array_map(fn ($position) => array_intersect_key($profile['educations'][$position] ?? [], $blank) + $blank, [1 => 1, 2 => 2])];
+    }
+
+    /** "Gives no support" empties the support answers. */
+    protected function typedForm(): array
+    {
+        $form = $this->only(self::PARTS);
+        if (! $this->givesSupport) {
+            $form['status'] = ['support_source_id' => null, 'support_amount' => null, 'support_period_id' => null, 'support_note' => null] + $form['status'];
         }
-        $this->original = $this->only(['identity', 'membership', 'status', 'marital', 'educations']);
+
+        return $form;
+    }
+
+    protected function putForm(array $form): void
+    {
+        $this->fill(array_intersect_key($form, array_flip(self::PARTS)));
+        $this->givesSupport = $this->givesSupport || filled($this->status['support_source_id'] ?? null) || filled($this->status['support_amount'] ?? null);
+    }
+
+    protected function editedRecord(): array
+    {
+        return ['locks' => ['families' => $this->familyId, 'people' => $this->personId], 'subject' => ['people', (int) $this->personId]];
+    }
+
+    protected function clashLabel(string $path): string
+    {
+        $field = substr($path, (int) strrpos($path, '.') + 1);
+        $label = __('people.fields.'.(str_starts_with($path, 'educations.') && $field === 'note' ? 'education_note' : $field));
+
+        return preg_match('/\Aeducations\.(\d)/', $path, $m) === 1 ? __('people.education_n', ['n' => $m[1]]).' · '.$label : $label;
     }
 
     /** Like the desktop: "not educated" empties the education questions, and choosing again brings the saved answers back. */
@@ -102,8 +131,8 @@ class Editor extends Component
         }
         if ((string) $value === '0') {
             $this->educations = array_map(fn () => array_fill_keys(PersonData::EDUCATION, null), $this->educations);
-        } elseif (! $this->hasEducation() && $this->original !== null) {
-            $this->educations = $this->original['educations'];
+        } elseif (! $this->hasEducation() && $this->personId !== null) {
+            $this->educations = $this->seen['educations'];
         }
     }
 
@@ -117,30 +146,22 @@ class Editor extends Component
         abort_if($this->centerId === null || ($this->personId === null && $this->familyId === null), 422);
         $actor = auth()->user();
         $this->guardEntry();
-        $status = $this->status;
-        if (! $this->givesSupport) {
-            $status = array_merge($status, ['support_source_id' => null, 'support_amount' => null, 'support_period_id' => null, 'support_note' => null]);
-        }
-        $person = $this->identity;
-        $person['is_educated'] = ($person['is_educated'] ?? '') === '' ? null : (bool) (int) $person['is_educated'];
-        if (! app(PeopleAccess::class)->canSeeContacts($actor, $this->centerId)) {
-            unset($person['national_number']);
-        }
-        $input = ['person' => $person, 'marital' => $this->marital, 'educations' => $this->educations];
-        if ($this->familyId !== null) {
-            $input['membership'] = ['relation_id' => $this->membership['relation_id'] ?? null, 'is_receiver' => (bool) ($this->membership['is_receiver'] ?? false),
-                'joined_on' => $this->membership['joined_on'] ?? null];
-            $input['status'] = $status;
-        }
         if ($this->personId === null) {
-            $id = app(PersonService::class)->create($actor, $this->centerId, $this->familyId, $input);
+            $id = app(PersonService::class)->create($actor, $this->centerId, $this->familyId, $this->input());
             session()->flash('people_saved', __('people.created'));
-        } else {
-            app(PersonService::class)->update($actor, $this->centerId, $this->personId, $input);
+        } elseif ($this->saveOver(fn () => app(PersonService::class)->update($actor, $this->centerId, $this->personId, $this->input()))) {
             $id = $this->personId;
             session()->flash('people_saved', __('people.saved'));
+        } else {
+            return;
         }
         $this->redirectRoute('people.show', ['locale' => app()->getLocale(), 'center' => $this->centerId, 'person' => $id]);
+    }
+
+    /** The form in the sections PersonService accepts. @return array<string, mixed> */
+    private function input(): array
+    {
+        return PersonData::fromForm($this->typedForm(), app(PeopleAccess::class)->canSeeContacts(auth()->user(), $this->centerId), $this->familyId !== null);
     }
 
     protected function errorKey(string $property): ?string
@@ -156,7 +177,7 @@ class Editor extends Component
     {
         $contacts = $this->centerId !== null && app(PeopleAccess::class)->canSeeContacts(auth()->user(), $this->centerId);
 
-        return app(DesktopRules::class)->person($this->only(['identity', 'membership', 'status', 'marital', 'educations']), $this->original,
+        return app(DesktopRules::class)->person($this->only(self::PARTS), $this->personId === null ? null : $this->seen,
             (int) $this->centerId, $this->personId, $this->familyId !== null, $contacts);
     }
 
@@ -213,7 +234,7 @@ class Editor extends Component
 
         $guide = $this->centerId === null ? null : $this->rail($contacts);
 
-        return view('livewire.people.editor', compact('family', 'profile', 'lists', 'receiver', 'candidates', 'contacts', 'title', 'guide')
+        return view('livewire.people.editor', ['clashRows' => $this->clashRows()] + compact('family', 'profile', 'lists', 'receiver', 'candidates', 'contacts', 'title', 'guide')
             // Answers saved earlier for someone marked not educated stay in view instead of hiding.
             + ['showEducation' => (string) ($this->identity['is_educated'] ?? '') !== '0' || $this->hasEducation()])
             ->layout('components.layouts.hc', ['title' => $title]);

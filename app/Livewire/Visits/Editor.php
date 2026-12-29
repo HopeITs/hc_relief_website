@@ -3,6 +3,7 @@
 namespace App\Livewire\Visits;
 
 use App\Livewire\Concerns\GuidedForm;
+use App\Livewire\Concerns\KeepsOthersEdits;
 use App\Services\Entry\DesktopRules;
 use App\Services\Families\FamilyAccess;
 use App\Services\Visits\FixedLine;
@@ -14,7 +15,7 @@ use Livewire\Component;
 /** Schedule a visit for a family, or edit one: type, M&E round, state and dates, volunteers, links and story. */
 class Editor extends Component
 {
-    use GuidedForm;
+    use GuidedForm, KeepsOthersEdits;
 
     #[Locked]
     public ?int $visitId = null;
@@ -33,7 +34,7 @@ class Editor extends Component
         $this->centerId = $center;
         if ($visit !== null) {
             $this->visitId = $visit;
-            $this->form = $service->form(auth()->user(), $center, $visit);
+            $this->form = $this->seen = $this->storedForm();
             $this->familyId = $this->form['family_id'];
             $service->lookups(auth()->user(), $center, $service->find(auth()->user(), $center, $visit, 'visits.manage'));
         } else {
@@ -72,10 +73,43 @@ class Editor extends Component
         return app(DesktopRules::class)->visit($this->form);
     }
 
+    protected function storedForm(): array
+    {
+        return app(VisitService::class)->form(auth()->user(), $this->centerId, $this->visitId);
+    }
+
+    protected function typedForm(): array
+    {
+        return $this->form;
+    }
+
+    protected function putForm(array $form): void
+    {
+        $this->form = $form;
+    }
+
+    protected function editedRecord(): array
+    {
+        return ['locks' => ['visits' => $this->visitId], 'subject' => ['visits', (int) $this->visitId]];
+    }
+
+    protected function clashLabel(string $path): string
+    {
+        return str_starts_with($path, 'link_') ? __('visits.fields.link', ['n' => substr($path, 5)]) : __('visits.fields.'.$path);
+    }
+
     public function save(): void
     {
         $this->guardEntry();
-        $id = app(VisitService::class)->save(auth()->user(), $this->centerId, $this->visitId, $this->form);
+        $id = null;
+        $write = function () use (&$id): void {
+            $id = app(VisitService::class)->save(auth()->user(), $this->centerId, $this->visitId, $this->form);
+        };
+        if ($this->visitId === null) {
+            $write();
+        } elseif (! $this->saveOver($write)) {
+            return;
+        }
         session()->flash('visit_saved', __('visits.saved'));
         $this->redirectRoute('visits.show', ['locale' => app()->getLocale(), 'center' => $this->centerId, 'visit' => $id]);
     }
@@ -102,7 +136,7 @@ class Editor extends Component
             ['anchor' => 'step-results', 'title' => __('visits.results'), 'fields' => $fields(['visitor_1', 'visitor_2', 'other_visitors', 'link_1', 'link_2', 'link_3', 'story'])],
         ]);
 
-        return view('livewire.visits.editor', ['guide' => $guide, 'lookups' => $lookups, 'isMe' => ($type['code'] ?? null) === 'me', 'fixed' => app(FixedLine::class)->family(auth()->user(), $this->centerId, $this->familyId), 'rounds' => $rounds])
+        return view('livewire.visits.editor', ['clashRows' => $this->clashRows(), 'guide' => $guide, 'lookups' => $lookups, 'isMe' => ($type['code'] ?? null) === 'me', 'fixed' => app(FixedLine::class)->family(auth()->user(), $this->centerId, $this->familyId), 'rounds' => $rounds])
             ->layout('components.layouts.hc', ['title' => __($this->visitId ? 'visits.edit' : 'visits.create')]);
     }
 }

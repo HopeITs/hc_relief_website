@@ -205,6 +205,12 @@ final class PersonSurvey
         return $out;
     }
 
+    /** The answers of a member on a visit that is not recorded yet, in the shape of load(). */
+    public static function blank(): array
+    {
+        return ['record' => null, 'record_id' => null, 'slots' => array_fill_keys(array_keys(self::SLOTS), null), 'grids' => array_fill_keys(array_keys(self::GRIDS), []), 'needs' => []];
+    }
+
     /** An empty grid row of the form. */
     public function blankRow(string $grid): array
     {
@@ -356,6 +362,27 @@ final class PersonSurvey
             DB::table($table)->where('id', $old['id'])->update($d + $stamp);
             $changes[] = ['field' => $label, 'to' => $d];
         }
+    }
+
+    /** The question behind a path of the form (r.has_work, s.exp_9.amount, needs.3, grids.work.0.x.exp_6.amount). */
+    public static function label(string $path): string
+    {
+        $p = explode('.', $path);
+        $field = fn (string $f) => __((in_array($f, ['is_used', 'quantity'], true) ? 'survey.person.fields.' : 'survey.fields.').$f);
+        if ($p[0] === 'needs') {
+            $need = DB::table('need_types')->where('id', (int) $p[1])->first(['name_ar', 'name_en']);
+
+            return __('survey.person.sections.needs').' · '.(app()->getLocale() === 'ar' ? $need?->name_ar : ($need?->name_en ?: $need?->name_ar));
+        }
+        if ($p[0] === 'grids') {
+            $row = __('survey.person.grids.'.$p[1]).' '.((int) $p[2] + 1);
+
+            return $row.match (true) {
+                ! isset($p[3]) => '', $p[3] === 'x' => ' · '.__('survey.person.slots.'.$p[4]).' · '.$field($p[5]), default => ' · '.__('survey.person.fields.'.$p[3]),
+            };
+        }
+
+        return $p[0] === 's' ? __('survey.person.slots.'.$p[1]).' · '.$field($p[2]) : __('survey.person.fields.'.$p[1]);
     }
 
     private function clean(array $current, array $form): array

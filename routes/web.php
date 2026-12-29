@@ -29,6 +29,7 @@ use App\Livewire\Distributions\Catalogue;
 use App\Livewire\Distributions\Directory;
 use App\Livewire\Distributions\Needs;
 use App\Livewire\Distributions\OrphanRows;
+use App\Livewire\Entry\FamilyEntry;
 use App\Livewire\Families\Editor;
 use App\Livewire\Families\Map;
 use App\Livewire\Families\Profile;
@@ -72,7 +73,8 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
         Route::get('/pages', App\Livewire\Pages\Index::class)->name('pages.index');
         Route::get('/families', App\Livewire\Families\Index::class)->name('families.index');
         Route::get('/families/map', Map::class)->name('families.map');
-        Route::get('/families/create', Editor::class)->name('families.create');
+        Route::get('/families/create', FamilyEntry::class)->name('families.create');
+        Route::get('/entry/{center}/{family}', FamilyEntry::class)->whereNumber('center')->whereNumber('family')->name('entry.family');
         Route::get('/families/{center}/{family}/edit', Editor::class)->whereNumber('center')->whereNumber('family')->name('families.edit');
         Route::get('/families/{center}/{family}', Profile::class)->whereNumber('center')->whereNumber('family')->name('families.show');
         Route::get('/people', App\Livewire\People\Index::class)->name('people.index');

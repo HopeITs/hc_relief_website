@@ -581,6 +581,9 @@ h3 { font-size: 1rem; font-weight: 700; }
 @import './modules/files.css';
 @import './modules/setup.css';
 @import './modules/visits.css';
+@import './modules/complaints.css';
+@import './modules/forms.css';
+@import './modules/entry.css';
 @import './modules/elements.css';
 @import './modules/lists.css';
 

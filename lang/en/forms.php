@@ -26,4 +26,5 @@ return [
         'filled_on' => 'Enter a valid date, not after today.', 'filled_by' => 'The name is over 100 characters.', 'person' => 'Choose a family member.', 'distribution' => 'The family is not on a list of this distribution.',
         'required' => 'This question is required.', 'too_long' => 'The answer is too long.', 'number' => 'Enter a number, with at most two decimals.', 'date' => 'Enter a valid date.', 'empty' => 'Answer at least one question.',
     ],
+    'none_person' => 'No forms for this person yet', 'person_intro' => 'Every form filled about this person.',
 ];

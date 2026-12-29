@@ -186,4 +186,27 @@ class FormsTest extends TestCase
         $this->assertSame(2, DB::table('forms')->count());
         $this->assertSame(1, DB::table('form_questions')->whereNotNull('show_if_question_id')->where('form_id', '!=', $form)->whereNotIn('show_if_question_id', [$a, $b])->count());
     }
+
+    public function test_a_form_about_a_person_is_filled_and_read_in_their_file(): void
+    {
+        $this->actingAs($this->admin);
+        $now = ['created_at' => now(), 'updated_at' => now()];
+        $person = (int) DB::table('people')->insertGetId(['center_id' => $this->center, 'first_name' => 'سمير', 'last_name' => 'حداد'] + $now);
+        $sister = (int) DB::table('people')->insertGetId(['center_id' => $this->center, 'first_name' => 'ريم', 'last_name' => 'حداد'] + $now);
+        foreach ([$person, $sister] as $id) {
+            DB::table('family_members')->insert(['center_id' => $this->center, 'family_id' => $this->family, 'person_id' => $id, 'is_receiver' => false] + $now);
+        }
+        $make = fn (string $name, string $target) => $this->medical(['name' => $name, 'target' => $target, 'questions' => [$this->question('a', 'سؤال', 'text')]]);
+        [$about, $home] = [$make('عن الفرد', 'person'), $make('عن العائلة', 'family')];
+        [$q] = $this->ids($about);
+        $open = fn (int $who) => Livewire::test(FamilyPanel::class, ['centerId' => $this->center, 'familyId' => $this->family, 'personId' => $who]);
+        $open($person)->assertSee('عن الفرد')->assertDontSee('عن العائلة')->set('choose', (string) $home)->call('start')->assertHasErrors('choose');
+        $open($person)->set('choose', (string) $about)->call('start')->set('input.person_id', (string) $sister)->set('input.answers.'.$q, 'جواب')->call('save')->assertHasNoErrors()->assertSee('جواب');
+        $this->assertDatabaseHas('form_submissions', ['form_id' => $about, 'person_id' => $person]);
+        $id = (int) DB::table('form_submissions')->value('id');
+        $open($sister)->assertDontSee('جواب')->call('edit', $id)->assertStatus(404);
+        $open($sister)->call('delete', $id)->assertStatus(404);
+        Livewire::test(FamilyPanel::class, ['centerId' => $this->center, 'familyId' => $this->family])->assertSee('جواب');
+        $this->get(route('people.show', ['locale' => 'ar', 'center' => $this->center, 'person' => $person]))->assertOk()->assertSee('person-forms', false)->assertSee('جواب');
+    }
 }

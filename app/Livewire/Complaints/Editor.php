@@ -28,7 +28,7 @@ class Editor extends Component
         $this->centerId = $center;
         $this->familyId = $family;
         $this->suggestion = $service->suggest(auth()->user(), $center, $family);
-        $this->form = ['received_on' => now()->toDateString(), 'description' => '', 'is_priority' => false, 'within_criteria' => $this->suggestion, 'assigned_to' => ''];
+        $this->form = ['received_on' => now()->toDateString(), 'description' => '', 'is_priority' => false, 'within_criteria' => $this->suggestion, 'assigned_to' => '', 'follow_up_on' => ''];
     }
 
     public function save(): mixed

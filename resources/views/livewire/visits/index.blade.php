@@ -21,7 +21,7 @@
                 <x-hc.field :label="__('visits.fields.family')" for="new-visit-family" :error="$errors->first('newFamily')" :hint="__('visits.new_hint')" required>
                     <input id="new-visit-family" class="hc-input ltr" wire:model="newFamily" maxlength="12" autocomplete="off" autofocus required aria-invalid="{{ $errors->has('newFamily') ? 'true' : 'false' }}">
                 </x-hc.field>
-                <div class="visit-footer"><x-hc.button icon="x" variant="secondary" wire:click="close">{{ __('visits.cancel') }}</x-hc.button><x-hc.button icon="check" type="submit" wire:loading.attr="disabled">{{ __('visits.next') }}</x-hc.button></div>
+                <div class="visit-footer"><x-hc.button icon="x" variant="secondary" wire:click="close">{{ __('visits.cancel') }}</x-hc.button><x-hc.button icon="clipboard" variant="secondary" wire:click="startEntry" wire:loading.attr="disabled">{{ __('entry.record_visit') }}</x-hc.button><x-hc.button icon="calendar" type="submit" wire:loading.attr="disabled">{{ __('entry.schedule_visit') }}</x-hc.button></div>
             </form>
         </x-hc.drawer>
     @endif

@@ -44,7 +44,7 @@ const pages = (s) => ({
     'distributions.catalogue': '/distributions/catalogue', 'distributions.orphans': '/distributions/orphans', 'distributions.scales': '/distributions/scales',
     'distributions.needs': `/distributions/${s.center}/needs/${s.pendingDistribution}`, 'payouts.show': `/distributions/${s.center}/${s.pendingList}`,
     'payouts.show#draft': `/distributions/${s.center}/${s.draftList}`, 'payouts.show#closed': `/distributions/${s.center}/${s.closedList}`,
-    'families.index': '/families', 'families.index#empty': '/families?search=zzzzzz', 'families.active': '/families/active', 'families.aid': '/families/aid-history', 'families.create': '/families/create',
+    'families.index': '/families', 'families.index#empty': '/families?search=zzzzzz', 'families.active': '/families/active', 'families.aid': '/families/aid-history', 'families.create': '/families/create', 'entry.family': `/entry/${s.center}/${s.family}`,
     'families.map': '/families/map', 'families.show': `/families/${s.center}/${s.family}`, 'families.edit': `/families/${s.center}/${s.family}/edit`,
     'pages.index': '/pages', 'forms.index': '/forms', 'help': '/help', 'legacy-scores.rules': '/legacy-scores/rules', 'legacy-scores.show': `/legacy-scores/${s.center}/${s.score}`, 'lookups.index': '/lookups',
     'micro.check': '/micro-check', 'partner.home': '/my-distributions', 'partners.index': '/partners', 'people.index': '/people', 'people.create': `/people/create/${s.family}`,
@@ -61,8 +61,8 @@ const PAPER = (s) => ({ 'payouts.print': `/distributions/${s.center}/${s.pending
 const SKIP = { 'admin.audit.export': 'file', 'attachments.show': 'file', 'attachments.logo': 'image', 'budgets.export': 'file', 'distributions.needs.export': 'file', 'distributions.orphans.csv': 'file',
     'exports.table': 'file', 'families.cards': 'paper: the same sheet as families.card, for a whole partner', 'payouts.signature': 'image', 'records.export': 'file', 'reports.export': 'file', 'reports.finance.export': 'file', 'reports.finance.summary': 'file' };
 
-/** What may be pressed: it opens something and stores nothing. Anything else on a page is left alone. */
-const OPENS = String.raw`^(create\w*|edit\w*(\(.*\))?|open\w+(\(.*\))?|startEdit(\(.*\))?|startEnding|select(Tab)?\(.*\)|pick\(.*\)|choose\(.*\)|show\(.*\)|toggleEdit|addFor\(.*\)|\$set\('(tab|view|report|group|source)',.*\))$`;
+/** What may be pressed: it opens something and stores nothing (the entry page keeps a draft of the test account). Anything else on a page is left alone. */
+const OPENS = String.raw`^(create\w*|edit\w*(\(.*\))?|open\w+(\(.*\))?|startEdit(\(.*\))?|startEnding|select(Tab)?\(.*\)|pick\(.*\)|choose\(.*\)|show\(.*\)|toggle\(.*\)|addMember|toggleEdit|addFor\(.*\)|\$set\('(tab|view|report|group|source)',.*\))$`;
 const OPENS_ALPINE = String.raw`open\s*=\s*(true|!\s*open)|\bshow\(\)|nav = !nav|all = !all|KeyK|-filters'|attachments-|start\('(approve|close|unapprove|reopen|return)'|showModal`;
 
 // ---------------------------------------------------------------- the browser

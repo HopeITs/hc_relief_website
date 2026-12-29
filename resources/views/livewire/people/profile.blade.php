@@ -71,6 +71,8 @@
 
         @if($can['visits'])<livewire:visits.from-visit :center-id="$centerId" :person-id="$personId" :key="'from-visit-'.$personId.'-'.$profile['family_id']"/>@endif
 
+        @if($profile['family_id'] !== null && $can['families'])<section id="person-forms" aria-labelledby="person-forms-title"><h2 id="person-forms-title" class="file-section-title">{{ __('family-ui.forms') }}</h2><livewire:forms.family-panel :center-id="$centerId" :family-id="$profile['family_id']" :person-id="$personId" :key="'forms-'.$personId.'-'.$profile['family_id']"/></section>@endif
+
         <x-hc.card id="person-families" :title="__('people.sections.memberships')" flush>
             <div class="hc-table-wrap"><table class="hc-table stack"><thead><tr>
                 @foreach(['family_code', 'relation_id', 'is_receiver', 'joined_on', 'left_on'] as $f)<th scope="col">{{ __('people.fields.'.$f) }}</th>@endforeach

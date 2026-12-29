@@ -50,6 +50,11 @@ final class SiteSaver
             $this->need('families', array_column($extras, 'id'));
             $hashes['family_extras'] = $this->write($folder, 'family_extras', $extras);
             $counts['family_extras'] = ['new' => count($extras), 'edited' => 0];
+            // The follow-up date of a desktop complaint; a complaint entered on the site is among what is not covered.
+            $dates = DB::table('complaints')->whereNull('deleted_at')->whereNotNull('legacy_id')->whereNotNull('follow_up_on')->orderBy('id')->get(['id', 'follow_up_on'])->map(fn ($r) => (array) $r)->all();
+            $this->need('complaints', array_column($dates, 'id'));
+            $hashes['complaint_extras'] = $this->write($folder, 'complaint_extras', $dates);
+            $counts['complaint_extras'] = ['new' => count($dates), 'edited' => 0];
             foreach ($this->people() as $name => $list) {
                 $hashes[$name] = $this->write($folder, $name, $list);
             }

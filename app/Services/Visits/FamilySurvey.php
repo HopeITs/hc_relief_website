@@ -95,6 +95,47 @@ final class FamilySurvey
         return $rent === [] ? null : ['rent' => $rent, 'heirs' => $ids(self::INHERITED)];
     }
 
+    /** As on the desktop: choosing a home type (at $key of the form) empties the questions that do not apply to it. */
+    public function forHomeType(int $center, array $form, string $key, string $type): array
+    {
+        $house = $key === 'h.home_type_id';
+        if (! $house && ! preg_match('/\Agrids\.assets\.(\d+)\.home_type_id\z/', $key, $m)) {
+            return $form;
+        }
+        $rules = $this->housingRules($center);
+        if ($rules === null) {
+            return $form;
+        }
+        $empty = [];
+        if (! in_array($type, $rules['rent'], true)) {
+            $empty = $house ? ['h.home_description', 'h.home_denomination_id'] : ["grids.assets.{$m[1]}.rent_cost", "grids.assets.{$m[1]}.installment_cost"];
+            foreach ($house ? ['exp_6_home2', 'exp_6_12_home', 'aid_5_3_home'] : [] as $slot) {
+                foreach (self::SLOTS[$slot][5] as $field) {
+                    $empty[] = "s.{$slot}.{$field}";
+                }
+            }
+        }
+        if (! in_array($type, $rules['heirs'], true)) {
+            $empty[] = $house ? 'h.heirs_count' : "grids.assets.{$m[1]}.heirs_count";
+        }
+        foreach ($empty as $path) {
+            data_set($form, $path, '');
+        }
+
+        return $form;
+    }
+
+    /** The answers of a visit that is not recorded yet, in the shape of load(). */
+    public static function blank(): array
+    {
+        return ['household' => null, 'slots' => array_fill_keys(array_keys(self::SLOTS), null), 'grids' => array_fill_keys(array_keys(self::GRIDS), []), 'devices' => [], 'building' => []];
+    }
+
+    public static function blankRow(string $grid): array
+    {
+        return ['id' => ''] + array_fill_keys(array_keys(self::GRIDS[$grid][1]), '');
+    }
+
     public function __construct(private VisitService $visits, private AccountAuditTrail $audit) {}
 
     /** The list id of a question slot: from the desktop id, or (solar allowance) from an imported answer, else by its English name. */
@@ -362,6 +403,18 @@ final class FamilySurvey
 
             return count($changes);
         });
+    }
+
+    /** The question behind a path of the form (h.rooms_count, s.aid_4.amount, grids.assets.0.address). */
+    public static function label(string $path): string
+    {
+        $p = explode('.', $path);
+
+        return match ($p[0]) {
+            's' => __('survey.slots.'.$p[1]).' · '.__('survey.fields.'.$p[2]),
+            'grids' => __('survey.grids.'.$p[1]).' '.((int) $p[2] + 1).(isset($p[3]) ? ' · '.__('survey.fields.'.$p[3]) : ''),
+            default => __('survey.fields.'.$p[1]),
+        };
     }
 
     private function clean(int $center, array $current, array $form): array

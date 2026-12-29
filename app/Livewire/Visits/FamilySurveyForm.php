@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Visits;
 
+use App\Livewire\Concerns\KeepsOthersEdits;
 use App\Services\Visits\FamilySurvey;
 use App\Services\Visits\VisitService;
 use Illuminate\Support\Facades\Cache;
@@ -13,6 +14,8 @@ use Livewire\Component;
 /** The family page of a visit's questionnaire: desktop order, section bar, draft kept per account, copy of the previous visit. */
 class FamilySurveyForm extends Component
 {
+    use KeepsOthersEdits;
+
     #[Locked]
     public int $centerId = 0;
 
@@ -33,15 +36,42 @@ class FamilySurveyForm extends Component
     {
         $this->centerId = $center;
         $this->visitId = $visit;
-        $survey = app(FamilySurvey::class);
-        $this->form = $survey->form($survey->load(auth()->user(), $center, $visit));
+        $this->form = $this->seen = $this->storedForm();
         $draft = Cache::get($this->draftKey());
         if (is_array($draft) && $this->editable() && $draft['form'] !== $this->form) {
             $this->form = $draft['form'];
+            $this->seen = $draft['seen'] ?? $this->seen;
             $this->copiedFrom = $draft['copied_from'];
             $this->draftAt = $draft['at'];
             $this->dirty = true;
         }
+    }
+
+    protected function storedForm(): array
+    {
+        $survey = app(FamilySurvey::class);
+
+        return $survey->form($survey->load(auth()->user(), $this->centerId, $this->visitId));
+    }
+
+    protected function typedForm(): array
+    {
+        return $this->form;
+    }
+
+    protected function putForm(array $form): void
+    {
+        $this->form = $form;
+    }
+
+    protected function editedRecord(): array
+    {
+        return ['locks' => ['visits' => $this->visitId], 'subject' => ['visits', $this->visitId]];
+    }
+
+    protected function clashLabel(string $path): string
+    {
+        return FamilySurvey::label($path);
     }
 
     private function draftKey(): string
@@ -63,51 +93,19 @@ class FamilySurveyForm extends Component
             return;
         }
         if ($key !== null && filled($value)) {
-            $this->clearForHomeType($key, (string) $value);
+            $this->form = app(FamilySurvey::class)->forHomeType($this->centerId, $this->form, $key, (string) $value);
         }
         $this->dirty = true;
-        Cache::put($this->draftKey(), ['form' => $this->form, 'copied_from' => $this->copiedFrom, 'at' => now()->format('Y-m-d H:i')], now()->addDays(7));
-    }
-
-    /** As on the desktop: choosing a home type empties the questions that do not apply to it. */
-    private function clearForHomeType(string $key, string $type): void
-    {
-        $house = $key === 'h.home_type_id';
-        if (! $house && ! preg_match('/\Agrids\.assets\.(\d+)\.home_type_id\z/', $key, $m)) {
-            return;
-        }
-        $rules = app(FamilySurvey::class)->housingRules($this->centerId);
-        if ($rules === null) {
-            return;
-        }
-        if (! in_array($type, $rules['rent'], true)) {
-            if ($house) {
-                $this->form['h']['home_description'] = $this->form['h']['home_denomination_id'] = '';
-                foreach (['exp_6_home2', 'exp_6_12_home', 'aid_5_3_home'] as $slot) {
-                    foreach (FamilySurvey::SLOTS[$slot][5] as $field) {
-                        $this->form['s'][$slot][$field] = '';
-                    }
-                }
-            } else {
-                $this->form['grids']['assets'][(int) $m[1]]['rent_cost'] = $this->form['grids']['assets'][(int) $m[1]]['installment_cost'] = '';
-            }
-        }
-        if (! in_array($type, $rules['heirs'], true)) {
-            if ($house) {
-                $this->form['h']['heirs_count'] = '';
-            } else {
-                $this->form['grids']['assets'][(int) $m[1]]['heirs_count'] = '';
-            }
-        }
+        Cache::put($this->draftKey(), ['form' => $this->form, 'seen' => $this->seen, 'copied_from' => $this->copiedFrom, 'at' => now()->format('Y-m-d H:i')], now()->addDays(7));
     }
 
     public function discardDraft(): void
     {
         Cache::forget($this->draftKey());
-        $survey = app(FamilySurvey::class);
-        $this->form = $survey->form($survey->load(auth()->user(), $this->centerId, $this->visitId));
+        $this->form = $this->seen = $this->storedForm();
         $this->copiedFrom = $this->draftAt = null;
         $this->dirty = false;
+        $this->clashes = [];
         $this->resetValidation();
     }
 
@@ -128,7 +126,7 @@ class FamilySurveyForm extends Component
     public function addRow(string $grid): void
     {
         abort_unless(isset(FamilySurvey::GRIDS[$grid]) && $this->editable(), 403);
-        $this->form['grids'][$grid][] = ['id' => ''] + array_fill_keys(array_keys(FamilySurvey::GRIDS[$grid][1]), '');
+        $this->form['grids'][$grid][] = FamilySurvey::blankRow($grid);
         $this->updatedForm();
     }
 
@@ -150,7 +148,10 @@ class FamilySurveyForm extends Component
     {
         $this->resetValidation();
         try {
-            $changed = app(FamilySurvey::class)->save(auth()->user(), $this->centerId, $this->visitId, $this->form, $this->copiedFrom);
+            $changed = 0;
+            $saved = $this->saveOver(function () use (&$changed): void {
+                $changed = app(FamilySurvey::class)->save(auth()->user(), $this->centerId, $this->visitId, $this->form, $this->copiedFrom);
+            });
         } catch (ValidationException $e) {
             foreach ($e->errors() as $key => $messages) {
                 $this->addError('form.'.$key, $messages[0]);
@@ -159,9 +160,13 @@ class FamilySurveyForm extends Component
 
             return;
         }
+        if (! $saved) {
+            $this->updatedForm();
+
+            return;
+        }
         Cache::forget($this->draftKey());
-        $survey = app(FamilySurvey::class);
-        $this->form = $survey->form($survey->load(auth()->user(), $this->centerId, $this->visitId));
+        $this->form = $this->seen = $this->storedForm();
         $this->copiedFrom = $this->draftAt = null;
         $this->dirty = false;
         session()->flash('survey_status', $changed ? __('survey.saved') : __('survey.nothing'));
@@ -181,7 +186,7 @@ class FamilySurveyForm extends Component
             $lists[$table] = DB::table($table)->orderBy('sort_order')->orderBy('id')->get(['id', 'name_ar', 'name_en', 'is_active'])->map(fn ($r) => (array) $r)->keyBy('id')->all();
         }
 
-        return view('livewire.visits.family-survey', ['data' => $data, 'editable' => $editable, 'compare' => $compare, 'previous' => $previous, 'lists' => $lists, 'rules' => $survey->housingRules($this->centerId),
+        return view('livewire.visits.family-survey', ['clashRows' => $this->clashRows(), 'data' => $data, 'editable' => $editable, 'compare' => $compare, 'previous' => $previous, 'lists' => $lists, 'rules' => $survey->housingRules($this->centerId),
             'working' => $editable ? $survey->workingMembers($this->centerId, $this->visitId) : 0]);
     }
 }

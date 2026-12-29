@@ -77,6 +77,7 @@ final class SiteRestorer
             }
             $this->finishLater();
             $this->familyExtras($this->load('family_extras'));
+            $this->complaintDates(isset($save['hashes']['complaint_extras']) ? $this->load('complaint_extras') : []); // a save made before the date existed
             $this->files(array_intersect_key($save['files'], $this->paths), $dry, $copied);
             $go = ! $dry && ($skipProblems || $this->problems === []);
             $go ? DB::commit() : DB::rollBack();
@@ -444,6 +445,23 @@ final class SiteRestorer
             }
             $write === [] || DB::table('families')->where('id', $id)->update($write);
             $this->counts['family_extras'][$write === [] ? 'there' : 'changed']++;
+        }
+    }
+
+    /** The follow-up dates of desktop complaints; one given here meanwhile stays. */
+    private function complaintDates(array $rows): void
+    {
+        $this->counts['complaint_extras'] = ['added' => 0, 'changed' => 0, 'there' => 0, 'before' => 0, 'differs' => 0, 'left' => 0];
+        foreach ($rows as $row) {
+            $id = $this->person('complaints', (int) $row['id']);
+            if ($id === null) {
+                $this->problem('complaint_extras: the complaint with desktop number '.($this->people['complaints'][$row['id']]['legacy_id'] ?? '?').' cannot be found here');
+                $this->counts['complaint_extras']['left']++;
+
+                continue;
+            }
+            $done = DB::table('complaints')->where('id', $id)->whereNull('follow_up_on')->update(['follow_up_on' => $row['follow_up_on']]);
+            $this->counts['complaint_extras'][$done > 0 ? 'changed' : 'there']++;
         }
     }
 

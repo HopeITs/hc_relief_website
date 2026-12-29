@@ -22,6 +22,23 @@ final class PersonData
 
     public const EDUCATION = ['education_level_id', 'education_type_id', 'education_field_id', 'note'];
 
+    /** The person form (identity, membership, status, marital, educations) in the sections PersonService accepts; no membership when the person has no family. */
+    public static function fromForm(array $form, bool $contacts, bool $inFamily = true): array
+    {
+        $person = $form['identity'];
+        $person['is_educated'] = ($person['is_educated'] ?? '') === '' ? null : (bool) (int) $person['is_educated'];
+        if (! $contacts) {
+            unset($person['national_number']);
+        }
+        $input = ['person' => $person, 'marital' => $form['marital'], 'educations' => $form['educations']];
+        if ($inFamily) {
+            $input['membership'] = ['relation_id' => $form['membership']['relation_id'] ?? null, 'is_receiver' => (bool) ($form['membership']['is_receiver'] ?? false), 'joined_on' => $form['membership']['joined_on'] ?? null];
+            $input['status'] = $form['status'];
+        }
+
+        return $input;
+    }
+
     public static function clean(array $input): array
     {
         return array_map(fn ($value) => is_string($value) ? (trim($value) === '' ? null : trim($value)) : $value, $input);

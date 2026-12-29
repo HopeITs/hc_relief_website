@@ -27,6 +27,7 @@
     <div class="hc-guided" x-data="{ dirty: false }" x-on:input="dirty = true" x-on:change="dirty = true" x-on:submit="dirty = false" x-on:beforeunload.window="if (dirty) { $event.preventDefault(); $event.returnValue = ''; }" x-on:form-errors.window="dirty = true; setTimeout(() => $el.querySelector('.hc-error')?.closest('.hc-field, div')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 150)">
     <x-hc.guide-rail :guide="$guide"><x-hc.button icon="check" type="submit" form="person-form" wire:loading.attr="disabled" wire:target="save" style="margin-block-start:12px;inline-size:100%">{{ __('people.save') }}</x-hc.button></x-hc.guide-rail>
     <form id="person-form" wire:submit="save" class="people-sections hc-guided-form" autocomplete="off" novalidate>
+        <x-entry.clashes :rows="$clashRows" :by="$clashBy"/>
         @if($errors->any())<x-hc.alert type="danger">{{ __('people.fix_errors') }}</x-hc.alert>@endif
 
         <x-hc.card id="step-person" :title="__('people.sections.person')">

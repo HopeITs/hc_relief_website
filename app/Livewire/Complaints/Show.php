@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Complaints;
 
+use App\Livewire\Concerns\KeepsOthersEdits;
 use App\Services\Attachments\AttachmentStore;
 use App\Services\Complaints\ComplaintService;
 use Livewire\Attributes\Locked;
@@ -11,6 +12,8 @@ use Livewire\Component;
 /** T23: one complaint: details, edit, status changes with the decision note, assignment, follow-up notes, timeline and attachments. Rules are in ComplaintService. */
 class Show extends Component
 {
+    use KeepsOthersEdits;
+
     #[Locked]
     public int $centerId = 0;
 
@@ -27,12 +30,15 @@ class Show extends Component
 
     public string $assignTo = '';
 
+    public string $followUpOn = '';
+
     public function mount(int $center, int $complaint): void
     {
         $row = $this->service()->find(auth()->user(), $center, $complaint);
         $this->centerId = $center;
         $this->complaintId = $complaint;
         $this->assignTo = (string) ($row->assigned_to ?? '');
+        $this->followUpOn = (string) $row->follow_up_on;
     }
 
     private function service(): ComplaintService
@@ -44,15 +50,45 @@ class Show extends Component
     {
         $row = $this->service()->find(auth()->user(), $this->centerId, $this->complaintId, 'complaints.manage');
         abort_if($row->status === 'closed', 422);
-        $this->form = ['received_on' => (string) $row->received_on, 'description' => (string) $row->description, 'is_priority' => (bool) $row->is_priority, 'within_criteria' => $row->within_criteria, 'outcome' => (string) $row->outcome];
+        $this->form = $this->seen = $this->storedForm();
+        $this->clashes = [];
         $this->resetValidation();
         $this->editing = true;
+    }
+
+    protected function storedForm(): array
+    {
+        $row = $this->service()->find(auth()->user(), $this->centerId, $this->complaintId, 'complaints.manage');
+
+        return ['received_on' => (string) $row->received_on, 'description' => (string) $row->description, 'is_priority' => (bool) $row->is_priority, 'within_criteria' => $row->within_criteria, 'outcome' => (string) $row->outcome];
+    }
+
+    protected function typedForm(): array
+    {
+        return $this->form;
+    }
+
+    protected function putForm(array $form): void
+    {
+        $this->form = $form;
+    }
+
+    protected function editedRecord(): array
+    {
+        return ['locks' => ['complaints' => $this->complaintId], 'subject' => ['complaints', $this->complaintId]];
+    }
+
+    protected function clashLabel(string $path): string
+    {
+        return __('complaints.'.($path === 'is_priority' ? 'priority' : $path));
     }
 
     public function save(): void
     {
         $this->resetValidation();
-        $this->service()->update(auth()->user(), $this->centerId, $this->complaintId, $this->form);
+        if (! $this->saveOver(fn () => $this->service()->update(auth()->user(), $this->centerId, $this->complaintId, $this->form))) {
+            return;
+        }
         $this->editing = false;
         session()->flash('complaints_status', __('complaints.saved'));
     }
@@ -60,6 +96,7 @@ class Show extends Component
     public function cancel(): void
     {
         $this->editing = false;
+        $this->clashes = [];
         $this->resetValidation();
     }
 
@@ -85,6 +122,13 @@ class Show extends Component
         session()->flash('complaints_status', __('complaints.assigned'));
     }
 
+    public function saveFollowUp(): void
+    {
+        $this->resetValidation();
+        $this->service()->followUp(auth()->user(), $this->centerId, $this->complaintId, $this->followUpOn);
+        session()->flash('complaints_status', __('complaints.follow_up_saved'));
+    }
+
     #[On('attachments-changed')]
     public function attachmentsChanged(): void {}
 
@@ -96,6 +140,7 @@ class Show extends Component
         $canManage = $service->can($user, $this->centerId);
 
         return view('livewire.complaints.show', [
+            'clashRows' => $this->clashRows(), 'late' => $row->status !== 'closed' && $row->follow_up_on !== null && $row->follow_up_on < now()->toDateString(),
             'c' => $row, 'canManage' => $canManage, 'updates' => $service->updates($user, $this->centerId, $this->complaintId),
             'assignees' => $canManage ? $service->assignees($user, $this->centerId) : collect(),
             'next' => $canManage ? array_values(array_filter(ComplaintService::STATUSES, fn ($s) => in_array($s, ['new' => ['under_review', 'closed'], 'under_review' => ['closed'], 'closed' => ['under_review']][$row->status], true))) : [],

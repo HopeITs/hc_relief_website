@@ -58,6 +58,7 @@ class SiteSaveTest extends TestCase
             $person = $this->add('people', ['legacy_id' => $legacy, 'first_name' => 'رب'.$legacy, 'last_name' => 'عائلة', 'national_number' => '0101000000'.$legacy], false);
             $this->add('family_members', ['legacy_id' => $legacy, 'family_id' => $family, 'person_id' => $person, 'is_receiver' => true], false);
         }
+        $this->add('complaints', ['legacy_id' => 9, 'family_id' => $this->family(1), 'received_on' => '2026-09-01', 'description' => 'شكوى قديمة'], false);
         $distribution = $this->add('distributions', ['legacy_id' => 5, 'name' => 'قديمة', 'kind' => 'cash', 'program_id' => $program, 'payout_scale_id' => $scale, 'distributed_on' => '2026-10-01'], false);
         $list = $this->add('distribution_partners', ['legacy_id' => 7, 'distribution_id' => $distribution, 'partner_program_id' => $link], false);
         foreach ([1, 2] as $legacy) {
@@ -106,6 +107,7 @@ class SiteSaveTest extends TestCase
         // On desktop rows: a receipt, and a printed card.
         DB::table('payout_list_items')->where('legacy_id', 101)->update(['is_received' => true, 'received_at' => '2026-12-06 10:00:00', 'received_by' => $this->admin->id, 'receipt_method' => 'manual', 'updated_by' => $this->admin->id, 'updated_at' => now()]);
         DB::table('families')->where('legacy_id', 1)->update(['qr_token' => 'printed-card']);
+        DB::table('complaints')->where('legacy_id', 9)->update(['follow_up_on' => '2027-01-10']);
 
         $limited = $this->account('hama', 'data_entry', $this->center);
         foreach ([['city_id' => $city], ['program_id' => (int) DB::table('programs')->orderBy('id')->value('id')]] as $limit) {
@@ -117,7 +119,7 @@ class SiteSaveTest extends TestCase
     private function reload(bool $files = true): void
     {
         Schema::disableForeignKeyConstraints();
-        foreach (['form_answers', 'family_members', 'people', 'families', ...array_reverse(array_diff(array_keys(SiteTables::TABLES), ['cities', 'programs', 'partner_groups', 'item_categories', 'attachment_categories']))] as $table) {
+        foreach (['form_answers', 'complaints', 'family_members', 'people', 'families', ...array_reverse(array_diff(array_keys(SiteTables::TABLES), ['cities', 'programs', 'partner_groups', 'item_categories', 'attachment_categories']))] as $table) {
             DB::table($table)->delete();
         }
         Schema::enableForeignKeyConstraints();
@@ -146,6 +148,7 @@ class SiteSaveTest extends TestCase
             'targets' => $rows(DB::table('distribution_targets as t')->join('families as fa', 'fa.id', '=', 't.family_id')->join('distribution_partners as dp', 'dp.id', '=', 't.distribution_partner_id')->select('fa.code', 'dp.title', 't.source')),
             'files' => $rows(DB::table('attachments as a')->join('distribution_partners as dp', 'dp.id', '=', 'a.distribution_partner_id')->select('a.original_name', 'a.file_path', 'dp.title')),
             'limits' => $rows(DB::table('account_data_scopes as s')->join('accounts as u', 'u.id', '=', 's.account_id')->leftJoin('cities as c', 'c.id', '=', 's.city_id')->leftJoin('programs as p', 'p.id', '=', 's.program_id')->select('u.username', 'c.code', 'p.name_ar')),
+            'follow-ups' => $rows(DB::table('complaints')->select('legacy_id', 'follow_up_on')),
             'cards' => $rows(DB::table('families')->select('code', 'qr_token')),
         ];
     }

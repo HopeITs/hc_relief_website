@@ -22,6 +22,7 @@ use Illuminate\Validation\ValidationException;
  *    documented decision) and a studied "within criteria" answer; closing records resolved_at and resolved_by, reopening clears them.
  *  - a closed complaint is read-only except for reopening.
  *  - the assignee must be an active account holding complaints.manage in the center.
+ *  - an open complaint may carry a follow-up date (follow_up_on), not before the day it was received; it is shown as late once passed.
  *  - every change writes a timeline row and an audit event, and runs in one transaction with the row locked.
  * System lines of the timeline are stored as `sys:<what>:<value>` and translated when shown, so they follow the reader's language.
  */
@@ -94,10 +95,13 @@ final class ComplaintService
             'is_priority' => ['boolean'],
             'within_criteria' => ['nullable', 'in:'.implode(',', self::WITHIN)],
             'outcome' => ['nullable', 'string', 'max:255'],
-        ];
-        $data = Validator::make($input, $rules, [], [
+        ] + ($creating ? ['follow_up_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:received_on', 'before:2100-01-01']] : []);
+        $data = Validator::make($input, $rules, ['follow_up_on.*' => __('complaints.error_follow_up')], [
             'received_on' => __('complaints.received_on'), 'description' => __('complaints.description'), 'outcome' => __('complaints.outcome'),
         ])->validate();
+        if ($creating) {
+            $data['follow_up_on'] = $data['follow_up_on'] ?? null ?: null;
+        }
         $data['is_priority'] = (bool) ($data['is_priority'] ?? false);
         $data['description'] = trim($data['description']);
         $data['outcome'] = isset($data['outcome']) && trim($data['outcome']) !== '' ? trim($data['outcome']) : null;
@@ -126,7 +130,7 @@ final class ComplaintService
                 'created_by' => $actor->id, 'updated_by' => $actor->id, 'created_at' => now(), 'updated_at' => now()]);
             $this->timeline($center, $id, $actor->id, 'sys:created', 'new');
             $assignee && $this->timeline($center, $id, $actor->id, 'sys:assigned:'.DB::table('accounts')->where('id', $assignee)->value('name'));
-            $this->audit->record($actor->id, 'complaints.created', 'succeeded', $center, 'complaints', $id, AccountAuditTrail::changes([], ['family_id' => $family, 'status' => 'new', 'within_criteria' => $data['within_criteria'], 'is_priority' => $data['is_priority']]));
+            $this->audit->record($actor->id, 'complaints.created', 'succeeded', $center, 'complaints', $id, AccountAuditTrail::changes([], ['family_id' => $family, 'status' => 'new', 'within_criteria' => $data['within_criteria'], 'is_priority' => $data['is_priority'], 'follow_up_on' => $data['follow_up_on']]));
 
             return $id;
         });
@@ -222,6 +226,27 @@ final class ComplaintService
             DB::table('complaints')->where('id', $id)->update(['assigned_to' => $assignee, 'updated_by' => $actor->id, 'updated_at' => now()]);
             $this->timeline($center, $id, $actor->id, $assignee === null ? 'sys:unassigned' : 'sys:assigned:'.DB::table('accounts')->where('id', $assignee)->value('name'));
             $this->audit->record($actor->id, 'complaints.assigned', 'succeeded', $center, 'complaints', $id, AccountAuditTrail::changes(['assigned_to' => $row->assigned_to], ['assigned_to' => $assignee]));
+        });
+    }
+
+    /** Sets or clears the day to follow the complaint up. */
+    public function followUp(Account $actor, int $center, int $id, ?string $date): void
+    {
+        $this->authorize($actor, $center, 'complaints.manage');
+        $date = blank($date) ? null : $date;
+        DB::transaction(function () use ($actor, $center, $id, $date) {
+            $row = $this->find($actor, $center, $id, 'complaints.manage', lock: true);
+            abort_if($row->status === 'closed', 422);
+            $day = $date === null ? null : \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+            if ($date !== null && (! $day || $day->format('Y-m-d') !== $date || $date < (string) $row->received_on || $date >= '2100-01-01')) {
+                throw ValidationException::withMessages(['follow_up_on' => __('complaints.error_follow_up')]);
+            }
+            $changes = AccountAuditTrail::changes(['follow_up_on' => $row->follow_up_on], ['follow_up_on' => $date]);
+            if ($changes === null) {
+                return;
+            }
+            DB::table('complaints')->where('id', $id)->update(['follow_up_on' => $date, 'updated_by' => $actor->id, 'updated_at' => now()]);
+            $this->audit->record($actor->id, 'complaints.follow_up_set', 'succeeded', $center, 'complaints', $id, $changes);
         });
     }
 

@@ -7,7 +7,7 @@
         @include('livewire.visits.survey.yesno', ['path' => $p, 'label' => __($field === 'is_used' ? 'survey.person.fields.is_used' : 'survey.fields.is_received'), 'wide' => true, 'compare' => $compare, 'editable' => $editable])
         @break
     @case('aid_source_id') @case('aid_period_id')
-        @include('livewire.visits.survey.select', ['path' => $p, 'label' => __('survey.fields.'.$field), 'options' => $opts($field === 'aid_source_id' ? 'aid_sources' : 'aid_periods', data_get($this->form, $p)), 'compare' => $compare, 'editable' => $editable])
+        @include('livewire.visits.survey.select', ['path' => $p, 'label' => __('survey.fields.'.$field), 'options' => $opts($field === 'aid_source_id' ? 'aid_sources' : 'aid_periods', data_get($form, $p)), 'compare' => $compare, 'editable' => $editable])
         @break
     @case('frequency')
         @include('livewire.visits.survey.select', ['path' => $p, 'label' => __('survey.fields.frequency'), 'options' => __('survey.options.frequency'), 'compare' => $compare, 'editable' => $editable])

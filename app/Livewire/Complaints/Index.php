@@ -5,9 +5,11 @@ namespace App\Livewire\Complaints;
 use App\Livewire\Concerns\WithTable;
 use App\Services\AccountAccess;
 use App\Services\Complaints\ComplaintService;
+use App\Support\DataScope;
+use App\Support\FamilyCodes;
 use App\Support\TableTools\TableQuery;
 use App\Tables\ComplaintsTable;
-use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /** T23: the complaints list with a tab and a counter per status, a "mine" filter and a quick start from a family code. Rules are in ComplaintService. */
@@ -18,6 +20,10 @@ class Index extends Component
     public int $startCenter = 0;
 
     public string $startCode = '';
+
+    /** The window of a new complaint is open. */
+    #[Locked]
+    public bool $adding = false;
 
     public function mount(): void
     {
@@ -37,13 +43,27 @@ class Index extends Component
         $this->resetPage();
     }
 
+    public function openNew(): void
+    {
+        abort_unless(app(ComplaintService::class)->can(auth()->user(), $this->startCenter), 403);
+        $this->resetErrorBag('startCode');
+        $this->startCode = '';
+        $this->adding = true;
+    }
+
+    public function close(): void
+    {
+        $this->adding = false;
+    }
+
     public function start(): void
     {
         $this->resetErrorBag('startCode');
         abort_unless(app(ComplaintService::class)->can(auth()->user(), $this->startCenter), 403);
-        $family = DB::table('families')->where('center_id', $this->startCenter)->where('code', trim($this->startCode))->whereNull('deleted_at')->value('id');
+        $family = FamilyCodes::resolve($this->startCenter, $this->startCode);
         if ($family === null) {
-            $this->addError('startCode', __('complaints.family_not_found'));
+            $this->adding = true; // the message stands in the window
+            $this->addError('startCode', __(DataScope::everything(fn () => FamilyCodes::resolve($this->startCenter, $this->startCode)) !== null ? 'scope.family_registered' : 'complaints.family_not_found'));
 
             return;
         }

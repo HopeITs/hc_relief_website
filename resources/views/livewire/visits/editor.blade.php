@@ -7,6 +7,7 @@
     <div class="hc-guided" x-data="{ dirty: false }" x-on:input="dirty = true" x-on:change="dirty = true" x-on:submit="dirty = false" x-on:beforeunload.window="if (dirty) { $event.preventDefault(); $event.returnValue = ''; }" x-on:form-errors.window="dirty = true; setTimeout(() => $el.querySelector('.hc-error')?.closest('.hc-field, div')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 150)">
     <x-hc.guide-rail :guide="$guide"><x-hc.button icon="check" type="submit" form="visit-form" wire:loading.attr="disabled" wire:target="save" class="visit-rail-save">{{ __('visits.save') }}</x-hc.button></x-hc.guide-rail>
     <form id="visit-form" wire:submit="save" class="visit-sections hc-guided-form" novalidate>
+        <x-entry.clashes :rows="$clashRows" :by="$clashBy"/>
         <x-hc.card id="step-details" :title="__('visits.details')"><div class="visit-grid">
             <x-hc.field :label="__('visits.fields.visit_type_id')" for="visit-type" :error="$errors->first('visit_type_id')" required>
                 <select id="visit-type" class="hc-select" wire:model.live="form.visit_type_id" required>@foreach($lookups['types'] as $o)<option value="{{ $o['id'] }}">{{ $label($o) }}{{ !$o['is_active'] ? ' · '.__('visits.inactive') : '' }}</option>@endforeach</select></x-hc.field>

@@ -13,7 +13,10 @@ return [
     'assign' => 'Assign', 'add_note' => 'New follow-up', 'add_note_button' => 'Add follow-up', 'timeline' => 'Timeline',
     'sys_created' => 'Complaint recorded', 'sys_status' => 'Status changed to “:status”', 'sys_within' => 'Criteria decision: :value', 'sys_assigned' => 'Assigned to :name', 'sys_unassigned' => 'Assignment removed',
     'error_close_note' => 'Write the decision note before closing.', 'error_close_studied' => 'Set “within criteria” (yes or no) before closing.', 'error_reopen_note' => 'Write the reason for reopening.', 'error_note' => 'Write a note of at most 2000 characters.', 'error_assignee' => 'The assignee must be an active account that can manage complaints.',
+    'no_updates' => 'No follow-ups yet.',
     'empty' => 'No complaints.',
     'report_title' => 'Complaints report', 'report_intro' => 'Complaint figures by year received. Every table breaks down the same total.', 'total' => 'Total', 'received_total' => 'Total (with a received date)', 'priority_open' => 'Open priority', 'benefited' => 'Ended in a benefit', 'avg_days' => 'Average days to close',
     'by_status' => 'By status', 'by_within' => 'By criteria decision', 'by_month' => 'By month', 'by_assignee' => 'By assignee', 'open' => 'Open', 'closed' => 'Closed',
+    'follow_up_on' => 'Follow-up date', 'follow_up_set' => 'Save date', 'follow_up_saved' => 'Follow-up date saved.', 'follow_up_late' => 'Late', 'follow_up_hint' => 'Leave it empty to remove the date.',
+    'follow_ups' => ['late' => 'Late', 'week' => 'Within 7 days', 'none' => 'No date'], 'error_follow_up' => 'Choose a valid date, not before the complaint was received.', 'new_hint' => 'Type the family code, then the complaint form opens.', 'next' => 'Next', 'details' => 'Complaint details', 'decision' => 'Decision and status', 'follow' => 'Assignment and follow-up',
 ];

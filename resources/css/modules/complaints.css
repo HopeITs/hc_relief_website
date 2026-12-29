@@ -1,0 +1,27 @@
+/* R15: complaints. */
+.complaint-screen, .complaint-sections > * { min-width: 0; }
+.complaint-sections { display: grid; gap: 20px; }
+.complaint-actions, .complaint-badges, .complaint-states { display: flex; flex-wrap: wrap; gap: 8px; }
+.complaint-states { margin-block-end: 12px; }
+.complaint-notice { margin-block-end: 16px; }
+.complaint-form { display: grid; gap: 16px; }
+.complaint-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px; }
+.complaint-line { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.complaint-line > .hc-field { flex: 1 1 170px; min-width: 0; }
+.complaint-text { margin: 14px 0; white-space: pre-line; overflow-wrap: anywhere; }
+.complaint-timeline { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.complaint-timeline li + li { padding-block-start: 12px; border-block-start: 1px solid var(--line); }
+.complaint-timeline p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.complaint-report-table { margin-block-start: 16px; }
+
+/* R13: someone else changed the same record. */
+.entry-clash { display: grid; gap: 12px; margin-block-end: 18px; padding: 16px 18px; border: 1px solid var(--warn); border-radius: var(--radius-sm); background: var(--surface); }
+.entry-clash h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 1.05rem; }
+.entry-clash h2 svg { color: var(--warn); }
+.entry-clash p { margin: 0; }
+.entry-clash ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.entry-clash li { display: grid; gap: 8px; padding-block-start: 12px; border-block-start: 1px solid var(--line); }
+.entry-clash dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.entry-clash dt { color: var(--muted); font-size: .85rem; }
+.entry-clash dd { margin: 0; font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
+.entry-clash-actions { display: flex; flex-wrap: wrap; gap: 8px; }

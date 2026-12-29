@@ -22,7 +22,7 @@
             <x-reports.bars :rows="array_map(fn ($m, $n) => [\Illuminate\Support\Carbon::create(2000, $m, 1)->locale(app()->getLocale())->translatedFormat('F'), $n], array_keys($report['by_month']), array_values($report['by_month']))" :caption="__('complaints.by_month')"/>
         </x-reports.card>
     </div>
-    <x-hc.card flush style="margin-block-start:16px"><div class="hc-table-wrap"><table class="hc-table stack"><caption class="sr-only">{{ __('complaints.by_assignee') }}</caption>
+    <x-hc.card flush class="complaint-report-table"><div class="hc-table-wrap"><table class="hc-table stack"><caption class="sr-only">{{ __('complaints.by_assignee') }}</caption>
         <thead><tr><th scope="col">{{ __('complaints.assignee') }}</th><th scope="col" class="num">{{ __('complaints.total') }}</th><th scope="col" class="num">{{ __('complaints.open') }}</th><th scope="col" class="num">{{ __('complaints.closed') }}</th><th scope="col" class="num">{{ __('complaints.avg_days') }}</th></tr></thead>
         <tbody>@forelse($report['by_assignee'] as $a)<tr wire:key="as-{{ $a->id ?? 'none' }}"><td data-label="{{ __('complaints.assignee') }}">{{ $a->name ?: __('complaints.unassigned') }}</td><td class="num" data-label="{{ __('complaints.total') }}">{{ $a->total }}</td><td class="num" data-label="{{ __('complaints.open') }}">{{ $a->open }}</td><td class="num" data-label="{{ __('complaints.closed') }}">{{ $a->closed }}</td><td class="num" data-label="{{ __('complaints.avg_days') }}">{{ $a->avg_days ?? '—' }}</td></tr>@empty<tr><td colspan="5"><x-hc.empty :title="__('complaints.empty')" icon="clipboard"/></td></tr>@endforelse</tbody></table></div></x-hc.card>
 </div>
