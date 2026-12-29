@@ -29,8 +29,11 @@ class DistributionListsTest extends TestCase
         $list('نيسان', '2026-04-10');
 
         $page = Livewire::actingAs($admin)->test(Directory::class)->assertSee('آذار')->assertSee('نيسان')->assertSee(__('distributions.lists_title'))
-            ->set('month', '3')->assertSee('جهة الاختبار')->assertSee(__('distributions.export_filtered'));
+            ->set('month', '3')->assertSee('جهة الاختبار')->assertSee(__('distributions.export_all'))->assertSeeHtml("export('xlsx', false)")->assertSeeHtml("export('pdf', false)");
         $this->assertSame(1, $page->viewData('rows')->total());
+        // The same two buttons act on the picked lists once one is ticked.
+        $page->set('selected', [(string) $march])->assertSee(__('distributions.export_picked', ['count' => 1]))->assertSeeHtml("export('xlsx', true)")->assertSeeHtml("export('pdf', true)")
+            ->call('export', 'xlsx', true)->assertRedirectContains('lists%5B0%5D='.$march);
 
         $base = "/ar/reports/finance/export?center={$center}";
         $this->actingAs($admin)->get($base.'&all=1')->assertOk();

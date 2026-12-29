@@ -1,13 +1,36 @@
-@once
-<style>
+/* R21: the partners, the file of one, their balances, every list, and payout rows without a family. */
+.page-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-block-end: 16px; }
+.page-tabs .hc-btn { border-color: var(--field-border); }
+.page-tabs [aria-current] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+
+.partner-name { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.partner-name img, .partner-letter { flex: none; inline-size: 36px; block-size: 36px; border-radius: var(--radius-sm); background: var(--surface); object-fit: contain; }
+.partner-letter { display: inline-grid; place-items: center; background: var(--surface-2); color: var(--ink); font-weight: 600; }
+.partner-name small { display: block; color: var(--muted); font-size: .85rem; }
+.partner-file { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.partner-file > .is-wide { grid-column: 1 / -1; }
+.partner-file h2 { margin: 0; font-size: 1.1rem; font-weight: 700; }
+.partner-links { display: grid; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+.partner-links li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); }
+.partner-links li > div:first-child { min-width: 0; }
+.partner-end { justify-content: space-between; }
+.partner-logo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.partner-logo img { inline-size: 96px; block-size: 96px; object-fit: contain; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+
+.lists-export { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding: 12px 16px; border-block-end: 1px solid var(--line); }
+.lists-export .hc-field { flex: 0 1 220px; }
+.lists-export > p { flex: 1 0 100%; margin: 0; }
+.orphan-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.orphan-tools .hc-field { flex: 1 1 200px; min-width: 0; }
+.orphan-tools form { flex: 2 1 320px; }
+.orphan-code { display: flex; gap: 8px; }
+.orphan-code .hc-input { max-width: 150px; }
+.orphan-problems { margin: 0; padding-inline-start: 18px; }
+@media (max-width: 767px) { .partner-file { grid-template-columns: minmax(0, 1fr); } }
+
+/* The balances of the partners and the yearly statement of one. */
 .balances-screen{min-width:0}
 .balances-screen .balance-heading{gap:20px;align-items:flex-end}
-.balances-screen .balance-controls{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
-.balances-screen .balance-controls .hc-field{min-width:100px}
-.balances-screen .balance-controls .hc-badge{align-self:center}
-.balances-screen .balance-breadcrumb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--muted);font-size:.875rem;margin-block-end:12px}
-.balances-screen .balance-breadcrumb button{min-height:44px;background:none;border:0;padding:0;font:inherit;color:var(--muted);cursor:pointer}
-.balances-screen .balance-breadcrumb button:hover{color:var(--brand)}
 .balances-screen .balance-period{font-size:1rem;font-weight:400;color:var(--muted);margin-inline-start:8px}
 .balances-screen .balance-notice{margin-block:16px}
 .balances-screen .balance-statement{padding-block-end:24px;border-block-end:1px solid var(--line);margin-block-end:8px}
@@ -20,11 +43,7 @@
 .balances-screen .balance-closing{grid-column:1/-1;border:0;padding-block-start:24px;padding-block-end:0;gap:10px 24px}
 .balances-screen .balance-closing dt{font-size:1rem;font-weight:700;color:var(--ink)}
 .balances-screen .balance-closing dd{font-size:2rem;font-weight:700}
-.balances-screen .balance-tabs{display:flex;gap:24px;overflow-x:auto;border-block-end:1px solid var(--line);margin-block-start:20px}
-.balances-screen .balance-tabs button{min-height:48px;flex-shrink:0;padding:12px 0;border:0;border-block-end:3px solid transparent;background:none;color:var(--muted);font:inherit;cursor:pointer}
-.balances-screen .balance-tabs button:hover{color:var(--ink)}
-.balances-screen .balance-tabs button[aria-selected=true]{border-block-end-color:var(--brand);color:var(--brand);font-weight:700}
-.balances-screen .balance-tabs button:focus-visible,.balances-screen .balance-breadcrumb button:focus-visible{outline:2px solid var(--brand);outline-offset:-2px;border-radius:var(--radius-sm)}
+.balances-screen .balance-tabs{margin-block:20px 0}
 .balances-screen .balance-panel{padding-block-start:24px;min-width:0}
 .balances-screen [hidden]{display:none!important}
 .balances-screen .balance-panel h2,.balances-screen .balance-panel h3{font-size:1.0625rem;font-weight:700;margin-block-end:12px}
@@ -52,7 +71,6 @@
 .balances-screen .balance-adjustment-amount{font-weight:600;min-width:120px;text-align:end}
 @media(max-width:767px){
     .balances-screen .balance-heading{align-items:flex-start}
-    .balances-screen .balance-controls{width:100%}
     .balances-screen .balance-ledger{grid-template-columns:minmax(0,1fr)}
     .balances-screen .balance-closing dd{font-size:1.625rem}
     .balances-screen .balance-fields{grid-template-columns:minmax(0,1fr)}
@@ -70,5 +88,3 @@
     .balances-screen .balance-form-actions .hc-btn{flex:1}
     .balances-screen .balance-adjustment-amount{min-width:0}
 }
-</style>
-@endonce

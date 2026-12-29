@@ -2,17 +2,16 @@
 @php($ar = app()->getLocale() === 'ar')
 @php($fmt = fn ($v) => number_format((float) $v, 2))
 <div class="balances-screen">
-    @include('livewire.balances.styles')
     <header class="hc-page-head balance-heading">
         <div>
             @if($detail)
-                <nav aria-label="{{ __('balances.breadcrumb') }}" class="balance-breadcrumb"><button type="button" class="row-link" wire:click="closeDetails">{{ __('balances.back') }}</button><span aria-hidden="true"> / </span><span>{{ $partnerName }}</span></nav>
+                <nav aria-label="{{ __('balances.breadcrumb') }}" class="dist-back"><x-hc.button variant="secondary" size="sm" wire:click="closeDetails">{{ __('balances.back') }}</x-hc.button></nav>
                 <h1 dir="auto">{{ $partnerName }} <span class="balance-period"><bdi dir="ltr">{{ $year }}</bdi></span></h1>
             @else
                 <h1>{{ __('balances.title') }}</h1><p>{{ __('balances.intro') }}</p>
             @endif
         </div>
-        <div class="balance-controls">
+        <div class="dist-actions balance-controls">
             @if($centers->count() > 1)
                 <div class="hc-field"><label class="hc-label" for="bal-center">{{ __('balances.center') }}</label><select id="bal-center" class="hc-select" wire:model.live="centerId">@foreach($centers as $c)<option value="{{ $c->id }}">{{ $ar ? $c->name_ar : ($c->name_en ?: $c->name_ar) }}</option>@endforeach</select></div>
             @endif
@@ -20,6 +19,7 @@
             @if($detail)<x-hc.badge :tone="$detail['closed'] ? 'ok' : 'warn'">{{ __($detail['closed'] ? 'balances.closed' : 'balances.open') }}</x-hc.badge>@endif
         </div>
     </header>
+    <x-partners.tabs :center="$centerId" on="balance" :partner="$detail ? $partnerId : null"/>
     @if(session('balances_status'))<div class="balance-notice" role="status"><x-hc.alert type="success">{{ session('balances_status') }}</x-hc.alert></div>@endif
 
     @if(!$detail)
@@ -56,7 +56,7 @@
             <div class="balance-notice"><x-hc.alert type="info">{{ __('balances.closed') }} — {{ __('balances.carried') }}: <bdi dir="ltr">{{ $fmt($detail['closed']->carried_amount) }}</bdi> · {{ __('balances.kept') }}: <bdi dir="ltr">{{ $fmt($detail['closed']->kept_amount) }}</bdi> · {{ __('balances.closed_on') }} <bdi dir="ltr">{{ substr($detail['closed']->closed_at, 0, 10) }}</bdi></x-hc.alert></div>
         @endif
 
-        <div class="balance-tabs" role="tablist" aria-label="{{ __('balances.detail_tabs') }}" x-data x-on:keydown="
+        <div class="hc-tabs balance-tabs" role="tablist" aria-label="{{ __('balances.detail_tabs') }}" x-data x-on:keydown="
             const tabs = Array.from($el.querySelectorAll('[role=tab]'));
             const i = tabs.indexOf(document.activeElement);
             const rtl = document.documentElement.dir === 'rtl';

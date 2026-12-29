@@ -47,7 +47,7 @@ const pages = (s) => ({
     'families.index': '/families', 'families.index#empty': '/families?search=zzzzzz', 'families.active': '/families/active', 'families.aid': '/families/aid-history', 'families.create': '/families/create', 'entry.family': `/entry/${s.center}/${s.family}`,
     'families.map': '/families/map', 'families.show': `/families/${s.center}/${s.family}`, 'families.edit': `/families/${s.center}/${s.family}/edit`,
     'pages.index': '/pages', 'forms.index': '/forms', 'help': '/help', 'legacy-scores.rules': '/legacy-scores/rules', 'legacy-scores.show': `/legacy-scores/${s.center}/${s.score}`, 'lookups.index': '/lookups',
-    'micro.check': '/micro-check', 'partner.home': '/my-distributions', 'partners.index': '/partners', 'people.index': '/people', 'people.create': `/people/create/${s.family}`,
+    'micro.check': '/micro-check', 'partner.home': '/my-distributions', 'partners.index': '/partners', 'partners.index#one': `/partners?center=${s.center}&partner=${s.partner}`, 'balances.index#one': `/balances?center=${s.center}&partner=${s.partner}`, 'people.index': '/people', 'people.create': `/people/create/${s.family}`,
     'people.show': `/people/${s.center}/${s.person}`, 'people.edit': `/people/${s.center}/${s.person}/edit`,
     'reports.index': '/reports', ...Object.fromEntries(['distribution_age_gender', 'compare', 'schedule', 'indicators', 'productivity', 'received_families'].map((r) => [`reports.index#${r}`, `/reports?report=${r}&distribution[0]=${s.pendingDistribution}`])),
     'reports.finance': '/reports/finance', 'reports.finance#two': '/reports/finance?by=program&then=partner',

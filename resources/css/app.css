@@ -235,7 +235,7 @@ h3 { font-size: 1rem; font-weight: 700; }
     .hc-table.stack tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; padding: 12px 16px; border-block-end: 1px solid var(--line); }
     .hc-table.stack td { border: 0; padding: 0; min-width: 0; overflow-wrap: anywhere; }
     .hc-table.stack td[data-label]::before { content: attr(data-label); display: block; font-size: .72rem; color: var(--muted); font-weight: 700; }
-    .hc-table.stack td.full { grid-column: 1 / -1; }
+    .hc-table.stack :is(td.full, td[colspan]) { grid-column: 1 / -1; }
 }
 .hc-empty { text-align: center; padding: 48px 20px; color: var(--muted); }
 .hc-empty svg { color: var(--line-strong); margin-inline: auto; margin-block-end: 8px; }
@@ -587,6 +587,7 @@ h3 { font-size: 1rem; font-weight: 700; }
 @import './modules/budgets.css';
 @import './modules/distributions.css';
 @import './modules/payouts.css';
+@import './modules/partners.css';
 @import './modules/elements.css';
 @import './modules/lists.css';
 

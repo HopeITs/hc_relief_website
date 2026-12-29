@@ -172,9 +172,10 @@ class Index extends Component
         return view('livewire.partners.index', [
             'fields' => $this->askFields(),
             'rows' => $rows,
-            'attachmentCounts' => app(AttachmentStore::class)->counts($user, $this->centerId, 'partner', collect($rows->items())->pluck('id')->all()),
+            'attachmentCounts' => app(AttachmentStore::class)->counts($user, $this->centerId, 'partner', collect($rows->items())->pluck('id')->push($this->editingId)->filter()->unique()->values()->all()),
             'canManage' => $service->canManage($user, $this->centerId),
             'canLists' => app(AccountAccess::class)->check($user, $this->centerId, 'distributions.view'),
+            'canCards' => app(AccountAccess::class)->check($user, $this->centerId, 'families.view'),
             'canBalances' => app(AccountAccess::class)->check($user, $this->centerId, 'balances.view'),
             'centers' => app(AccountAccess::class)->centers($user, 'partners.view'),
             'groups' => DB::table('partner_groups')->orderBy('sort_order')->orderBy('id')->get(['id', 'name_ar', 'name_en', 'is_active']),

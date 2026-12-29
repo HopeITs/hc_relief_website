@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'file' => 'Partner file', 'balance' => 'Balance', 'back' => 'All partners', 'info' => 'Details', 'cards' => 'Print cards',
     'title' => 'Partners',
     'intro' => 'Churches and organisations that receive and distribute aid, their group, logo and the donors they work with.',
     'add' => 'Add partner', 'edit' => 'Edit', 'view' => 'View', 'save' => 'Save', 'cancel' => 'Cancel', 'close' => 'Close', 'delete' => 'Delete partner',

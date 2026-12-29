@@ -11,7 +11,7 @@ return array_merge([
         'active_families' => 'Linked to a donor', 'new_families' => 'Since the start of the month', 'denied_today' => 'Recorded in the event log',
         'slots_upcoming' => 'Within 7 days', 'slots_unapproved' => 'Due within 3 days', 'slots_overdue' => 'Date passed within the last 60 days'],
     'active' => ['title' => 'Active families', 'intro' => 'Families funded now, one row for each donor link, with the month it was activated and the first and last aid received.'],
-    'aid' => ['title' => 'Aid history', 'intro' => 'Every receipt recorded by the center, newest first. A family appears once for each distribution it received from.'],
+    'aid' => ['all' => 'All receipts', 'title' => 'Receipts', 'intro' => 'Every receipt recorded by the center, newest first. A family appears once for each distribution it received from.'],
     'cols' => ['receiver' => 'Receiver', 'program' => 'Donor', 'partner' => 'Partner', 'activated' => 'Activated on', 'month' => 'Activation month', 'first_aid' => 'First aid', 'last_aid' => 'Last aid', 'aid_count' => 'Receipts', 'aid_total' => 'Total received',
         'aid_state' => 'Aid', 'received_on' => 'Received on', 'distribution' => 'Distribution', 'kind' => 'Type', 'members' => 'Members', 'amount' => 'Amount', 'year' => 'Year'],
     'aid_received' => 'Has received aid', 'aid_none' => 'No aid yet',

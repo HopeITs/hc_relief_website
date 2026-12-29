@@ -178,6 +178,17 @@ class PartnersTest extends TestCase
         $this->invalid(fn () => $partners->delete($clerk, $center, $closed), 'record');
     }
 
+    public function test_the_file_of_a_partner_is_a_page_beside_its_balance_and_only_for_who_may_see_it(): void
+    {
+        $center = $this->seedBase();
+        $id = $this->partner($center, 'كنيسة الملف');
+        $balance = '/ar/balances?center='.$center.'&amp;partner='.$id;
+        $this->actingAs($this->account('boss', 'administrator', $center))->get('/ar/partners?center='.$center.'&partner='.$id)->assertOk()
+            ->assertSee('كنيسة الملف')->assertSee(__('partners.file', [], 'ar'))->assertSee($balance, false)->assertSee('delete('.$id.')', false);
+        $this->actingAs($this->account('reader', 'viewer', $center))->get('/ar/partners?center='.$center.'&partner='.$id)->assertOk()
+            ->assertSee('كنيسة الملف')->assertDontSee($balance, false)->assertDontSee('delete('.$id.')', false);
+    }
+
     public function test_component_creates_links_and_edits_with_forged_requests_rechecked(): void
     {
         $center = $this->seedBase();

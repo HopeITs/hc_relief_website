@@ -1,31 +1,31 @@
 {{-- Payout rows from the desktop that have no family: the team enters the family code. --}}
-<div class="distribution-screen">
-    @include('livewire.distributions.setup.styles')
+<div class="dist-screen">
     <header class="hc-page-head">
         <div><p class="hc-eyebrow">{{ __('hc.group_distributions') }}</p><h1>{{ __('orphans.title') }}</h1><p>{{ __('orphans.intro') }}</p></div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <div class="dist-actions">
             <x-hc.button variant="secondary" icon="table" :href="route('distributions.orphans.csv', ['locale' => app()->getLocale(), 'center' => $centerId])">{{ __('orphans.download') }}</x-hc.button>
             <x-hc.button variant="secondary" icon="layers" :href="route('distribution-lists.index', ['locale' => app()->getLocale(), 'center' => $centerId])">{{ __('distributions.lists_title') }}</x-hc.button>
         </div>
     </header>
-    @if($message)<div style="margin-block-end:16px"><x-hc.alert type="success">{{ $message }}</x-hc.alert></div>@endif
-    @if($problems)<div style="margin-block-end:16px"><x-hc.alert type="danger"><ul style="margin:0;padding-inline-start:18px">@foreach($problems as $p)<li>{{ $p }}</li>@endforeach</ul></x-hc.alert></div>@endif
+    <x-payouts.receipts-tabs on="orphans" :center="$centerId"/>
+    @if($message)<div class="dist-notice"><x-hc.alert type="success">{{ $message }}</x-hc.alert></div>@endif
+    @if($problems)<div class="dist-notice"><x-hc.alert type="danger"><ul class="orphan-problems">@foreach($problems as $p)<li>{{ $p }}</li>@endforeach</ul></x-hc.alert></div>@endif
     @if($totals['count'] > 0)
-        <div style="margin-block-end:16px"><x-hc.alert type="warning">{{ __('orphans.warning', ['n' => number_format($totals['count']), 'received' => number_format($totals['received']), 'amount' => number_format((float) $totals['amount'])]) }}</x-hc.alert></div>
+        <div class="dist-notice"><x-hc.alert type="warning">{{ __('orphans.warning', ['n' => number_format($totals['count']), 'received' => number_format($totals['received']), 'amount' => number_format((float) $totals['amount'])]) }}</x-hc.alert></div>
     @endif
-    <x-hc.card>
-        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:end">
+    <x-hc.card class="pay-block">
+        <div class="orphan-tools">
             <div class="hc-field"><label class="hc-label" for="orph-year">{{ __('distributions.year') }}</label>
                 <select id="orph-year" class="hc-select" wire:model.live="year"><option value="">{{ __('catalogue.all') }}</option>@foreach($years as $y)<option value="{{ $y }}">{{ $y }}</option>@endforeach</select></div>
             <div class="hc-field"><label class="hc-label" for="orph-q">{{ __('catalogue.search') }}</label><input id="orph-q" class="hc-input" dir="auto" wire:model.live.debounce.300ms="search"></div>
             @if($canManage)
-            <form wire:submit="import" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap">
+            <form wire:submit="import" class="dist-line">
                 <div class="hc-field"><label class="hc-label" for="orph-file">{{ __('orphans.upload') }}</label><input id="orph-file" type="file" class="hc-input" accept=".csv,text/csv" wire:model="upload"></div>
                 <x-hc.button type="submit" icon="plus" wire:loading.attr="disabled">{{ __('orphans.apply_file') }}</x-hc.button>
             </form>
             @endif
         </div>
-        <p class="hc-hint" style="margin-block-start:8px">{{ __('orphans.file_hint') }}</p>
+        <p class="hc-hint">{{ __('orphans.file_hint') }}</p>
     </x-hc.card>
     <x-hc.card flush>
         <div class="hc-table-wrap">
@@ -43,9 +43,9 @@
                         <td data-label="{{ __('orphans.amount') }}">{{ number_format((float) $row->amount) }}</td>
                         <td data-label="{{ __('orphans.received') }}"><x-hc.badge :tone="$row->is_received ? 'ok' : 'warn'">{{ __($row->is_received ? 'orphans.yes' : 'orphans.no') }}</x-hc.badge></td>
                         <td class="full">@if($canManage)
-                            <form wire:submit="save({{ $row->id }})" style="display:flex;gap:6px">
-                                <input class="hc-input" dir="ltr" style="max-width:140px" maxlength="40" aria-label="{{ __('orphans.family_code') }}" placeholder="{{ $row->pending_code ?? 'E0001' }}" wire:model="codes.{{ $row->id }}">
-                                <x-hc.button type="submit" size="sm" wire:loading.attr="disabled">{{ __('catalogue.save') }}</x-hc.button>
+                            <form wire:submit="save({{ $row->id }})" class="orphan-code">
+                                <input class="hc-input" dir="ltr" maxlength="40" aria-label="{{ __('orphans.family_code') }}" placeholder="{{ $row->pending_code ?? 'E0001' }}" wire:model="codes.{{ $row->id }}">
+                                <x-hc.button type="submit" variant="secondary" size="sm" wire:loading.attr="disabled">{{ __('catalogue.save') }}</x-hc.button>
                             </form>@endif</td>
                     </tr>
                 @empty
@@ -54,6 +54,6 @@
                 </tbody>
             </table>
         </div>
-        <div style="padding:12px">{{ $rows->links() }}</div>
+        @if($rows->hasPages())<div class="dist-pages">{{ $rows->links() }}</div>@endif
     </x-hc.card>
 </div>

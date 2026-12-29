@@ -68,6 +68,7 @@ $samples = [
     'score' => (int) $live('legacy_family_scores')->orderByDesc('id')->value('visit_id'),
     'pendingList' => (int) $pending?->id, 'pendingDistribution' => (int) $pending?->distribution_id,
     'needsDistribution' => (int) $needs?->distribution_id,
+    'partner' => (int) $live('partners')->orderBy('id')->value('id'),
     'closedList' => (int) $closed?->id, 'draftList' => (int) $draft?->id, 'draftDistribution' => (int) $draft?->distribution_id,
     'form' => (int) $live('forms')->value('id'),
 ];

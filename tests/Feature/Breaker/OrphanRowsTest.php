@@ -78,4 +78,13 @@ class OrphanRowsTest extends BreakerCase
         $this->orphan(906);
         $this->get('/ar/distribution-lists?center='.$this->center)->assertOk()->assertSee('distributions/orphans', false);
     }
+
+    public function test_the_receipts_log_and_these_rows_are_two_tabs_of_one_place_with_the_number_waiting(): void
+    {
+        $this->orphan(907);
+        $this->actingAs($this->admin);
+        $waiting = __('orphans.title', [], 'ar').' (1)';
+        $this->get('/ar/families/aid-history')->assertOk()->assertSee($waiting)->assertSee('distributions/orphans', false);
+        $this->get('/ar/distributions/orphans?center='.$this->center)->assertOk()->assertSee($waiting)->assertSee('families/aid-history', false);
+    }
 }
