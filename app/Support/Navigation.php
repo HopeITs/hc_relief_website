@@ -40,7 +40,7 @@ final class Navigation
             ['key' => 'balances', 'icon' => 'coins', 'route' => 'balances.index', 'capability' => 'balances.view', 'list' => false],
         ],
         'finance' => [
-            ['key' => 'funders', 'icon' => 'layers', 'route' => 'lookups.index', 'query' => ['table' => 'programs'], 'capability' => 'lookups.manage'],
+            ['key' => 'funders', 'icon' => 'layers', 'route' => 'funders.index', 'capability' => 'balances.view', 'or' => 'lookups.manage'],
             ['key' => 'budgets', 'icon' => 'coins', 'route' => 'budgets.index', 'capability' => 'balances.view'],
             ['key' => 'finance_report', 'icon' => 'chart', 'route' => 'reports.finance', 'capability' => 'balances.view'],
         ],
@@ -91,7 +91,7 @@ final class Navigation
         return $out;
     }
 
-    /** Two items may open one page with a different choice on it (donors are a lookup list); only one of them is "here". */
+    /** Two items may open one page with a different choice on it (the team's output is a report); only one of them is "here". */
     private static function isCurrent(array $item): bool
     {
         if (! request()->routeIs($item['route'], ...($item['on'] ?? []))) {

@@ -57,7 +57,7 @@ class NavigationTest extends TestCase
     public function test_the_menu_shows_where_the_reader_is_once(): void
     {
         $this->actingAs($this->account('here', 'administrator', $this->center));
-        foreach (['families' => 'families', 'families/create' => 'families', 'lookups' => 'lookups', 'lookups?table=programs' => 'funders', 'lookups?table=areas' => 'lookups',
+        foreach (['families' => 'families', 'families/create' => 'families', 'lookups' => 'lookups', 'lookups?table=programs' => 'lookups', 'funders' => 'funders', 'lookups?table=areas' => 'lookups',
             'reports' => 'reports', 'reports?report=productivity' => 'team_output', 'reports/statistics' => 'indicators', 'complaints/report' => 'complaints_report', 'admin/centers' => 'accounts'] as $address => $key) {
             $this->get('/ar/'.$address)->assertOk();
             $this->assertSame([$key], collect(Navigation::for(auth()->user()))->flatten(1)->where('current', true)->pluck('key')->all(), $address);

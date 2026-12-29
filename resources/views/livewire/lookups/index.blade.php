@@ -22,6 +22,7 @@
         </div>
         <p class="hc-hint" style="margin-block:12px">{{ __($scoped ? 'lookups.center_scope' : 'lookups.global_scope') }}</p>
         <x-hc.button icon="plus" wire:click="create" wire:loading.attr="disabled">{{ __('lookups.add') }}</x-hc.button>
+        @if($table === 'programs')<x-hc.button variant="secondary" icon="layers" :href="route('funders.index', ['locale' => app()->getLocale(), 'center' => $centerId])">{{ __('funders.from_lookups') }}</x-hc.button>@endif
     </x-hc.card>
     @if($editing)
         <div style="margin-block:20px" wire:key="editor-{{ $table }}-{{ $centerId }}-{{ $editingId ?? 'new' }}">

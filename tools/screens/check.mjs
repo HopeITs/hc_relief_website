@@ -36,7 +36,7 @@ const OUT = resolve(String(args.out ?? join(ROOT, 'storage/app/private/screens')
 /** Route name => address after the language. Every GET route is either here or in SKIP; a new one that is in neither stops the script. */
 const pages = (s) => ({
     'home': '', 'account.password': '/account/password', 'admin.accounts.index': '/admin/accounts', 'admin.audit': '/admin/audit', 'admin.centers.index': '/admin/centers',
-    'attachments.index': '/attachments', 'balances.index': '/balances', 'budgets.index': '/budgets', 'budgets.index#one': `/budgets?center=${s.center}&budget=${s.budget}`,
+    'attachments.index': '/attachments', 'balances.index': '/balances', 'funders.index': '/funders', 'budgets.index': '/budgets', 'budgets.index#one': `/budgets?center=${s.center}&budget=${s.budget}`,
     'complaints.index': '/complaints', 'complaints.create': `/complaints/create/${s.center}/${s.family}`, 'complaints.report': '/complaints/report',
     'complaints.show': `/complaints/${s.center}/${s.complaint}`, 'complaints.show#closed': `/complaints/${s.center}/${s.closedComplaint}`, 'criteria.index': '/criteria',
     'distribution-lists.index': '/distribution-lists', 'distributions.index': '/distributions', 'distributions.index#one': `/distributions?center=${s.center}&distribution=${s.pendingDistribution}`,

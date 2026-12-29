@@ -3,9 +3,11 @@
 namespace App\Livewire\Budgets;
 
 use App\Livewire\Concerns\AsksFilters;
+use App\Livewire\Concerns\KeepsOthersEdits;
 use App\Services\AccountAccess;
 use App\Services\Budgets\Budgets;
 use App\Support\Cities;
+use App\Support\DataScope;
 use App\Support\Filters\Multi;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
@@ -15,7 +17,7 @@ use Livewire\Component;
 /** Schema v8: the budgets of a center, one budget with its distributions, and the form. Rules and figures live in Budgets. */
 class Index extends Component
 {
-    use AsksFilters;
+    use AsksFilters, KeepsOthersEdits;
 
     #[Url(as: 'center', except: 0)]
     public int $centerId = 0;
@@ -99,7 +101,7 @@ class Index extends Component
 
     public function back(): void
     {
-        $this->reset('budgetId', 'editing', 'form', 'distribution', 'new');
+        $this->reset('budgetId', 'editing', 'form', 'distribution', 'new', 'seen', 'clashes', 'clashBy');
         $this->resetValidation();
     }
 
@@ -108,35 +110,74 @@ class Index extends Component
         abort_unless($this->service()->canManage(auth()->user(), $this->centerId), 403);
         $this->back();
         $this->editing = true;
-        $this->form = ['name' => '', 'program_id' => (string) DB::table('programs')->where('is_active', true)->orderBy('sort_order')->orderBy('id')->value('id'), 'kind' => 'cash', 'city_id' => '',
+        // From a funder's page, or a list showing one funder, the budget is of that funder.
+        $one = Multi::ids($this->program);
+        $this->form = ['name' => '', 'program_id' => (string) DB::table('programs')->where('is_active', true)->when(count($one) === 1, fn ($q) => $q->orderByRaw('id = ? desc', $one))->orderBy('sort_order')->orderBy('id')->value('id'), 'kind' => 'cash', 'city_id' => '',
             'payout_scale_id' => (string) DB::table('payout_scales')->where('center_id', $this->centerId)->whereNull('deleted_at')->where('is_default', true)->value('id'), 'kit_id' => '', 'funder_partner_id' => '', 'funder_name' => '', 'amount' => '', 'currency' => 'SYP', 'starts_on' => now()->toDateString(), 'ends_on' => '', 'notes' => ''];
     }
 
     public function edit(): void
     {
         abort_unless($this->budgetId !== null && $this->service()->canManage(auth()->user(), $this->centerId), 403);
-        $b = $this->service()->find(auth()->user(), $this->centerId, $this->budgetId);
         $this->resetValidation();
+        $this->clashes = [];
+        $this->form = $this->seen = $this->storedForm();
         $this->editing = true;
-        $this->form = ['name' => $b->name, 'program_id' => (string) $b->program_id, 'kind' => (string) $b->kind, 'city_id' => (string) $b->city_id, 'payout_scale_id' => (string) $b->payout_scale_id, 'kit_id' => (string) $b->kit_id, 'funder_partner_id' => (string) $b->funder_partner_id, 'funder_name' => (string) $b->funder_name, 'amount' => (string) $b->amount,
+    }
+
+    protected function storedForm(): array
+    {
+        $b = $this->service()->find(auth()->user(), $this->centerId, $this->budgetId);
+
+        return ['name' => $b->name, 'program_id' => (string) $b->program_id, 'kind' => (string) $b->kind, 'city_id' => (string) $b->city_id, 'payout_scale_id' => (string) $b->payout_scale_id, 'kit_id' => (string) $b->kit_id, 'funder_partner_id' => (string) $b->funder_partner_id, 'funder_name' => (string) $b->funder_name, 'amount' => (string) $b->amount,
             'currency' => $b->currency, 'starts_on' => substr($b->starts_on, 0, 10), 'ends_on' => $b->ends_on ? substr($b->ends_on, 0, 10) : '', 'notes' => (string) $b->notes];
+    }
+
+    protected function typedForm(): array
+    {
+        return $this->form;
+    }
+
+    protected function putForm(array $form): void
+    {
+        $this->form = $form;
+    }
+
+    protected function editedRecord(): array
+    {
+        return ['locks' => ['budgets' => $this->budgetId], 'subject' => ['budgets', (int) $this->budgetId]];
+    }
+
+    protected function clashLabel(string $path): string
+    {
+        return match ($path) {
+            'program_id' => __('budgets.fields.funder'), 'funder_partner_id' => __('budgets.fields.funder_partner'), 'city_id' => __('distributions.fields.city_id'), default => __('budgets.fields.'.$path),
+        };
     }
 
     public function cancel(): void
     {
-        $this->reset('editing', 'form', 'new');
+        $this->reset('editing', 'form', 'new', 'seen', 'clashes', 'clashBy');
         $this->resetValidation();
     }
 
     public function save(): void
     {
         abort_unless($this->editing, 422);
+        abort_unless($this->service()->canManage(auth()->user(), $this->centerId), 403);
         $this->resetValidation();
-        // A program is the funder: what was typed before choosing it does not count.
-        if (filled($this->form['program_id'] ?? null)) {
-            $this->form = ['funder_partner_id' => '', 'funder_name' => ''] + $this->form;
+        $write = function (): void {
+            // A program is the funder: what was typed before choosing it does not count.
+            if (filled($this->form['program_id'] ?? null)) {
+                $this->form = ['funder_partner_id' => '', 'funder_name' => ''] + $this->form;
+            }
+            $this->budgetId = $this->service()->save(auth()->user(), $this->centerId, $this->budgetId, $this->form);
+        };
+        if ($this->budgetId === null) {
+            $write();
+        } elseif (! $this->saveOver($write)) {
+            return;
         }
-        $this->budgetId = $this->service()->save(auth()->user(), $this->centerId, $this->budgetId, $this->form);
         $this->cancel();
         session()->flash('budgets_status', __('budgets.saved'));
     }
@@ -176,6 +217,8 @@ class Index extends Component
 
         return view('livewire.budgets.index', [
             'budget' => $budget,
+            'clashRows' => $this->clashRows(),
+            'limited' => DataScope::current() !== null,
             'fields' => $budget || $this->editing ? [] : $this->askFields(),
             'rows' => $budget || $this->editing ? collect() : $service->list($user, $this->centerId, ['year' => $this->year, 'currency' => $this->currency, 'program' => $this->program, 'kind' => $this->kind, 'city' => $this->city]),
             'canManage' => $canManage,

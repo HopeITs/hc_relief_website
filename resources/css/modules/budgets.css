@@ -1,0 +1,57 @@
+/* R16: funders and budgets. */
+.budget-screen, .budget-sections > * { min-width: 0; }
+.budget-sections { display: grid; gap: 20px; }
+.budget-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.budget-notice { margin-block-end: 16px; }
+.budget-center { max-width: 320px; margin-block-end: 20px; }
+.budget-back { margin-block-end: 12px; }
+.budget-period { white-space: nowrap; }
+.budget-form { display: grid; gap: 16px; }
+.budget-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 16px; }
+.budget-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 12px; }
+.budget-hints { display: grid; gap: 6px; }
+.budget-hints p { margin: 0; overflow-wrap: anywhere; }
+.budget-notes { white-space: pre-line; }
+.budget-link { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.budget-link > .hc-field { flex: 1 1 260px; min-width: 0; }
+.budget-end { display: flex; justify-content: flex-end; }
+.budget-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 6px; }
+.budget-badges .hc-badge { white-space: normal; }
+
+/* what is left: a number, a bar and the same in words */
+.budget-left { display: grid; gap: 4px; min-width: 140px; }
+.budget-left small { color: var(--muted); font-size: .8rem; }
+.budget-left.is-over strong { color: var(--danger); }
+.budget-bar { display: block; block-size: 6px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.budget-bar i { display: block; block-size: 100%; background: var(--ok); }
+
+.funder-flow { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 0 0 18px; padding: 0; list-style: none; color: var(--muted); font-size: .9rem; }
+.funder-flow li + li::before { content: "→"; margin-inline: 8px; }
+[dir="rtl"] .funder-flow li + li::before { content: "←"; }
+.funder-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 18px 20px; border-block-end: 1px solid var(--line); }
+.funder-head > div:not(.budget-actions) { flex: 1 1 220px; min-width: 0; }
+.funder-head h2 { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+.funder-head p { margin: 2px 0 0; }
+.funder-head img { object-fit: contain; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+.funder-body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; padding: 18px 20px; }
+.funder-body > :only-child { grid-column: 1 / -1; }
+.funder-body > div { display: grid; align-content: start; gap: 12px; min-width: 0; }
+.funder-body h3 { margin: 0; font-size: 1rem; font-weight: 700; }
+.funder-body p { margin: 0; }
+.funder-totals { display: grid; gap: 10px; margin: 0; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.funder-totals dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr)); gap: 6px 16px; }
+.funder-totals dl + dl { padding-block-start: 10px; border-block-start: 1px solid var(--line-strong); }
+.funder-totals dt { color: var(--muted-on-soft); font-size: .8rem; }
+.funder-totals dd { margin: 0; font-weight: 700; white-space: nowrap; }
+.funder-budgets { display: grid; margin: 0; padding: 0; list-style: none; }
+.funder-budgets li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; padding-block: 12px; border-block-start: 1px solid var(--line); }
+.funder-budgets li:first-child { border-block-start: 0; }
+.funder-budgets li > div:first-child { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.funder-budgets a { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.funder-budgets p { margin: 2px 0 0; }
+.funder-partners summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; }
+.funder-partners ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.funder-partners li { padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-xs); overflow-wrap: anywhere; }
+.funder-logo { margin-block-start: 18px; padding-block-start: 16px; border-block-start: 1px solid var(--line); }
+@media (max-width: 1023px) { .funder-body { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 767px) { .funder-budgets .budget-left { width: 100%; } }

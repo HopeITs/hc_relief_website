@@ -584,6 +584,7 @@ h3 { font-size: 1rem; font-weight: 700; }
 @import './modules/complaints.css';
 @import './modules/forms.css';
 @import './modules/entry.css';
+@import './modules/budgets.css';
 @import './modules/elements.css';
 @import './modules/lists.css';
 

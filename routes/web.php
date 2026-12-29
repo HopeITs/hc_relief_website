@@ -120,6 +120,7 @@ Route::prefix('{locale}')->where(['locale' => 'en|ar'])->middleware(SetLocale::c
         Route::get('/distributions/{center}/{partner}/print', PayoutPrintController::class)->whereNumber('center')->whereNumber('partner')->name('payouts.print');
         Route::get('/distributions/{center}/{partner}/signature/{family}', PayoutSignatureController::class)->whereNumber('center')->whereNumber('partner')->whereNumber('family')->name('payouts.signature');
         Route::get('/balances', App\Livewire\Balances\Index::class)->name('balances.index');
+        Route::get('/funders', App\Livewire\Funders\Index::class)->name('funders.index');
         Route::get('/budgets', App\Livewire\Budgets\Index::class)->name('budgets.index');
         Route::get('/budgets/{center}/{budget}/export', BudgetExportController::class)->whereNumber('center')->whereNumber('budget')->middleware('throttle:20,1')->name('budgets.export');
         Route::get('/reports', App\Livewire\Reports\Operations\Index::class)->name('reports.index');

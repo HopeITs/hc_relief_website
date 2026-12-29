@@ -22,10 +22,14 @@ final class Edits
         'living_room_status_id' => 'living_room_statuses', 'bed_status_id' => 'bed_statuses', 'relatives_support_relation_id' => 'relations', 'relatives_support_period_id' => 'aid_periods',
         'aid_source_id' => 'aid_sources', 'aid_period_id' => 'aid_periods', 'asset_type_id' => 'asset_types', 'income_type_id' => 'income_types', 'disease_id' => 'diseases',
         'work_kind_id' => 'work_kinds', 'work_position_id' => 'work_positions', 'work_sector_id' => 'work_sectors', 'employment_type_id' => 'employment_types',
-        'experience_level_id' => 'experience_levels', 'work_place_id' => 'work_places',
+        'experience_level_id' => 'experience_levels', 'work_place_id' => 'work_places', 'program_id' => 'programs', 'funder_partner_id' => 'partners',
     ];
 
+    /** Lists with one name only. */
+    private const NAMED = ['payout_scale_id' => 'payout_scales', 'kit_id' => 'kits'];
+
     private const WORDS = [
+        'kind' => 'distributions.kinds.', 'currency' => 'budgets.currencies.',
         'sex' => 'people.sex.', 'state' => 'visits.states.', 'within_criteria' => 'complaints.within.', 'ownership_status' => 'survey.options.ownership.',
         'usage' => 'survey.options.usage.', 'frequency' => 'survey.options.frequency.', 'fuel_frequency' => 'survey.options.frequency.', 'severity' => 'survey.person.severity.',
     ];
@@ -142,6 +146,9 @@ final class Edits
             $row = DB::table(self::TABLES[$field])->where('id', (int) $value)->first(['name_ar', 'name_en']);
 
             return $row === null ? '—' : (string) ($field === 'person_status_id' ? PersonLabels::status($row->name_ar, $row->name_en) : PersonLabels::name($row->name_ar, $row->name_en));
+        }
+        if (isset(self::NAMED[$field])) {
+            return (string) (DB::table(self::NAMED[$field])->where('id', (int) $value)->value('name') ?? '—');
         }
         if (isset(self::WORDS[$field])) {
             return __(self::WORDS[$field].$value);

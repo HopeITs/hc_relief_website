@@ -136,7 +136,12 @@ final class Budgets
                 COALESCE(SUM(CASE WHEN pl.is_received = 1 THEN pl.amount END), 0) as delivered')
             ->groupBy('dp.distribution_id')->get()->keyBy('distribution_id');
 
-        return $rows->map(function ($d) use ($budget, $lists, $items) {
+        // The cost of goods is one number for the whole distribution: an account that reads only some of its families sees their share.
+        $whole = DataScope::current() === null ? null : DataScope::everything(fn () => DB::table('payout_list_items as pl')->join('distribution_partners as dp', 'dp.id', '=', 'pl.distribution_partner_id')
+            ->whereIn('dp.distribution_id', $ids)->whereNull('dp.deleted_at')->whereNull('pl.deleted_at')
+            ->selectRaw('dp.distribution_id, COUNT(*) as families, SUM(dp.list_approved) as approved_rows')->groupBy('dp.distribution_id')->get()->keyBy('distribution_id'));
+
+        return $rows->map(function ($d) use ($budget, $lists, $items, $whole) {
             $i = $items->get($d->id);
             $d->lists = (int) ($lists->get($d->id)->lists ?? 0);
             $d->families = (int) ($i->families ?? 0);
@@ -152,6 +157,10 @@ final class Budgets
             } else {
                 $cost = self::cents($d->in_kind_cost);
                 $approved = (int) ($i->approved_rows ?? 0);
+                if ($all = $whole?->get($d->id)) {
+                    [$mine, $of] = $all->approved_rows > 0 ? [$approved, (int) $all->approved_rows] : [$d->families, (int) $all->families];
+                    $cost = (int) round($cost * $mine / $of);
+                }
                 $d->planned = $cost;
                 $d->draft = 0;
                 $d->delivered = $approved > 0 ? (int) round($cost * $d->received / $approved) : 0;
