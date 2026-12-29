@@ -18,6 +18,9 @@
 .pay-camera video { display: block; width: 100%; max-width: 420px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm); background: var(--paper-ink); }
 .pay-scanned { flex: 1 0 100%; min-width: 0; }
 
+.pay-table-title { padding: 16px 16px 8px; }
+.pay-run { margin-block-start: 6px; }
+
 /* The whole row ticks its box. */
 .pay-tick { cursor: pointer; }
 .pay-tick .hc-lboard-pick input { inline-size: 24px; block-size: 24px; }

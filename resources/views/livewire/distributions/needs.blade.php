@@ -1,16 +1,15 @@
 {{-- Schema v9: what has to be prepared for an in-kind distribution. --}}
 @php($ar = app()->getLocale() === 'ar')
 @php($export = ['locale' => app()->getLocale(), 'center' => $centerId, 'distribution' => $distributionId] + ($chosen ? ['list' => $chosen] : []))
-<div class="distribution-screen">
-    @include('livewire.distributions.setup.styles')
+<div class="dist-screen">
     <header class="hc-page-head">
         <div>
-            <nav class="distribution-breadcrumb" aria-label="{{ __('distributions.navigation') }}"><x-hc.button variant="secondary" size="sm" :href="route('distributions.index', ['locale' => app()->getLocale(), 'center' => $centerId, 'distribution' => $distributionId])">{{ __('catalogue.back') }}</x-hc.button></nav>
+            <nav class="dist-back" aria-label="{{ __('distributions.navigation') }}"><x-hc.button variant="secondary" size="sm" :href="route('distributions.index', ['locale' => app()->getLocale(), 'center' => $centerId, 'distribution' => $distributionId, 'stage' => 'lists'])">{{ __('catalogue.back') }}</x-hc.button></nav>
             <h1 dir="auto">{{ __('catalogue.needs_title') }} — {{ $distribution->name }}</h1>
             <p>{{ __('catalogue.needs_intro') }}</p>
         </div>
         @if($canExport)
-        <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <div class="dist-actions">
             <x-hc.button variant="secondary" icon="download" :href="route('distributions.needs.export', $export + ['format' => 'xlsx'])">{{ __('catalogue.excel') }}</x-hc.button>
             <x-hc.button variant="secondary" icon="printer" :href="route('distributions.needs.export', $export + ['format' => 'pdf'])" target="_blank" rel="noopener">{{ __('catalogue.print') }}</x-hc.button>
         </div>
@@ -18,7 +17,7 @@
     </header>
 
     <x-hc.card flush>
-        <div class="hc-toolbar" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
+        <div class="hc-toolbar pay-bar">
             <div class="hc-field"><label class="hc-label" for="needs-list">{{ __('catalogue.list') }}</label>
                 <select id="needs-list" class="hc-select" wire:model.live="list">
                     <option value="">{{ __('catalogue.all_lists') }}</option>
@@ -29,6 +28,7 @@
         @if($items === [])
             <x-hc.empty :title="__('catalogue.needs_empty')" icon="clipboard">{{ __('catalogue.needs_empty_hint') }}</x-hc.empty>
         @else
+        <h2 class="pay-title pay-table-title">{{ __('catalogue.items_section') }}</h2>
         <div class="hc-table-wrap">
             <table class="hc-table stack">
                 <caption class="sr-only">{{ __('catalogue.items_section') }}</caption>
@@ -54,8 +54,9 @@
     </x-hc.card>
 
     @if($kits !== [])
-    <div style="margin-block-start:16px">
+    <div class="dist-after">
     <x-hc.card flush>
+        <h2 class="pay-title pay-table-title">{{ __('catalogue.kits_section') }}</h2>
         <div class="hc-table-wrap">
             <table class="hc-table stack">
                 <caption class="sr-only">{{ __('catalogue.kits_section') }}</caption>

@@ -28,11 +28,11 @@
         </div>
     </div>
     <div class="hc-lboard-run" x-show="busy || results.length" x-cloak role="status" aria-live="polite">
-        <template x-if="busy"><div><span x-text="t.progress.replace(':n', at).replace(':of', of)"></span><div class="hc-recv-track" style="margin-block-start:6px"><span :style="'inline-size:' + Math.round(at / Math.max(1, of) * 100) + '%'"></span></div></div></template>
+        <template x-if="busy"><div><span x-text="t.progress.replace(':n', at).replace(':of', of)"></span><div class="hc-recv-track pay-run"><span :style="'inline-size:' + Math.round(at / Math.max(1, of) * 100) + '%'"></span></div></div></template>
         <template x-if="!busy && results.length"><div>
             <strong x-text="t.done.replace(':n', results.filter(r => r.ok).length) + (results.some(r => !r.ok) ? ' ' + t.failed.replace(':n', results.filter(r => !r.ok).length) : '')"></strong>
             <ul><template x-for="r in results.filter(r => r.message)" :key="r.id"><li><b dir="auto" x-text="r.name"></b>: <span x-text="r.message"></span></li></template></ul>
-            <button type="button" class="hc-btn hc-btn-ghost hc-btn-sm" @click="results = []">{{ __('distributions.close') }}</button>
+            <button type="button" class="hc-btn hc-btn-secondary hc-btn-sm" @click="results = []">{{ __('distributions.close') }}</button>
         </div></template>
     </div>
 
@@ -63,7 +63,7 @@
                         <td class="full"><div class="hc-lboard-row">
                             <a class="hc-btn hc-btn-sm {{ $l->state === 'approved' ? 'hc-btn-primary' : 'hc-btn-secondary' }}" href="{{ $route($l->id) }}" wire:navigate>{{ __($l->state === 'approved' ? 'board.receive' : 'board.open') }}</a>
                             @foreach(['return', 'unapprove', 'reopen'] as $back)
-                            @if(in_array($back, $l->do, true))<button type="button" class="hc-btn hc-btn-ghost hc-btn-sm" :disabled="busy" @click="start('{{ $back }}', [{{ $l->id }}])">{{ __('board.'.$back) }}</button>@endif
+                            @if(in_array($back, $l->do, true))<button type="button" class="hc-btn hc-btn-secondary hc-btn-sm" :disabled="busy" @click="start('{{ $back }}', [{{ $l->id }}])">{{ __('board.'.$back) }}</button>@endif
                             @endforeach
                         </div></td>
                     </tr>

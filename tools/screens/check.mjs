@@ -42,7 +42,7 @@ const pages = (s) => ({
     'distribution-lists.index': '/distribution-lists', 'distributions.index': '/distributions', 'distributions.index#one': `/distributions?center=${s.center}&distribution=${s.pendingDistribution}`,
     'distributions.index#draft': `/distributions?center=${s.center}&distribution=${s.draftDistribution}`, 'distributions.calendar': '/distributions/calendar',
     'distributions.catalogue': '/distributions/catalogue', 'distributions.orphans': '/distributions/orphans', 'distributions.scales': '/distributions/scales',
-    'distributions.needs': `/distributions/${s.center}/needs/${s.pendingDistribution}`, 'payouts.show': `/distributions/${s.center}/${s.pendingList}`,
+    'distributions.needs': `/distributions/${s.center}/needs/${s.needsDistribution}`, 'payouts.show': `/distributions/${s.center}/${s.pendingList}`,
     'payouts.show#draft': `/distributions/${s.center}/${s.draftList}`, 'payouts.show#closed': `/distributions/${s.center}/${s.closedList}`,
     'families.index': '/families', 'families.index#empty': '/families?search=zzzzzz', 'families.active': '/families/active', 'families.aid': '/families/aid-history', 'families.create': '/families/create', 'entry.family': `/entry/${s.center}/${s.family}`,
     'families.map': '/families/map', 'families.show': `/families/${s.center}/${s.family}`, 'families.edit': `/families/${s.center}/${s.family}/edit`,

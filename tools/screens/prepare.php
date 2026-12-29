@@ -52,6 +52,8 @@ $pending = $lists('in_kind', true, false)->groupBy('dp.id', 'dp.distribution_id'
 $closed = $busiest('cash', true, true);
 $draft = $busiest('cash', false, false) ?? DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->where('dp.center_id', $center)
     ->whereNull('dp.deleted_at')->whereNull('d.deleted_at')->where('dp.list_approved', false)->orderByDesc('dp.id')->first(['dp.id', 'dp.distribution_id']);
+// The needs sheet is of an in-kind distribution, whatever the busiest open list is.
+$needs = $busiest('in_kind', true, true) ?? $busiest('in_kind', true, false) ?? $busiest('in_kind', false, false);
 $visit = DB::table('visits as v')->join('visit_types as t', 't.id', '=', 'v.visit_type_id')->join('person_visit_records as r', 'r.visit_id', '=', 'v.id')->join('families as f', 'f.id', '=', 'v.family_id')
     ->where('v.center_id', $center)->whereNull('v.deleted_at')->whereNull('f.deleted_at')->where('v.state', 'done')->where('t.code', 'me')->groupBy('v.id', 'v.family_id')->orderByRaw('COUNT(*) DESC')->orderByDesc('v.id')->first(['v.id', 'v.family_id']);
 $samples = [
@@ -65,6 +67,7 @@ $samples = [
     'budget' => (int) $live('budgets')->value('id'),
     'score' => (int) $live('legacy_family_scores')->orderByDesc('id')->value('visit_id'),
     'pendingList' => (int) $pending?->id, 'pendingDistribution' => (int) $pending?->distribution_id,
+    'needsDistribution' => (int) $needs?->distribution_id,
     'closedList' => (int) $closed?->id, 'draftList' => (int) $draft?->id, 'draftDistribution' => (int) $draft?->distribution_id,
     'form' => (int) $live('forms')->value('id'),
 ];
