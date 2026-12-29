@@ -4,6 +4,7 @@ namespace App\Livewire\Families;
 
 use App\Livewire\Concerns\TogglesFilters;
 use App\Services\AccountAccess;
+use App\Support\FamilyCodes;
 use App\Support\TableTools\PreparedTable;
 use App\Support\TableTools\TableQuery;
 use App\Tables\FamiliesTable;
@@ -49,7 +50,7 @@ class Map extends Component
         AccountAccess::forget();
         $table = $this->preparedTable();
         $total = $table->query()->count();
-        $points = $table->query()->select('f.id', 'f.center_id', 'f.code', 'f.latitude', 'f.longitude')
+        $points = $table->query()->select('f.id', 'f.center_id', 'f.latitude', 'f.longitude')->selectRaw(FamilyCodes::sql('f').' as code')
             ->whereNotNull('f.latitude')->whereNotNull('f.longitude')
             ->whereBetween('f.latitude', [-90, 90])->whereBetween('f.longitude', [-180, 180])
             ->get()->map(fn ($row) => [

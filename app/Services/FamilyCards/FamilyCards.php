@@ -113,6 +113,31 @@ final class FamilyCards
         return $page->setCollection(collect($cards));
     }
 
+    /** At most this many ticked families in one print (their numbers travel in the address). */
+    public const PICKED = 300;
+
+    /**
+     * The cards of the families ticked in the list, a batch at a time. The inactive ones have no card and are only counted.
+     *
+     * @param  list<int>  $ids
+     * @return array{0: LengthAwarePaginator<int, object>, 1: int}
+     */
+    public function pickedCards(Account $actor, int $center, array $ids, int $year, string $locale): array
+    {
+        $this->authorize($actor, $center);
+        $ids = array_slice(array_values(array_unique($ids)), 0, self::PICKED);
+        $page = DB::table('families as f')->where('f.center_id', $center)->whereNull('f.deleted_at')->whereIn('f.id', $ids ?: [0])
+            ->whereExists(fn ($q) => $q->selectRaw('1')->from('family_enrollments as e')->whereColumn('e.family_id', 'f.id')->where('e.is_active', true)->whereNull('e.deleted_at'))
+            ->orderBy('f.code')->orderBy('f.id')->paginate(self::BATCH, ['f.id'])->withQueryString();
+        $found = DB::table('families')->where('center_id', $center)->whereNull('deleted_at')->whereIn('id', $ids ?: [0])->count();
+        $cards = $this->build($actor, $center, collect($page->items())->pluck('id')->map(fn ($id) => (int) $id)->all(), $year, $locale);
+        if ($cards !== []) {
+            $this->audit->record($actor->id, 'families.cards_printed', 'succeeded', $center, null, null, AccountAuditTrail::changes([], ['cards' => count($cards), 'year' => $year]));
+        }
+
+        return [$page->setCollection(collect($cards)), $found - $page->total()];
+    }
+
     /**
      * What each card shows. `design` is the funder's: CP (folded, twelve months), MCC (nine payments), or the folded one with the program's own name.
      *

@@ -85,6 +85,7 @@ final class TableExporter
         foreach ($state->filters as $key => $value) {
             $details[] = ['field' => 'filters.'.$key, 'after' => is_array($value) ? implode(isset($value['from']) ? '..' : ',', $value) : $value];
         }
+        array_push($details, ...$table->definition->auditDetails());
         if ($state->only !== null) {
             $details[] = ['field' => 'picked', 'after' => count($state->only)];
         }

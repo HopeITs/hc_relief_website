@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Livewire\Accounts\Index as Accounts;
+use App\Livewire\Families\Index as Families;
 use App\Livewire\Families\Profile as FamilyFile;
 use App\Livewire\Search\Palette;
 use App\Livewire\Visits\FromVisit;
@@ -296,6 +297,27 @@ class DataScopeTest extends TestCase
                 // The windows that look for another family do not find it either.
                 Livewire::test(FamilyFile::class, ['center' => $this->center, 'family' => $family])->call('openLink')->set('relatedSearch', self::NAMES[$set][1])->assertViewHas('candidates', fn ($c) => count($c) === 0);
             }
+        }
+    }
+
+    public function test_the_summary_cards_and_dates_of_the_families_list_keep_to_the_scope(): void
+    {
+        $all = array_map(fn ($ids) => $ids['family'], $this->ids);
+        foreach ($this->accounts() as $who => [$account, $outside]) {
+            $this->actingAs($account);
+            $inside = array_values(array_diff_key($all, array_flip($outside)));
+            foreach (['area', 'partner', 'program', 'city', 'aid'] as $by) {
+                $page = Livewire::test(Families::class)->set('shape', 'summary')->set('by', $by)->set('by2', 'active');
+                $this->assertEquals(count($inside), $page->viewData('summary')['total'], "$who $by");
+                $this->assertNothingOf($outside, $page->html(), "$who summary $by");
+            }
+            $this->assertNothingOf($outside, $this->text($this->get('/ar/families/cards?families='.implode(',', $all))->assertOk()), "$who cards");
+            $day = now()->addDays(3)->toDateString();
+            $page = Livewire::test(Families::class)->set('picked', array_values($all))->call('openAppointment')
+                ->set('appointment.type', (string) DB::table('visit_types')->where('code', 'follow_up')->value('id'))->set('appointment.date', $day)->call('saveAppointment')->assertHasNoErrors();
+            $this->assertNothingOf($outside, $page->html(), "$who dates");
+            $this->assertEqualsCanonicalizing($inside, DB::table('visits')->where('scheduled_on', $day)->pluck('family_id')->map(fn ($id) => (int) $id)->all(), $who);
+            DataScope::everything(fn () => DB::table('visits')->where('scheduled_on', $day)->delete());
         }
     }
 

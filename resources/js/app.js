@@ -71,6 +71,7 @@ document.addEventListener('alpine:init', () => {
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('hcPicked', (ids) => ({
         get count() { return this.$wire.picked.length; },
+        get chosen() { return this.$wire.picked.join(','); },
         get all() { const have = this.$wire.picked.map(String); return ids.every((id) => have.includes(id)); },
         page(on) { const rest = this.$wire.picked.map(String).filter((id) => !ids.includes(id)); this.$wire.picked = on ? [...rest, ...ids] : rest; },
         none() { this.$wire.picked = []; },

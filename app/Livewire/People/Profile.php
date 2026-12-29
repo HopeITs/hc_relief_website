@@ -6,6 +6,7 @@ use App\Services\Attachments\AttachmentStore;
 use App\Services\People\PeopleAccess;
 use App\Services\People\PersonProfile;
 use App\Services\People\PersonService;
+use App\Support\FamilyCodes;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -85,11 +86,7 @@ class Profile extends Component
         $lists = [];
         if ($this->moving) {
             $lists = app(PersonProfile::class)->lookups(auth()->user(), $this->centerId, $profile);
-            $term = mb_substr(trim($this->familySearch), 0, 10);
-            $candidates = DB::table('families')->where('center_id', $this->centerId)->whereNull('deleted_at')
-                ->when($profile['family_id'] !== null, fn ($q) => $q->where('id', '!=', $profile['family_id']))
-                ->when($term !== '', fn ($q) => $q->where('code', 'like', str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term).'%'))
-                ->orderBy('code')->limit(12)->get(['id', 'code'])->all();
+            $candidates = FamilyCodes::candidates([$this->centerId], $this->familySearch, $profile['family_id']);
         }
 
         $attachmentCount = app(AttachmentStore::class)->counts(auth()->user(), $this->centerId, 'person', [$this->personId])[$this->personId] ?? 0;

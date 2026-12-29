@@ -2,6 +2,7 @@
 
 namespace App\Livewire\People;
 
+use App\Livewire\Concerns\WithSummary;
 use App\Livewire\Concerns\WithTable;
 use App\Services\AccountAccess;
 use App\Services\People\PeopleTable;
@@ -11,6 +12,7 @@ use Livewire\Component;
 
 class Index extends Component
 {
+    use WithSummary;
     use WithTable;
 
     protected function tableDefinition(): string
@@ -40,7 +42,9 @@ class Index extends Component
             return null;
         };
 
-        return view('livewire.people.index', $this->table() + ['canAdd' => $canAdd, 'cell' => $cell])
+        $data = $this->table();
+
+        return view('livewire.people.index', $data + ['canAdd' => $canAdd, 'cell' => $cell, 'summary' => $this->shape === 'summary' ? $this->summary($data['table']) : null])
             ->layout('components.layouts.hc', ['title' => __('people.title')]);
     }
 }

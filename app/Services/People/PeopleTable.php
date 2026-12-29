@@ -2,8 +2,10 @@
 
 namespace App\Services\People;
 
+use App\Support\FamilyCodes;
 use App\Support\TableTools\Column;
 use App\Support\TableTools\Filter;
+use App\Support\TableTools\Group;
 use App\Support\TableTools\TableDefinition;
 use App\Support\TableTools\TableState;
 use Illuminate\Database\Query\Builder;
@@ -47,6 +49,7 @@ final class PeopleTable extends TableDefinition
         return DB::table('people as p')
             ->leftJoin('family_members as m', 'm.id', '=', DB::raw('(SELECT cm.id FROM family_members cm WHERE cm.person_id = p.id AND cm.deleted_at IS NULL AND cm.left_on IS NULL ORDER BY cm.joined_on DESC, cm.id DESC LIMIT 1)'))
             ->leftJoin('families as f', fn ($j) => $j->on('f.id', '=', 'm.family_id')->whereNull('f.deleted_at'))
+            ->leftJoin('cities as ci', 'ci.id', '=', 'f.city_id')
             ->leftJoin('relations as r', 'r.id', '=', 'm.relation_id')
             ->leftJoin('person_status_history as s', fn ($j) => $j->on('s.person_id', '=', 'p.id')->on('s.family_id', '=', 'm.family_id')
                 ->where('s.is_current', true)->whereNull('s.deleted_at'))
@@ -60,7 +63,7 @@ final class PeopleTable extends TableDefinition
         return [
             new Column('name', 'people.fields.name', self::NAME, sortable: true, searchable: true),
             new Column('name_en', 'people.fields.name_en', self::NAME_EN, searchable: true, visible: false),
-            new Column('family_code', 'people.fields.family_code', 'f.code', sortable: true, searchable: true),
+            new Column('family_code', 'people.fields.family_code', 'IF(f.id IS NULL, NULL, '.FamilyCodes::sql('f').')', sortable: true, searchable: true),
             new Column('relation', 'people.fields.relation_id', 'r.name_ar', sortable: true,
                 value: fn ($row) => PersonLabels::name($row->relation, $row->relation_en)),
             new Column('status', 'people.fields.person_status_id', 'ps.name_ar', sortable: true,
@@ -94,6 +97,21 @@ final class PeopleTable extends TableDefinition
                 fn (Builder $q, string $v) => $q->whereExists(fn (Builder $e) => $e->selectRaw('1')->from('person_educations as pe')->whereColumn('pe.person_id', 'p.id')->whereNull('pe.deleted_at')->where('pe.education_level_id', (int) $v))),
             new Filter('membership', 'people.filters.membership', fn () => ['current' => __('people.filters.in_family'), 'none' => __('people.filters.no_family')],
                 fn (Builder $q, string $v) => $v === 'none' ? $q->whereNull('f.id') : $q->whereNotNull('f.id')),
+        ];
+    }
+
+    public function groups(): array
+    {
+        $age = 'TIMESTAMPDIFF(YEAR, p.birth_date, CURDATE())';
+
+        return [
+            new Group('status', 's.person_status_id'),
+            new Group('relation', 'm.relation_id'),
+            new Group('sex', 'p.sex'),
+            new Group('age', "CASE WHEN $age BETWEEN 0 AND 5 THEN '0-5' WHEN $age BETWEEN 6 AND 11 THEN '6-11' WHEN $age BETWEEN 12 AND 17 THEN '12-17' WHEN $age BETWEEN 18 AND 59 THEN '18-59' WHEN $age BETWEEN 60 AND 130 THEN '60-130' END"),
+            new Group('receiver', "CASE m.is_receiver WHEN 1 THEN 'yes' WHEN 0 THEN 'no' END"),
+            new Group('nationality', 'p.nationality_id'),
+            new Group('membership', "CASE WHEN f.id IS NULL THEN 'none' ELSE 'current' END"),
         ];
     }
 

@@ -3,6 +3,7 @@
 namespace App\Services\People;
 
 use App\Models\Account;
+use App\Support\FamilyCodes;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -32,9 +33,9 @@ final class PersonProfile
         $memberships = DB::table('family_members as m')->join('families as f', 'f.id', '=', 'm.family_id')
             ->leftJoin('relations as r', 'r.id', '=', 'm.relation_id')->where('m.person_id', $id)->where('m.center_id', $center)->whereNull('m.deleted_at')
             ->orderByRaw('m.left_on is null desc')->orderByDesc('m.joined_on')->orderByDesc('m.id')
-            ->get(['m.id', 'm.family_id', 'f.code', 'f.deleted_at as family_archived', 'm.relation_id', 'r.name_ar as relation_ar', 'r.name_en as relation_en',
+            ->get(['m.id', 'm.family_id', 'f.code', 'f.city_id', 'f.deleted_at as family_archived', 'm.relation_id', 'r.name_ar as relation_ar', 'r.name_en as relation_en',
                 'm.is_receiver', 'm.joined_on', 'm.left_on'])
-            ->map(fn ($m) => ['id' => (int) $m->id, 'family_id' => (int) $m->family_id, 'code' => $m->code, 'archived' => $m->family_archived !== null,
+            ->map(fn ($m) => ['id' => (int) $m->id, 'family_id' => (int) $m->family_id, 'code' => FamilyCodes::show($m->code, $m->city_id), 'archived' => $m->family_archived !== null,
                 'relation_id' => $m->relation_id, 'relation' => PersonLabels::name($m->relation_ar, $m->relation_en), 'is_receiver' => (bool) $m->is_receiver,
                 'joined_on' => $m->joined_on, 'left_on' => $m->left_on, 'current' => $m->left_on === null && (int) $m->family_id === $familyId])->all();
 
@@ -43,9 +44,9 @@ final class PersonProfile
             ->leftJoin('aid_sources as src', 'src.id', '=', 's.support_source_id')->leftJoin('aid_periods as per', 'per.id', '=', 's.support_period_id')
             ->where('s.person_id', $id)->where('s.center_id', $center)->whereNull('s.deleted_at')
             ->orderByDesc('s.is_current')->orderByDesc('s.recorded_on')->orderByDesc('s.id')
-            ->get(['s.*', 'f.code', 'ps.name_ar as status_ar', 'ps.name_en as status_en', 'ps.is_active_member', 'res.name_ar as residence_ar', 'res.name_en as residence_en',
+            ->get(['s.*', 'f.code', 'f.city_id', 'ps.name_ar as status_ar', 'ps.name_en as status_en', 'ps.is_active_member', 'res.name_ar as residence_ar', 'res.name_en as residence_en',
                 'src.name_ar as source_ar', 'src.name_en as source_en', 'per.name_ar as period_ar', 'per.name_en as period_en'])
-            ->map(fn ($s) => ['id' => (int) $s->id, 'family_id' => (int) $s->family_id, 'code' => $s->code, 'is_current' => (bool) $s->is_current,
+            ->map(fn ($s) => ['id' => (int) $s->id, 'family_id' => (int) $s->family_id, 'code' => FamilyCodes::show($s->code, $s->city_id), 'is_current' => (bool) $s->is_current,
                 'person_status_id' => $s->person_status_id, 'status' => PersonLabels::status($s->status_ar, $s->status_en), 'active_member' => (bool) $s->is_active_member,
                 'year' => $s->status_year ?? $s->status_year_text, 'status_year' => $s->status_year, 'residence_id' => $s->residence_id,
                 'residence' => PersonLabels::name($s->residence_ar, $s->residence_en), 'address_text' => $s->address_text,
