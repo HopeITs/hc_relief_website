@@ -65,7 +65,10 @@ final class DistributionSetup
             ->exists());
     }
 
-    /** @param array{search?: string, kind?: mixed, program?: mixed, year?: mixed, city?: mixed} $filters kind, program, year and city: one value or several */
+    /**
+     * @param  array{search?: string, kind?: mixed, program?: mixed, year?: mixed, city?: mixed, finished?: bool}  $filters  kind, program, year and city: one value or several;
+     *                                                                                                                       finished: true = every list is closed, false = the others
+     */
     public function list(Account $actor, int $center, array $filters = []): LengthAwarePaginator
     {
         $this->authorize($actor, $center);
@@ -85,7 +88,29 @@ final class DistributionSetup
             ->when($programs !== [], fn (Builder $q) => $q->whereIn('distributions.program_id', $programs))
             ->when($cities !== [], fn (Builder $q) => $q->whereIn('distributions.city_id', $cities))
             ->when($years !== [], fn (Builder $q) => $q->whereIn(DB::raw('YEAR(distributions.distributed_on)'), $years))
-            ->orderByRaw('distributions.distributed_on IS NULL')->orderByDesc('distributions.distributed_on')->orderByDesc('distributions.id')->paginate(25);
+            ->when(isset($filters['finished']), function (Builder $q) use ($filters) {
+                $lists = fn () => DB::table('distribution_partners as fl')->whereColumn('fl.distribution_id', 'distributions.id')->whereNull('fl.deleted_at');
+                $filters['finished'] ? $q->whereExists($lists())->whereNotExists($lists()->where('fl.receipt_approved', false))
+                    : $q->where(fn ($w) => $w->whereNotExists($lists())->orWhereExists($lists()->where('fl.receipt_approved', false)));
+            })
+            ->orderByRaw('distributions.distributed_on IS NULL')->orderByDesc('distributions.distributed_on')->orderByDesc('distributions.id')
+            ->paginate(($filters['finished'] ?? true) ? 25 : 10, ['*'], ($filters['finished'] ?? false) ? 'finished' : 'page');
+    }
+
+    /** R17: the families of approved lists that did not receive. */
+    public function missed(Account $actor, int $center, int $id): LengthAwarePaginator
+    {
+        $this->authorize($actor, $center);
+        abort_unless($this->distributions($center)->where('id', $id)->exists(), 404);
+        $receiver = DB::table('family_members as fm')->join('people as p', 'p.id', '=', 'fm.person_id')->whereColumn('fm.family_id', 'pl.family_id')->where('fm.is_receiver', true)
+            ->whereNull('fm.deleted_at')->whereNull('p.deleted_at')->limit(1);
+
+        return DB::table('payout_list_items as pl')->join('distribution_partners as dp', 'dp.id', '=', 'pl.distribution_partner_id')->leftJoin('families as fa', 'fa.id', '=', 'pl.family_id')
+            ->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->leftJoin('partners as pa', 'pa.id', '=', 'pp.partner_id')
+            ->where('dp.center_id', $center)->where('dp.distribution_id', $id)->where('dp.list_approved', true)->whereNull('dp.deleted_at')->whereNull('pl.deleted_at')->where('pl.is_received', false)
+            ->select(['pl.id', 'pl.family_id', 'fa.code', 'pl.members_count', 'dp.id as list_id'])->selectRaw('COALESCE(pa.name_ar, dp.title) as list_ar, COALESCE(pa.name_en, pa.name_ar, dp.title) as list_en')
+            ->selectSub($receiver->selectRaw("TRIM(CONCAT_WS(' ', p.first_name, p.father_name, p.last_name))"), 'receiver')
+            ->orderBy('list_ar')->orderBy('fa.code')->orderBy('pl.id')->paginate(25, ['*'], 'missed');
     }
 
     /** Years that have distributions, for the filter. */

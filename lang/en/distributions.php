@@ -140,6 +140,12 @@ return [
         'delete_default' => 'The default scale cannot be deleted; make another scale the default first.',
     ],
     'open_list' => 'Payout list',
+    'running' => 'Running', 'running_hint' => 'The stage of each distribution, what it still needs, and the next step.', 'no_running' => 'No running distributions', 'finished' => 'Finished', 'finished_hint' => 'All their lists are closed.', 'no_finished' => 'No finished distributions',
+    'received_of' => 'Received', 'missed' => 'Did not receive', 'missed_title' => 'Did not receive: :name', 'missed_open' => 'Show who did not receive in :name', 'missed_none' => 'Everyone received', 'details' => 'Open',
+    'next_partners' => 'Missing: add the partners.', 'next_families' => 'Missing: choose the families.', 'next_empty' => 'Lists without names: :count.', 'next_ready' => 'Lists waiting for approval: :count.', 'next_pending' => 'Families that have not received yet: :count.', 'next_arrivals' => 'The list is open: each family is recorded when it comes.',
+    'next_open' => 'Receiving is complete. Lists waiting to be closed: :count.', 'next_done' => 'Finished: all lists are closed.', 'next_done_missed' => 'Finished: all lists are closed. Did not receive: :count.',
+    'go_setup' => 'Complete the setup', 'go_lists' => 'Prepare and approve the lists', 'go_receive' => 'Record receipts', 'go_close' => 'Close the lists', 'go_done' => 'Open the lists',
+    'part_budget' => '1. From which budget?', 'part_basics' => '2. Name and month', 'part_who' => '3. Who receives?', 'part_what' => '4. What does each family get?', 'part_where' => '5. Place and notes', 'budget_left' => 'Unallocated in the budget: :amount (:currency)',
     'steps_label' => 'Distribution stages', 'step_setup' => 'Setup', 'step_lists' => 'Approve lists', 'step_receive' => 'Receiving', 'step_close' => 'Closing',
     'step_state_done' => 'done', 'step_state_current' => 'current stage', 'step_state_todo' => 'later',
 ];

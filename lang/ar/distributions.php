@@ -140,6 +140,12 @@ return [
         'delete_default' => 'لا يُحذف السلّم الافتراضي؛ اجعل سلّماً آخر افتراضياً أولاً.',
     ],
     'open_list' => 'قائمة الصرف',
+    'running' => 'الجارية', 'running_hint' => 'مرحلة كل توزيعة، وما ينقصها، وزر الخطوة التالية.', 'no_running' => 'لا توزيعات جارية', 'finished' => 'المنتهية', 'finished_hint' => 'كل قوائمها مغلقة.', 'no_finished' => 'لا توزيعات منتهية',
+    'received_of' => 'استلم', 'missed' => 'لم يستلم', 'missed_title' => 'من لم يستلم: :name', 'missed_open' => 'عرض من لم يستلم في :name', 'missed_none' => 'الكل استلم', 'details' => 'فتح',
+    'next_partners' => 'ينقصها: إضافة الشركاء.', 'next_families' => 'ينقصها: اختيار العائلات.', 'next_empty' => 'قوائم بلا أسماء: :count.', 'next_ready' => 'قوائم تنتظر الاعتماد: :count.', 'next_pending' => 'عائلات لم تستلم بعد: :count.', 'next_arrivals' => 'القائمة مفتوحة: تُسجَّل كل عائلة عند حضورها.',
+    'next_open' => 'اكتمل الاستلام. قوائم تنتظر الإغلاق: :count.', 'next_done' => 'انتهت: كل القوائم مغلقة.', 'next_done_missed' => 'انتهت: كل القوائم مغلقة. لم يستلم: :count.',
+    'go_setup' => 'إكمال الإعداد', 'go_lists' => 'تجهيز القوائم واعتمادها', 'go_receive' => 'تسجيل الاستلام', 'go_close' => 'إغلاق القوائم', 'go_done' => 'فتح القوائم',
+    'part_budget' => '1. من أي ميزانية؟', 'part_basics' => '2. الاسم والشهر', 'part_who' => '3. من يستلم؟', 'part_what' => '4. ماذا تأخذ كل عائلة؟', 'part_where' => '5. المكان والملاحظات', 'budget_left' => 'غير المخصص في الميزانية: :amount (:currency)',
     'steps_label' => 'مراحل التوزيعة', 'step_setup' => 'الإعداد', 'step_lists' => 'اعتماد القوائم', 'step_receive' => 'الاستلام', 'step_close' => 'الإغلاق',
     'step_state_done' => 'تمت', 'step_state_current' => 'المرحلة الحالية', 'step_state_todo' => 'لاحقاً',
 ];

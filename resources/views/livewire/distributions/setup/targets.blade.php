@@ -1,15 +1,15 @@
 {{-- Schema v8: the families of a distribution without partners — filters (criteria), codes, and the chosen families. --}}
-<section class="distribution-editor" id="distribution-targets" aria-labelledby="dist-targets-title">
-    <h2 id="dist-targets-title" style="margin-block-end:4px">{{ __('distributions.targets') }} ({{ number_format($targets->total()) }})</h2>
-    <p class="hc-hint" style="margin-block-end:12px">{{ __('distributions.targets_hint') }}</p>
-    @if(session('targets_status'))<div style="margin-block-end:12px"><x-hc.alert type="success">{{ session('targets_status') }}</x-hc.alert></div>@endif
+<section class="hc-card dist-panel" id="distribution-targets" aria-labelledby="dist-targets-title">
+    <h2 id="dist-targets-title">{{ __('distributions.targets') }} ({{ number_format($targets->total()) }})</h2>
+    <p class="hc-hint dist-lead">{{ __('distributions.targets_hint') }}</p>
+    @if(session('targets_status'))<div class="dist-notice"><x-hc.alert type="success">{{ session('targets_status') }}</x-hc.alert></div>@endif
     @foreach(['criteria', 'target'] as $key)
-        @error($key)<div style="margin-block-end:12px"><x-hc.alert type="danger">{{ $message }}</x-hc.alert></div>@enderror
+        @error($key)<div class="dist-notice"><x-hc.alert type="danger">{{ $message }}</x-hc.alert></div>@enderror
     @endforeach
 
     @if($canManage && $editing->audience === 'criteria')
-    <form wire:submit="previewTargets" style="display:grid;gap:12px;margin-block-end:16px">
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+    <form wire:submit="previewTargets" class="dist-form dist-criteria">
+        <div class="dist-grid">
             <x-hc.field :label="__('distributions.criterion')" for="t-criterion">
                 <select id="t-criterion" class="hc-select" wire:model.live="filters.criterion_id">
                     <option value="">{{ __('distributions.no_criterion') }}</option>
@@ -35,21 +35,21 @@
             </x-hc.field>
         </div>
         @if($areas->isNotEmpty())
-        <fieldset style="border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px">
+        <fieldset class="dist-choice">
             <legend class="hc-label">{{ __('distributions.areas') }}</legend>
-            <div style="display:flex;flex-wrap:wrap;gap:6px 16px;max-height:160px;overflow:auto">
-                @foreach($areas as $area)<label wire:key="area-{{ $area->id }}" style="display:flex;gap:6px;align-items:center"><input type="checkbox" wire:model.live="filters.areas" value="{{ $area->id }}"><span dir="auto">{{ $name($area) }}</span></label>@endforeach
+            <div class="dist-checks dist-areas">
+                @foreach($areas as $area)<label class="hc-check" wire:key="area-{{ $area->id }}"><input type="checkbox" wire:model.live="filters.areas" value="{{ $area->id }}"><span dir="auto">{{ $name($area) }}</span></label>@endforeach
             </div>
         </fieldset>
         @endif
         @if($others->isNotEmpty())
         <x-hc.field :label="__('distributions.exclude')" for="t-exclude" :hint="__('distributions.exclude_hint')">
-            <select id="t-exclude" class="hc-select" multiple size="4" wire:model.live="filters.exclude" style="height:auto">
+            <select id="t-exclude" class="hc-select dist-multi" multiple size="4" wire:model.live="filters.exclude">
                 @foreach($others as $o)<option value="{{ $o->id }}">{{ $o->name }}</option>@endforeach
             </select>
         </x-hc.field>
         @endif
-        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <div class="dist-actions">
             <x-hc.button type="submit" variant="secondary" icon="search" wire:loading.attr="disabled">{{ __('distributions.preview') }}</x-hc.button>
             @if($previewCount !== null)
                 <span role="status">{{ __('distributions.preview_count', ['count' => number_format($previewCount)]) }}</span>
@@ -60,15 +60,15 @@
     @endif
 
     @if($canManage)
-    <form wire:submit="addCodes" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-block-end:16px">
-        <x-hc.field :label="__('distributions.codes')" for="t-codes" :error="$errors->first('codes')" :hint="__('distributions.codes_hint')" style="flex:1 1 280px">
+    <form wire:submit="addCodes" class="dist-line">
+        <x-hc.field :label="__('distributions.codes')" for="t-codes" :error="$errors->first('codes')" :hint="__('distributions.codes_hint')">
             <textarea id="t-codes" class="hc-input ltr" rows="2" wire:model="codes"></textarea>
         </x-hc.field>
         <x-hc.button type="submit" variant="secondary" icon="plus" wire:loading.attr="disabled">{{ __('distributions.add_codes') }}</x-hc.button>
     </form>
     @endif
 
-    <div class="hc-field" style="max-width:260px;margin-block-end:8px">
+    <div class="hc-field dist-find">
         <label class="hc-label" for="t-search">{{ __('distributions.target_search') }}</label>
         <input id="t-search" type="search" class="hc-input ltr" wire:model.live.debounce.300ms="targetSearch" maxlength="20">
     </div>
@@ -92,10 +92,10 @@
                     <td class="full">@if($canManage)<x-hc.button variant="secondary" size="sm" icon="x" wire:click="removeTarget({{ $t->family_id }})" wire:confirm="{{ __('distributions.confirm_remove_target') }}">{{ __('distributions.remove') }}</x-hc.button>@endif</td>
                 </tr>
             @empty
-                <tr><td colspan="7"><x-hc.empty :title="__('distributions.no_targets')" icon="users">{{ __('distributions.audience_hints.'.$editing->audience) }}</x-hc.empty></td></tr>
+                <tr><td colspan="7" class="full"><x-hc.empty :title="__('distributions.no_targets')" icon="users">{{ __('distributions.audience_hints.'.$editing->audience) }}</x-hc.empty></td></tr>
             @endforelse
             </tbody>
         </table>
     </div>
-    @if($targets->hasPages())<div style="padding:12px 0">{{ $targets->links() }}</div>@endif
+    @if($targets->hasPages())<div class="dist-pages">{{ $targets->links() }}</div>@endif
 </section>

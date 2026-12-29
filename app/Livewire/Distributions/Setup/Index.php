@@ -8,6 +8,7 @@ use App\Services\Attachments\AttachmentStore;
 use App\Services\Budgets\Budgets;
 use App\Services\Distributions\Contents\Catalogue;
 use App\Services\Distributions\Contents\Entitlement;
+use App\Services\Distributions\DistributionSteps;
 use App\Services\Distributions\Setup\DistributionSetup;
 use App\Services\Distributions\Targets;
 use App\Support\Cities;
@@ -65,6 +66,10 @@ class Index extends Component
     /** Which half of a distribution's page shows: its setup, or its lists. */
     #[Url(except: '')]
     public string $stage = '';
+
+    /** R17: the finished distribution whose missing receipts are shown in a window. */
+    #[Locked]
+    public ?int $missedId = null;
 
     public array $form = [];
 
@@ -137,6 +142,7 @@ class Index extends Component
         }
         if (in_array($property, ['centerId', 'search', 'kind', 'program', 'year', 'city'], true)) {
             $this->resetPage();
+            $this->resetPage('finished');
         }
         if ($property === 'targetSearch') {
             $this->resetPage('targets');
@@ -279,6 +285,18 @@ class Index extends Component
         $this->stage = $row->partners->isEmpty() ? 'setup' : 'lists';
     }
 
+    public function openMissed(int $id): void
+    {
+        $this->service()->find(auth()->user(), $this->centerId, $id);
+        $this->resetPage('missed');
+        $this->missedId = $id;
+    }
+
+    public function closeMissed(): void
+    {
+        $this->missedId = null;
+    }
+
     public function show(string $stage): void
     {
         abort_unless($this->open && in_array($stage, ['setup', 'lists'], true), 422);
@@ -291,7 +309,7 @@ class Index extends Component
 
     public function close(): void
     {
-        $this->reset('editingId', 'creating', 'open', 'form', 'newPartner', 'slotInputs', 'filters', 'codes', 'targetSearch', 'previewCount', 'pickKit', 'pickItem', 'fromBudget', 'stage');
+        $this->reset('editingId', 'creating', 'open', 'form', 'newPartner', 'slotInputs', 'filters', 'codes', 'targetSearch', 'previewCount', 'pickKit', 'pickItem', 'fromBudget', 'stage', 'missedId');
         $this->resetPage('targets');
         $this->resetValidation();
     }
@@ -494,7 +512,11 @@ class Index extends Component
         $user = auth()->user();
         $service = $this->service();
         $editing = $this->editingId ? $service->find($user, $this->centerId, $this->editingId) : null;
-        $rows = $service->list($user, $this->centerId, ['search' => $this->search, 'kind' => $this->kind, 'program' => $this->program, 'year' => $this->year, 'city' => $this->city]);
+        $filters = ['search' => $this->search, 'kind' => $this->kind, 'program' => $this->program, 'year' => $this->year, 'city' => $this->city];
+        $rows = $this->open ? null : $service->list($user, $this->centerId, $filters + ['finished' => false]);
+        $finished = $this->open ? null : $service->list($user, $this->centerId, $filters + ['finished' => true]);
+        $listed = collect($rows?->items())->concat($finished?->items() ?? [])->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $shown = $editing ? [(int) $editing->id] : $listed;
         $byPartner = in_array($editing->audience ?? '', DistributionSetup::PARTNER_AUDIENCES, true);
         $chosen = in_array($editing->audience ?? '', Targets::AUDIENCES, true);
         $canBudget = app(AccountAccess::class)->check($user, $this->centerId, 'balances.view');
@@ -503,7 +525,13 @@ class Index extends Component
         return view('livewire.distributions.setup.index', [
             'fields' => $this->askFields(),
             'rows' => $rows,
-            'attachmentCounts' => app(AttachmentStore::class)->counts($user, $this->centerId, 'distribution', collect($rows->items())->pluck('id')->all()),
+            'finished' => $finished,
+            'steps' => app(DistributionSteps::class)->many($this->centerId, $shown, app()->getLocale()),
+            'missed' => $this->missedId && ! $this->open ? $service->missed($user, $this->centerId, $this->missedId) : null,
+            'missedName' => $this->missedId ? $service->find($user, $this->centerId, $this->missedId)->name : '',
+            'canFamilies' => app(AccountAccess::class)->check($user, $this->centerId, 'families.view'),
+            'budgetLeft' => $this->open && $canBudget && $service->budgetOptions($this->centerId)->contains('id', (int) ($this->form['budget_id'] ?? 0)) ? app(Budgets::class)->find($user, $this->centerId, (int) $this->form['budget_id'])->unallocated : null,
+            'attachmentCounts' => app(AttachmentStore::class)->counts($user, $this->centerId, 'distribution', $shown),
             'canManage' => $service->canManage($user, $this->centerId),
             'canPartners' => app(AccountAccess::class)->check($user, $this->centerId, 'partners.view'),
             'centers' => app(AccountAccess::class)->centers($user, 'distributions.view'),
