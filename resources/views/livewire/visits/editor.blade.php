@@ -1,11 +1,11 @@
 <div class="visit-screen">
-    @include('livewire.visits.styles')
     @php($label = fn ($o) => app()->getLocale() === 'ar' ? $o['name_ar'] : ($o['name_en'] ?: $o['name_ar']))
     @php($back = $visitId ? route('visits.show', ['locale' => app()->getLocale(), 'center' => $centerId, 'visit' => $visitId]) : route('families.show', ['locale' => app()->getLocale(), 'center' => $centerId, 'family' => $familyId]))
-    <header class="hc-page-head"><div><h1>{{ __($visitId ? 'visits.edit' : 'visits.create') }}</h1><p class="ltr">{{ $familyCode }}</p></div><x-hc.button icon="x" variant="secondary" :href="$back">{{ __('visits.cancel') }}</x-hc.button></header>
+    <header class="hc-page-head"><div><h1>{{ __($visitId ? 'visits.edit' : 'visits.create') }}</h1></div><x-hc.button icon="x" variant="secondary" :href="$back">{{ __('visits.cancel') }}</x-hc.button></header>
+    @if($fixed)<x-visits.fixed-line :title="$fixed['name'] ?? __('visits.fields.family')" :code="$fixed['code']" :code-href="route('families.show', ['locale' => app()->getLocale(), 'center' => $centerId, 'family' => $familyId])" :facts="$fixed['facts']" :edit="$fixed['can_edit'] ? route('families.edit', ['locale' => app()->getLocale(), 'center' => $centerId, 'family' => $familyId]) : null"/>@endif
     @php($err = fn (string $key) => $errors->first($key) ?: ($guide['shown'][$key] ?? ''))
     <div class="hc-guided" x-data="{ dirty: false }" x-on:input="dirty = true" x-on:change="dirty = true" x-on:submit="dirty = false" x-on:beforeunload.window="if (dirty) { $event.preventDefault(); $event.returnValue = ''; }" x-on:form-errors.window="dirty = true; setTimeout(() => $el.querySelector('.hc-error')?.closest('.hc-field, div')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 150)">
-    <x-hc.guide-rail :guide="$guide"><x-hc.button icon="check" type="submit" form="visit-form" wire:loading.attr="disabled" wire:target="save" style="margin-block-start:12px;inline-size:100%">{{ __('visits.save') }}</x-hc.button></x-hc.guide-rail>
+    <x-hc.guide-rail :guide="$guide"><x-hc.button icon="check" type="submit" form="visit-form" wire:loading.attr="disabled" wire:target="save" class="visit-rail-save">{{ __('visits.save') }}</x-hc.button></x-hc.guide-rail>
     <form id="visit-form" wire:submit="save" class="visit-sections hc-guided-form" novalidate>
         <x-hc.card id="step-details" :title="__('visits.details')"><div class="visit-grid">
             <x-hc.field :label="__('visits.fields.visit_type_id')" for="visit-type" :error="$errors->first('visit_type_id')" required>
@@ -21,7 +21,7 @@
                 <input id="visit-scheduled" type="date" class="hc-input" wire:model.live.blur="form.scheduled_on" required aria-invalid="{{ $err('scheduled_on') ? 'true' : 'false' }}"></x-hc.field>
             <x-hc.field :label="__('visits.fields.scheduled_time')" for="visit-time" :error="$errors->first('scheduled_time')">
                 <input id="visit-time" class="hc-input ltr" wire:model="form.scheduled_time" maxlength="20" placeholder="14:30" inputmode="numeric"></x-hc.field>
-            <fieldset class="visit-wide" style="border:0;margin:0;padding:0"><legend class="hc-label" style="margin-block-end:8px">{{ __('visits.fields.state') }}</legend>
+            <fieldset class="visit-wide visit-yesno"><legend class="hc-label">{{ __('visits.fields.state') }}</legend>
                 <div class="visit-states">@foreach(\App\Services\Visits\VisitService::STATES as $s)<label class="visit-state"><input type="radio" name="visit-state" value="{{ $s }}" wire:model.live="form.state"> {{ __('visits.states.'.$s) }}</label>@endforeach</div>
                 @error('state')<p class="hc-error" role="alert">{{ $message }}</p>@enderror</fieldset>
             @if($form['state'] === 'done')

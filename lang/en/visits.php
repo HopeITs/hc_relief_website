@@ -1,7 +1,9 @@
 <?php
 
 return [
-    'new_for_family' => 'New visit for a family (its code)', 'family_not_found' => 'No family has this code.', 'title' => 'Visits', 'intro' => 'Every scheduled, completed and cancelled visit, with search, filters and export.', 'search' => 'Search by family code, visit name or cancel reason',
+    'comma' => ', ',
+    'new_hint' => 'The code is enough, with or without the city letter.', 'next' => 'Continue',
+    'family_not_found' => 'No family has this code.', 'title' => 'Visits', 'intro' => 'Every scheduled, completed and cancelled visit, with search, filters and export.', 'search' => 'Search by family code, visit name or cancel reason',
     'visit' => 'Visit', 'create' => 'New visit', 'add' => 'Add visit', 'edit' => 'Edit visit', 'save' => 'Save visit', 'cancel' => 'Cancel', 'open' => 'Open visit',
     'saved' => 'Visit saved.', 'deleted' => 'Visit deleted. Its data stays in the records.', 'delete' => 'Delete visit',
     'delete_confirm' => 'Delete this visit? It leaves the lists and its data is kept.', 'details' => 'Visit details', 'results' => 'Visit results',

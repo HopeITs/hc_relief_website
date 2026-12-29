@@ -7,5 +7,5 @@
         <option value="">{{ __('survey.choose') }}</option>
         @foreach($options as $key => $text)<option value="{{ $key }}">{{ $text }}</option>@endforeach
     </select>
-    @if($changed)<x-hc.badge tone="info" style="margin-block-start:6px">{{ __('survey.changed') }}</x-hc.badge>@endif
+    @if($changed)<x-hc.badge tone="info" class="visit-changed">{{ __('survey.changed') }}</x-hc.badge>@endif
 </x-hc.field>

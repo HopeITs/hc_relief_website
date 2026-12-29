@@ -1,17 +1,18 @@
 <div class="visit-screen">
-    @include('livewire.visits.styles')
     @php($v = $profile['visit'])
-    @php($familyUrl = $profile['family'] && $canFamily ? route('families.show', ['locale' => app()->getLocale(), 'center' => $centerId, 'family' => $profile['family']['id']]) : null)
-    <p style="margin-block-end:12px"><a class="hc-btn hc-btn-ghost hc-btn-sm" href="{{ $familyUrl ?? route('visits.index', ['locale' => app()->getLocale()]) }}"><x-hc.icon name="arrow" :size="16" class="hc-back-icon"/>{{ $familyUrl ? __('visits.back_family') : __('visits.title') }}</a></p>
+    @php($familyId = (int) $v['family_id'])
+    @php($familyUrl = $fixed ? route('families.show', ['locale' => app()->getLocale(), 'center' => $centerId, 'family' => $familyId]) : null)
+    <p class="visit-back"><a class="hc-btn hc-btn-ghost hc-btn-sm" href="{{ $familyUrl ?? route('visits.index', ['locale' => app()->getLocale()]) }}"><x-hc.icon name="arrow" :size="16" class="hc-back-icon"/>{{ $familyUrl ? __('visits.back_family') : __('visits.title') }}</a></p>
     <header class="hc-page-head">
         <div><p class="hc-eyebrow">{{ $profile['type']['name'] ?? __('visits.visit') }}</p><h1>{{ $v['name'] ?: __('visits.visit') }}</h1>
-            <p>@if($familyUrl)<a class="row-link ltr" href="{{ $familyUrl }}">{{ $profile['family']['code'] }}</a>@else<span class="ltr">{{ $profile['family']['code'] ?? '' }}</span>@endif · @include('livewire.visits.state', ['state' => $v['state']])</p></div>
+            <p>@if(! $fixed)<span class="ltr">{{ $profile['family']['code'] ?? '' }}</span> @endif @include('livewire.visits.state', ['state' => $v['state']])</p></div>
         <div class="visit-actions">
             <x-attachments.button owner="visit" :id="$visitId" :center="$centerId" :count="$attachmentCount" :name="($profile['family']['code'] ?? '').' · '.($v['name'] ?? '')" size="" />
             @if($canManage)<x-hc.button icon="edit" :href="route('visits.edit', ['locale' => app()->getLocale(), 'center' => $centerId, 'visit' => $visitId])">{{ __('visits.edit') }}</x-hc.button>@endif
             @if($canDelete)<x-hc.button icon="trash" variant="secondary" wire:click="delete" wire:confirm="{{ __('visits.delete_confirm') }}">{{ __('visits.delete') }}</x-hc.button>@endif
         </div>
     </header>
+    @if($fixed)<x-visits.fixed-line :title="$fixed['name'] ?? __('visits.fields.family')" :code="$fixed['code']" :code-href="$familyUrl" :facts="$fixed['facts']" :edit="$fixed['can_edit'] ? route('families.edit', ['locale' => app()->getLocale(), 'center' => $centerId, 'family' => $familyId]) : null"/>@endif
     @if(session('visit_saved'))<div class="visit-notice"><x-hc.alert type="success">{{ session('visit_saved') }}</x-hc.alert></div>@endif
     @if($hasSurvey)
     <nav class="survey-tabs" role="tablist" aria-label="{{ __('visits.visit') }}">

@@ -5,6 +5,7 @@ namespace App\Livewire\Visits;
 use App\Livewire\Concerns\GuidedForm;
 use App\Services\Entry\DesktopRules;
 use App\Services\Families\FamilyAccess;
+use App\Services\Visits\FixedLine;
 use App\Services\Visits\VisitService;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
@@ -84,7 +85,6 @@ class Editor extends Component
         $service = app(VisitService::class);
         $lookups = $service->lookups(auth()->user(), $this->centerId, $this->visitId ? $service->find(auth()->user(), $this->centerId, $this->visitId) : null);
         $type = collect($lookups['types'])->firstWhere('id', (int) $this->form['visit_type_id']);
-        $family = DB::table('families')->where('center_id', $this->centerId)->where('id', $this->familyId)->value('code');
         $rounds = VisitService::ME_ROUNDS;
         if ($this->form['me_round'] !== '' && ! in_array((int) $this->form['me_round'], $rounds, true)) {
             $rounds[] = (int) $this->form['me_round'];
@@ -102,7 +102,7 @@ class Editor extends Component
             ['anchor' => 'step-results', 'title' => __('visits.results'), 'fields' => $fields(['visitor_1', 'visitor_2', 'other_visitors', 'link_1', 'link_2', 'link_3', 'story'])],
         ]);
 
-        return view('livewire.visits.editor', ['guide' => $guide, 'lookups' => $lookups, 'isMe' => ($type['code'] ?? null) === 'me', 'familyCode' => $family, 'rounds' => $rounds])
+        return view('livewire.visits.editor', ['guide' => $guide, 'lookups' => $lookups, 'isMe' => ($type['code'] ?? null) === 'me', 'fixed' => app(FixedLine::class)->family(auth()->user(), $this->centerId, $this->familyId), 'rounds' => $rounds])
             ->layout('components.layouts.hc', ['title' => __($this->visitId ? 'visits.edit' : 'visits.create')]);
     }
 }

@@ -1,7 +1,6 @@
 <div class="visit-screen">
-    @include('livewire.visits.styles')
     <header class="hc-page-head"><div><h1>{{ __('visits.title') }}</h1><p>{{ __('visits.intro') }}</p></div>
-        @if($canAdd)<form wire:submit="startVisit" style="display:flex;gap:8px;align-items:flex-end"><div class="hc-field"><label class="hc-label" for="new-visit-family">{{ __('visits.new_for_family') }}</label><input id="new-visit-family" class="hc-input ltr" wire:model="newFamily" maxlength="12" autocomplete="off" aria-invalid="{{ $errors->has('newFamily') ? 'true' : 'false' }}">@error('newFamily')<p class="hc-error" role="alert">{{ $message }}</p>@enderror</div><x-hc.button type="submit" icon="plus">{{ __('visits.add') }}</x-hc.button></form>@endif
+        @if($canAdd)<x-hc.button icon="plus" wire:click="openNew" wire:loading.attr="disabled">{{ __('visits.create') }}</x-hc.button>@endif
     </header>
     @php
     $show = fn ($row) => route('visits.show', ['locale' => app()->getLocale(), 'center' => $row->center_id, 'visit' => $row->id]);
@@ -16,4 +15,14 @@
         <x-table.tools :table="$table" :rows="$rows" :can-export="$canExport" :export-error="$exportError" :placeholder="__('visits.search')"/>
         <x-table.grid :table="$table" :rows="$rows" :pick="$canExport" :cell="$cell" :actions="$actions"/>
     </x-hc.card>
+    @if($adding)
+        <x-hc.drawer id="new-visit" :title="__('visits.create')">
+            <form wire:submit="startVisit" class="hc-form-stack">
+                <x-hc.field :label="__('visits.fields.family')" for="new-visit-family" :error="$errors->first('newFamily')" :hint="__('visits.new_hint')" required>
+                    <input id="new-visit-family" class="hc-input ltr" wire:model="newFamily" maxlength="12" autocomplete="off" autofocus required aria-invalid="{{ $errors->has('newFamily') ? 'true' : 'false' }}">
+                </x-hc.field>
+                <div class="visit-footer"><x-hc.button icon="x" variant="secondary" wire:click="close">{{ __('visits.cancel') }}</x-hc.button><x-hc.button icon="check" type="submit" wire:loading.attr="disabled">{{ __('visits.next') }}</x-hc.button></div>
+            </form>
+        </x-hc.drawer>
+    @endif
 </div>

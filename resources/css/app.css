@@ -580,6 +580,7 @@ h3 { font-size: 1rem; font-weight: 700; }
 @import './modules/desk.css';
 @import './modules/files.css';
 @import './modules/setup.css';
+@import './modules/visits.css';
 @import './modules/elements.css';
 @import './modules/lists.css';
 

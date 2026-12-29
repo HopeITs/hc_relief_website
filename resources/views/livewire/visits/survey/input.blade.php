@@ -9,5 +9,5 @@
     <input id="{{ $id }}" class="hc-input{{ in_array($type ?? 'text', ['number', 'decimal'], true) ? ' ltr' : '' }}" wire:model.live.blur="form.{{ $path }}" @disabled(!$editable)
         @if(($type ?? 'text') === 'number') inputmode="numeric" @elseif(($type ?? '') === 'decimal') inputmode="decimal" @endif maxlength="{{ $max ?? 255 }}" aria-invalid="{{ $err ? 'true' : 'false' }}">
     @endif
-    @if($changed)<x-hc.badge tone="info" style="margin-block-start:6px">{{ __('survey.changed') }}</x-hc.badge>@endif
+    @if($changed)<x-hc.badge tone="info" class="visit-changed">{{ __('survey.changed') }}</x-hc.badge>@endif
 </x-hc.field>

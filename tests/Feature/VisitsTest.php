@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Livewire\Visits\Editor;
+use App\Livewire\Visits\Index;
+use App\Livewire\Visits\PersonSurveyForm;
 use App\Livewire\Visits\Show;
+use App\Services\Visits\FixedLine;
 use App\Services\Visits\VisitService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -179,5 +182,63 @@ class VisitsTest extends TestCase
             return;
         }
         $this->fail("Expected HTTP {$status}.");
+    }
+
+    /** A family with a receiver and one member who left, and its done M&E visit. */
+    private function visited(int $center): array
+    {
+        $family = $this->family($center, 'T0200');
+        DB::table('families')->where('id', $family)->update(['address' => 'شارع النيل', 'mobile' => '0999111222', 'city_id' => DB::table('cities')->where('code', 'A')->value('id')]);
+        $people = [];
+        foreach ([['سليم', null], ['غادة', '2026-01-01']] as $i => [$first, $left]) {
+            $people[] = $person = (int) DB::table('people')->insertGetId(['center_id' => $center, 'first_name' => $first, 'last_name' => 'التجربة', 'sex' => 'male', 'birth_date' => '1980-01-01', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('family_members')->insert(['center_id' => $center, 'family_id' => $family, 'person_id' => $person, 'is_receiver' => $i === 0, 'left_on' => $left, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        $visit = app(VisitService::class)->save($this->account('maker', 'administrator', $center), $center, null, $this->input($family, ['state' => 'done', 'visited_on' => '2026-11-02']));
+
+        return [$family, $people[0], $visit];
+    }
+
+    public function test_the_fixed_information_stands_in_one_line_with_its_edit_button(): void
+    {
+        $center = $this->seedBase();
+        [$family, $person, $visit] = $this->visited($center);
+        $line = ['class="visit-fixed"', 'سليم التجربة', 'AT0200', 'شارع النيل'];
+        $edit = "/ar/families/{$center}/{$family}/edit";
+
+        $this->actingAs($this->account('admin', 'administrator', $center));
+        foreach (["/ar/visits/{$center}/{$visit}", "/ar/visits/{$center}/{$visit}/edit", "/ar/visits/create/{$center}/{$family}"] as $page) {
+            $answer = $this->get($page)->assertOk()->assertSee('0999111222')->assertSee($edit, false);
+            foreach ($line as $text) {
+                $answer->assertSee($text, false);
+            }
+            // The member who left is not counted.
+            $this->assertMatchesRegularExpression('~'.preg_quote(__('record.members', [], 'ar')).':</span>\s*<bdi>1</bdi>~', $answer->getContent());
+        }
+        Livewire::test(PersonSurveyForm::class, ['center' => $center, 'visit' => $visit])->assertSee('1980')->assertSee("/people/{$center}/{$person}/edit", false);
+
+        // A reader sees whose visit it is: no phone, no edit button.
+        $this->actingAs($this->account('viewer', 'viewer', $center));
+        $this->get("/ar/visits/{$center}/{$visit}")->assertOk()->assertSee('سليم التجربة')->assertDontSee('0999111222')->assertDontSee($edit, false);
+        Livewire::test(PersonSurveyForm::class, ['center' => $center, 'visit' => $visit])->assertDontSee("/people/{$center}/{$person}/edit", false);
+
+        // Without the right to open families, or once the family is removed, there is no line (and no error).
+        $this->assertNull(app(FixedLine::class)->family($this->account('nobody', null), $center, $family));
+        DB::table('families')->where('id', $family)->update(['deleted_at' => now()]);
+        $this->assertNull(app(FixedLine::class)->family($this->account('second', 'administrator', $center), $center, $family));
+    }
+
+    public function test_a_new_visit_starts_from_the_list_in_a_window(): void
+    {
+        $center = $this->seedBase();
+        [$family] = $this->visited($center);
+        $page = Livewire::actingAs($this->account('admin', 'administrator', $center))->test(Index::class)->assertDontSee('id="new-visit"', false)
+            ->call('openNew')->assertSee('id="new-visit"', false)
+            ->set('newFamily', 'ZZZZ')->call('startVisit')->assertHasErrors('newFamily')->assertNoRedirect()->assertSee(__('visits.family_not_found'))
+            ->call('close')->assertDontSee('id="new-visit"', false)->call('openNew')->assertSet('newFamily', '')->assertHasNoErrors();
+        foreach (['T0200', 'AT0200'] as $code) {
+            $page->set('newFamily', $code)->call('startVisit')->assertRedirectContains("/visits/create/{$center}/{$family}");
+        }
+        Livewire::actingAs($this->account('viewer', 'viewer', $center))->test(Index::class)->assertDontSee('wire:click="openNew"', false)->call('openNew')->assertForbidden();
     }
 }

@@ -7,6 +7,7 @@ use App\Services\AccountAccess;
 use App\Support\DataScope;
 use App\Support\FamilyCodes;
 use App\Tables\VisitsTable;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class Index extends Component
@@ -16,9 +17,26 @@ class Index extends Component
     /** The code of the family a new visit is for (typed with or without its city letter). */
     public string $newFamily = '';
 
+    /** The window of a new visit is open. */
+    #[Locked]
+    public bool $adding = false;
+
     protected function tableDefinition(): string
     {
         return VisitsTable::class;
+    }
+
+    public function openNew(): void
+    {
+        abort_unless(app(AccountAccess::class)->centers(auth()->user(), 'visits.manage')->isNotEmpty(), 403);
+        $this->resetErrorBag('newFamily');
+        $this->newFamily = '';
+        $this->adding = true;
+    }
+
+    public function close(): void
+    {
+        $this->adding = false;
     }
 
     /** A visit can start from the agenda, not only from a family's file: type the family code and go to the form. */
@@ -34,6 +52,7 @@ class Index extends Component
             }
         }
         $hidden = app(AccountAccess::class)->centers(auth()->user(), 'visits.manage')->contains(fn ($c) => DataScope::everything(fn () => FamilyCodes::resolve((int) $c->id, $this->newFamily)) !== null);
+        $this->adding = true; // the message stands in the window
         $this->addError('newFamily', $hidden ? __('scope.family_registered') : __('visits.family_not_found'));
     }
 

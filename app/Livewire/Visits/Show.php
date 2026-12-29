@@ -5,6 +5,7 @@ namespace App\Livewire\Visits;
 use App\Services\AccountAccess;
 use App\Services\Attachments\AttachmentStore;
 use App\Services\Visits\FamilySurvey;
+use App\Services\Visits\FixedLine;
 use App\Services\Visits\VisitService;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
@@ -57,7 +58,7 @@ class Show extends Component
         return view('livewire.visits.show', ['profile' => $profile, 'hasSurvey' => $hasSurvey, 'answers' => $answers,
             'canManage' => $access->check(auth()->user(), $this->centerId, 'visits.manage'),
             'canDelete' => $access->check(auth()->user(), $this->centerId, 'visits.delete'),
-            'canFamily' => $access->check(auth()->user(), $this->centerId, 'families.view'),
+            'fixed' => app(FixedLine::class)->family(auth()->user(), $this->centerId, (int) $profile['visit']['family_id']),
             'attachmentCount' => app(AttachmentStore::class)->counts(auth()->user(), $this->centerId, 'visit', [$this->visitId])[$this->visitId] ?? 0])
             ->layout('components.layouts.hc', ['title' => __('visits.visit').' · '.($profile['family']['code'] ?? '')]);
     }

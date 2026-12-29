@@ -22,6 +22,11 @@ final class FamilyAccess
         return $this->access->check($actor, $center, 'contacts.view');
     }
 
+    public function can(Account $actor, int $center, string $capability): bool
+    {
+        return $this->access->check($actor, $center, $capability);
+    }
+
     private function query(int $center): Builder
     {
         return DB::table('families')->where('center_id', $center)->whereNull('deleted_at');

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Visits;
 
+use App\Services\AccountAccess;
 use App\Services\Visits\FamilySurvey;
 use App\Services\Visits\PersonSurvey;
 use App\Services\Visits\VisitService;
@@ -168,6 +169,8 @@ class PersonSurveyForm extends Component
             $lists[$table] = DB::table($table)->orderBy('sort_order')->orderBy('id')->get(['id', 'name_ar', 'name_en', 'is_active'])->map(fn ($r) => (array) $r)->keyBy('id')->all();
         }
 
-        return view('livewire.visits.person-survey', compact('people', 'data', 'editable', 'compare', 'previous', 'lists', 'visit'));
+        $canEditPerson = app(AccountAccess::class)->check(auth()->user(), $this->centerId, 'people.manage');
+
+        return view('livewire.visits.person-survey', compact('canEditPerson', 'people', 'data', 'editable', 'compare', 'previous', 'lists', 'visit'));
     }
 }
