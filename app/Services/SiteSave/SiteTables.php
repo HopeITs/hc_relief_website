@@ -40,6 +40,7 @@ final class SiteTables
         'distribution_slots' => ['refs' => ['distribution_partner_id' => 'distribution_partners'], 'keys' => [['distribution_partner_id', 'slot_date', 'location']]],
         'distribution_targets' => ['refs' => ['distribution_id' => 'distributions', 'distribution_partner_id' => 'distribution_partners', 'family_id' => 'families'],
             'keys' => [['distribution_id', 'family_id']], 'unique' => [0]],
+        'distribution_marks' => ['all' => true, 'refs' => ['distribution_id' => 'distributions', 'family_id' => 'families', 'distribution_partner_id' => 'distribution_partners'], 'keys' => [['distribution_id', 'family_id', 'mark']], 'unique' => [0]],
         'payout_list_items' => ['refs' => ['distribution_partner_id' => 'distribution_partners', 'family_id' => 'families'],
             'keys' => [['distribution_partner_id', 'family_id'], ['distribution_partner_id', 'manual_reason']], 'files' => ['signature_path']],
         'partner_balance_adjustments' => ['refs' => ['partner_id' => 'partners']],

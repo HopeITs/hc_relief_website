@@ -38,6 +38,18 @@
 .dist-missed li { display: grid; gap: 4px; padding-block: 12px; border-block-end: 1px solid var(--line); overflow-wrap: anywhere; }
 .dist-missed a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
 
+.dist-review { margin-block-end: 20px; padding: 22px 24px; }
+.dist-review h2 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+.dist-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 0 0 12px; }
+.dist-sum > div { min-width: 0; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); }
+.dist-sum .is-total { border-color: var(--brand); }
+.dist-sum dt { color: var(--muted); font-size: .88rem; }
+.dist-sum dd { margin: 0; font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; direction: ltr; text-align: start; }
+[dir="rtl"] .dist-sum dd { text-align: right; }
+.dist-review-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-block: 16px 12px; }
+.dist-review-bar .hc-field { flex: 0 1 260px; margin: 0; }
+.dist-pickbar { margin-block-end: 10px; }
+
 /* the setup step */
 .dist-panel { margin-block-end: 20px; padding: 22px 24px; }
 .dist-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-block-end: 18px; }
@@ -89,7 +101,7 @@
 .dist-preview > .hc-field { max-width: 240px; margin: 0; }
 
 @media (max-width: 767px) {
-    .dist-panel, .dist-card { padding: 16px; }
+    .dist-panel, .dist-card, .dist-review { padding: 16px; }
     .dist-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .dist-next .hc-btn { flex: 1 1 100%; }
 }

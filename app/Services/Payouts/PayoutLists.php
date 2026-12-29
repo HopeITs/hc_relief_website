@@ -177,8 +177,15 @@ final class PayoutLists
         $now = now();
         $result = ['added' => 0, 'updated' => 0, 'removed' => 0, 'skipped' => []];
         $eligible = [];
+        // Kept off this distribution on purpose (R18): refreshing the names does not bring them back. A titled list says so by its chosen families.
+        $off = $p->partner_program_id === null ? collect() : DB::table('distribution_marks')->where('distribution_id', $d->id)->where('mark', 'skipped')->pluck('id', 'family_id');
 
         foreach ($this->candidates($center, $d, $p)->get() as $family) {
+            if ($off->has($family->id)) {
+                $result['skipped']['excluded'] = ($result['skipped']['excluded'] ?? 0) + 1;
+
+                continue;
+            }
             $members = MemberCounts::count($family->id)['members'];
             $price = $members > 0 ? $this->price($d, $members, $items) : null;
             if ($price === null) {
@@ -237,7 +244,7 @@ final class PayoutLists
         ]);
     }
 
-    /** Takes a family off the draft (before approval only). */
+    /** Takes a family off the draft (before approval only) and keeps it off this distribution until putBack(). */
     public function removeFromDraft(Account $actor, int $center, int $partnerId, int $familyId): void
     {
         $this->authorize($actor, $center, 'distributions.manage');
@@ -254,7 +261,37 @@ final class PayoutLists
                 DB::table('distribution_targets')->where('distribution_id', $p->distribution_id)->where('family_id', $familyId)->whereNull('deleted_at')
                     ->update(['deleted_at' => now(), 'note' => 'removed', 'updated_at' => now(), 'updated_by' => $actor->id]);
             }
+            DB::table('distribution_marks')->upsert([['center_id' => $center, 'distribution_id' => $p->distribution_id, 'family_id' => $familyId, 'distribution_partner_id' => $partnerId, 'mark' => 'skipped',
+                'created_by' => $actor->id, 'updated_by' => $actor->id, 'created_at' => now(), 'updated_at' => now()]], ['distribution_id', 'family_id', 'mark'], ['distribution_partner_id', 'updated_by', 'updated_at']);
             $this->audit->record($actor->id, 'payouts.removed', 'succeeded', $center, 'distribution_partners', $partnerId, AccountAuditTrail::changes([], ['family_id' => $familyId]));
+        });
+    }
+
+    /** Returns a family that was taken off a draft of this distribution to the list it was on, priced now. */
+    public function putBack(Account $actor, int $center, int $distribution, int $familyId): void
+    {
+        $this->authorize($actor, $center, 'distributions.manage');
+        DB::transaction(function () use ($actor, $center, $distribution, $familyId) {
+            $mark = DB::table('distribution_marks')->where('center_id', $center)->where('distribution_id', $distribution)->where('family_id', $familyId)->where('mark', 'skipped')->first(['id', 'distribution_partner_id']);
+            abort_if($mark === null, 404);
+            $partnerId = (int) $mark->distribution_partner_id;
+            ['distribution' => $d, 'partner' => $p] = $this->load($center, $partnerId, true);
+            abort_unless((int) $d->id === $distribution, 404);
+            if ($p->list_approved) {
+                throw ValidationException::withMessages(['locked' => __('payouts.errors.frozen')]);
+            }
+            if ($p->partner_program_id !== null && ! $this->candidates($center, $d, $p)->where('f.id', $familyId)->exists()) {
+                throw ValidationException::withMessages(['family_id' => __('payouts.errors.not_funded')]);
+            }
+            if (($other = $this->onAList($distribution, $familyId)) !== null) {
+                throw ValidationException::withMessages(['family_id' => __('payouts.errors.already_listed_on', ['partner' => $other])]);
+            }
+            if ($p->partner_program_id === null) {
+                $this->target($actor, $center, $distribution, $partnerId, $familyId, 'manual');
+            }
+            DB::table('distribution_marks')->where('id', $mark->id)->delete();
+            $this->priceAndInsert($actor, $center, $d, $partnerId, $familyId);
+            $this->audit->record($actor->id, 'payouts.put_back', 'succeeded', $center, 'distribution_partners', $partnerId, AccountAuditTrail::changes([], ['family_id' => $familyId]));
         });
     }
 
@@ -336,6 +373,7 @@ final class PayoutLists
                 throw ValidationException::withMessages(['family_id' => __('payouts.errors.already_listed_on', ['partner' => $other])]);
             }
             $this->priceAndInsert($actor, $center, $d, $partnerId, $familyId);
+            DB::table('distribution_marks')->where('distribution_id', $d->id)->where('family_id', $familyId)->where('mark', 'skipped')->delete();
             if ($p->partner_program_id === null) {
                 $this->target($actor, $center, (int) $d->id, $partnerId, $familyId, 'manual');
             }

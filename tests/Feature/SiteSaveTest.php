@@ -97,6 +97,8 @@ class SiteSaveTest extends TestCase
         foreach ([2, 3] as $legacy) {
             $this->add('distribution_targets', ['distribution_id' => $new, 'distribution_partner_id' => $list, 'family_id' => $this->family($legacy), 'source' => 'criteria']);
         }
+        $this->add('distribution_marks', ['distribution_id' => $new, 'distribution_partner_id' => $list, 'family_id' => $this->family(3), 'mark' => 'reviewed', 'seen_as' => '75000|1']);
+        $this->add('distribution_marks', ['distribution_id' => $new, 'distribution_partner_id' => $list, 'family_id' => $this->family(1), 'mark' => 'skipped']);
         Storage::disk('local')->put('signatures/1/one.png', 'توقيع');
         $this->add('payout_list_items', ['distribution_partner_id' => $list, 'family_id' => $this->family(2), 'members_count' => 1, 'amount' => 750, 'is_received' => true, 'received_at' => '2026-12-05 10:00:00', 'received_by' => $this->admin->id,
             'receipt_method' => 'signature', 'signature_path' => 'signatures/1/one.png', 'proxy_name' => 'وكيل', 'proxy_outside' => true]);
@@ -146,6 +148,7 @@ class SiteSaveTest extends TestCase
                 ->leftJoin('payout_scale_steps as st', 'st.payout_scale_id', '=', 's.id')->select('d.name', 'b.name as budget', 'b.amount', 'b.currency', 'c.code', 's.legacy_id', 'st.amount as step')),
             'slots' => $rows(DB::table('distribution_slots as s')->join('distribution_partners as dp', 'dp.id', '=', 's.distribution_partner_id')->select('dp.title', 's.slot_date', 's.start_time', 's.location')),
             'targets' => $rows(DB::table('distribution_targets as t')->join('families as fa', 'fa.id', '=', 't.family_id')->join('distribution_partners as dp', 'dp.id', '=', 't.distribution_partner_id')->select('fa.code', 'dp.title', 't.source')),
+            'marks' => $rows(DB::table('distribution_marks as k')->join('families as fa', 'fa.id', '=', 'k.family_id')->join('distribution_partners as dp', 'dp.id', '=', 'k.distribution_partner_id')->select('fa.code', 'dp.title', 'k.mark', 'k.seen_as')),
             'files' => $rows(DB::table('attachments as a')->join('distribution_partners as dp', 'dp.id', '=', 'a.distribution_partner_id')->select('a.original_name', 'a.file_path', 'dp.title')),
             'limits' => $rows(DB::table('account_data_scopes as s')->join('accounts as u', 'u.id', '=', 's.account_id')->leftJoin('cities as c', 'c.id', '=', 's.city_id')->leftJoin('programs as p', 'p.id', '=', 's.program_id')->select('u.username', 'c.code', 'p.name_ar')),
             'follow-ups' => $rows(DB::table('complaints')->select('legacy_id', 'follow_up_on')),

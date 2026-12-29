@@ -305,6 +305,7 @@ class Index extends Component
 
     /** The lists table changed something: the stage bar and the lock are read again. */
     #[On('lists-changed')]
+    #[On('names-changed')]
     public function listsChanged(): void {}
 
     public function close(): void

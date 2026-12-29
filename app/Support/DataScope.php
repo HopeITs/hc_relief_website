@@ -44,6 +44,7 @@ final class DataScope
         'person_visit_needs' => ['person_visit_record_id' => 'person_visit_records'], 'person_work_records' => ['person_id' => 'people', 'visit_id?' => 'visits'],
         'distribution_items' => ['distribution_id' => 'distributions'], 'distribution_kits' => ['distribution_id' => 'distributions'],
         'distribution_slots' => ['distribution_partner_id' => 'distribution_partners'],
+        'distribution_marks' => ['distribution_id' => 'distributions', 'family_id' => 'families'],
         'distribution_targets' => ['distribution_id' => 'distributions', 'family_id' => 'families'],
         'form_answers' => ['form_submission_id' => 'form_submissions'],
     ];

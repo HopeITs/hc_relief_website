@@ -127,7 +127,14 @@ document.addEventListener('alpine:init', () => {
         results: [],
         ask: null,
         reason: '',
-        init() { root = this.$root; wire = this.$wire; this.read(); },
+        init() {
+            root = this.$root;
+            wire = this.$wire;
+            this.read();
+            // The month review above changed a list: read the rows again once the table is drawn.
+            const off = window.Livewire.on('names-changed', () => setTimeout(() => wire.$refresh().then(() => window.Alpine.nextTick(() => this.read()))));
+            this.destroy = off;
+        },
         read() {
             const d = JSON.parse(root.querySelector('[data-board]').dataset.board);
             this.lists = d.lists;

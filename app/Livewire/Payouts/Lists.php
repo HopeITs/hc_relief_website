@@ -9,6 +9,7 @@ use App\Services\Payouts\DistributionBoard;
 use App\Services\Payouts\PayoutLists;
 use App\Services\Payouts\PayoutReceipts;
 use App\Services\Signatures\PayoutSignatures;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
@@ -146,6 +147,20 @@ class Lists extends Component
     {
         $this->lists()->removeFromDraft(auth()->user(), $this->centerId, $this->partnerId, $familyId);
         session()->flash('payouts_status', __('payouts.removed_done'));
+    }
+
+    /** Takes the ticked families off the draft together; they are found again under "skipped" in the month review. */
+    public function removeSelected(): void
+    {
+        abort_if($this->selected === [], 422);
+        $ids = array_values(array_unique(array_map('intval', $this->selected)));
+        DB::transaction(function () use ($ids) {
+            foreach ($ids as $id) {
+                $this->lists()->removeFromDraft(auth()->user(), $this->centerId, $this->partnerId, $id);
+            }
+        });
+        $this->selected = [];
+        session()->flash('payouts_status', __('payouts.removed_many', ['count' => number_format(count($ids))]));
     }
 
     public function openReceive(int $familyId): void

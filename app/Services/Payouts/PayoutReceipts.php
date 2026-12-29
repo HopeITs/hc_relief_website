@@ -110,10 +110,7 @@ final class PayoutReceipts
         $status = count($statuses) === 1 ? $statuses[0] : '';
 
         return $this->detailed($center, $partnerId)
-            ->when($search !== '', function (Builder $q) use ($search) {
-                $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_substr($search, 0, 20)).'%';
-                $q->where(fn (Builder $w) => $w->where('f.code', 'like', $like)->orWhereRaw(FamilyCodes::sql('f').' like ?', [$like]));
-            })
+            ->when($search !== '', fn (Builder $q) => $this->matching($q, $search))
             ->when(isset($filters['family_id']), fn (Builder $q) => $q->where('pl.family_id', (int) $filters['family_id']))
             ->when($status === 'received', fn (Builder $q) => $q->where('pl.is_received', true))
             ->when($status === 'pending', fn (Builder $q) => $q->where('pl.is_received', false))
@@ -131,11 +128,22 @@ final class PayoutReceipts
         $search = trim($search);
 
         return $this->rows($center, $partnerId)->join('families as f', 'f.id', '=', 'pl.family_id')->leftJoin('cities as ci', 'ci.id', '=', 'f.city_id')->where('pl.is_received', false)
-            ->when($search !== '', function (Builder $q) use ($search) {
-                $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_substr($search, 0, 20)).'%';
-                $q->where(fn (Builder $w) => $w->where('f.code', 'like', $like)->orWhereRaw(FamilyCodes::sql('f').' like ?', [$like]));
-            })
+            ->when($search !== '', fn (Builder $q) => $this->matching($q, $search))
             ->orderBy('f.code')->pluck('pl.family_id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /** By the family's code or its receiver's name; each word of a name may be typed in any order. */
+    private function matching(Builder $q, string $search): void
+    {
+        $like = fn (string $text) => '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $text).'%';
+        $words = array_slice(preg_split('/\s+/u', mb_substr($search, 0, 60), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 4);
+        $q->where(fn (Builder $w) => $w->where('f.code', 'like', $like(mb_substr($search, 0, 20)))->orWhereRaw(FamilyCodes::sql('f').' like ?', [$like(mb_substr($search, 0, 20))])
+            ->orWhereExists(function (Builder $e) use ($words, $like) {
+                $e->from('family_members as sm')->join('people as sp', 'sp.id', '=', 'sm.person_id')->whereColumn('sm.family_id', 'pl.family_id')->where('sm.is_receiver', true)->whereNull('sm.deleted_at')->whereNull('sp.deleted_at');
+                foreach ($words as $word) {
+                    $e->whereRaw("CONCAT_WS(' ', sp.first_name, sp.father_name, sp.last_name) like ?", [$like($word)]);
+                }
+            }));
     }
 
     /** Every row, for the A4 print. */

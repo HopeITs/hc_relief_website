@@ -4,6 +4,7 @@ namespace App\Livewire\Distributions;
 
 use App\Services\Payouts\DistributionBoard;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /** The lists of one distribution in one table: prepare, approve, close, and take each of them back. Rules live in the payout services. */
@@ -28,6 +29,10 @@ class ListBoard extends Component
 
         return app(DistributionBoard::class)->run(auth()->user(), $this->centerId, $this->distributionId, $action, $list, $reason);
     }
+
+    /** The month review took a family off or put it back. */
+    #[On('names-changed')]
+    public function namesChanged(): void {}
 
     public function render(): mixed
     {

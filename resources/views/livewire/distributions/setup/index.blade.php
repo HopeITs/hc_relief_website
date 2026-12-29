@@ -110,6 +110,7 @@
             <ul class="dist-later">@foreach($laterMonths as $later)<li><bdi>{{ $later->name }}</bdi> (<bdi dir="ltr">{{ $later->month }}</bdi>): {{ implode($ar ? '، ' : ', ', $ar ? $later->partners_ar : $later->partners_en) }}</li>@endforeach</ul></x-hc.alert></div>@endif
     @if($onLists)
     @if(session('distributions_status'))<div class="dist-notice"><x-hc.alert type="success">{{ session('distributions_status') }}</x-hc.alert></div>@endif
+    @if($editing->audience !== 'open_event')<livewire:distributions.month-review :center="$centerId" :distribution="(int) $editing->id" :key="'review-'.$editing->id"/>@endif
     <livewire:distributions.list-board :center="$centerId" :distribution="(int) $editing->id" :key="'board-'.$editing->id"/>
     @elseif($open)
     <section class="hc-card dist-panel" aria-labelledby="distribution-settings-title">
