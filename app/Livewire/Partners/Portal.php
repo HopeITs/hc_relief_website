@@ -27,7 +27,7 @@ class Portal extends Component
     private function pickYear(): void
     {
         $years = app(PartnerPortal::class)->years(auth()->user(), $this->centerId);
-        $this->year = $years->contains($this->year) ? $this->year : (int) ($years->first() ?? now()->year);
+        $this->year = $years->contains($this->year) ? $this->year : (int) ($years->contains(now()->year) ? now()->year : ($years->first() ?? now()->year));
     }
 
     public function updated(string $property): void

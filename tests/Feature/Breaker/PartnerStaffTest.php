@@ -2,11 +2,14 @@
 
 namespace Tests\Feature\Breaker;
 
+use App\Livewire\Payouts\Lists;
 use App\Models\Account;
 use App\Services\Accounts\AccountManager;
 use App\Services\Distributions\ListDirectory;
 use App\Services\Distributions\Setup\DistributionSetup;
+use App\Services\FamilyCards\QrReceipts;
 use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
 
 /** Partner staff: receipts on the lists of their own partners only, nothing else. */
 class PartnerStaffTest extends BreakerCase
@@ -43,6 +46,31 @@ class PartnerStaffTest extends BreakerCase
         $this->assertSame('http:403', $this->outcome(fn () => $this->receipts()->page($this->staff, $this->center, $this->partner2)));
         $this->assertSame('http:403', $this->outcome(fn () => $this->receive($this->c, $this->staff, $this->partner2)));
         $this->assertSame(0, (int) DB::table('payout_list_items')->where('family_id', $this->c)->value('is_received'));
+    }
+
+    public function test_staff_scans_only_for_their_own_partner(): void
+    {
+        $this->twoPartners();
+        $scan = app(QrReceipts::class);
+        $this->assertSame([$this->partner], $scan->openLists($this->staff)->pluck('id')->map(fn ($i) => (int) $i)->all());
+        $this->assertSame([$this->partner2, $this->partner], $scan->openLists($this->admin)->pluck('id')->map(fn ($i) => (int) $i)->sortDesc()->values()->all());
+        $this->assertSame(['status' => 'none'], $scan->scan($this->staff, 'C'), 'a family of another partner is not named');
+        $this->assertSame(0, (int) DB::table('payout_list_items')->where('family_id', $this->c)->value('is_received'));
+        $this->assertSame('received', $scan->scan($this->staff, 'A')['status']);
+    }
+
+    public function test_a_card_is_scanned_on_the_list_itself(): void
+    {
+        $this->twoPartners();
+        $page = fn (Account $who, ?int $list = null) => Livewire::actingAs($who)->test(Lists::class, ['center' => $this->center, 'partner' => $list ?? $this->partner]);
+        $page($this->staff)->call('scanCard', 'A')->assertSet('scanned.status', 'received')->call('scanCard', 'A')->assertSet('scanned.status', 'already')->call('scanCard', 'nothing')->assertSet('scanned.status', 'unknown');
+        $page($this->admin)->call('scanCard', 'C')->assertSet('scanned.status', 'not_here')->assertSee('ليست في هذه القائمة');
+        $this->assertSame(0, (int) DB::table('payout_list_items')->where('family_id', $this->c)->value('is_received'), 'a card of another list is not received from here');
+        $page($this->admin)->call('openReceive', $this->b)->call('scanCard', 'B')->assertSet('scanned', null);
+        $this->assertSame(0, (int) DB::table('payout_list_items')->where('family_id', $this->b)->value('is_received'), 'an open window waits for its own answer');
+        $page($this->account('looks', 'viewer', $this->center))->call('scanCard', 'B')->assertForbidden();
+        $this->receipts()->approveReceipt($this->admin, $this->center, $this->partner);
+        $page($this->admin)->call('scanCard', 'B')->assertForbidden();
     }
 
     public function test_staff_cannot_approve_generate_add_late_or_reopen(): void

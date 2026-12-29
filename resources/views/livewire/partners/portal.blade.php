@@ -5,16 +5,16 @@
 <div class="hc-portal">
     <header class="hc-page-head">
         <div><h1>{{ __('partner_portal.title') }}</h1><p>{{ $partners->isEmpty() ? __('partner_portal.no_partner') : $partners->pluck('name')->implode('، ') }}</p></div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <div class="dist-actions">
             @if($centers->count() > 1)<select class="hc-select" aria-label="{{ __('distributions.center') }}" wire:model.live="centerId">@foreach($centers as $c)<option value="{{ $c->id }}">{{ $ar ? $c->name_ar : $c->name_en }}</option>@endforeach</select>@endif
             @if($years->count() > 1)<select class="hc-select" aria-label="{{ __('distributions.year') }}" wire:model.live="year">@foreach($years as $y)<option value="{{ $y }}">{{ $y }}</option>@endforeach</select>@endif
         </div>
     </header>
-    @if(session('portal_status'))<div style="margin-block-end:16px"><x-hc.alert type="success">{{ session('portal_status') }}</x-hc.alert></div>@endif
-    @error('state')<div style="margin-block-end:16px"><x-hc.alert type="danger">{{ $message }}</x-hc.alert></div>@enderror
+    @if(session('portal_status'))<div class="dist-notice"><x-hc.alert type="success">{{ session('portal_status') }}</x-hc.alert></div>@endif
+    @error('state')<div class="dist-notice"><x-hc.alert type="danger">{{ $message }}</x-hc.alert></div>@enderror
 
     @foreach($partners as $p)
-    <section aria-label="{{ __('partner_portal.money', ['year' => $year]) }}" style="margin-block-end:20px">
+    <section aria-label="{{ __('partner_portal.money', ['year' => $year]) }}" class="hc-portal-group">
         <h2 class="hc-portal-title">{{ __('partner_portal.money', ['year' => $year]) }}@if($several) — <span dir="auto">{{ $p->name }}</span>@endif</h2>
         <x-hc.figures class="hc-portal-money">
             <x-hc.stat :label="__('partner_portal.incoming')" :value="$money($p->money['incoming'])" :note="(float) $p->money['opening'] != 0 ? __('partner_portal.opening', ['amount' => $money($p->money['opening'])]) : null"/>
@@ -34,7 +34,7 @@
             @foreach($group as $l)
             @php($pct = $l->families > 0 ? (int) floor($l->received / $l->families * 100) : 0)
             <li class="hc-card" wire:key="portal-list-{{ $l->id }}">
-                <div class="hc-portal-head"><strong dir="auto">{{ $l->distribution }}</strong><span class="muted ltr">{{ $l->distributed_on ? substr($l->distributed_on, 0, 7) : '' }}</span></div>
+                <div class="hc-portal-head"><h3 dir="auto">{{ $l->distribution }}</h3><span class="muted ltr">{{ $l->distributed_on ? substr($l->distributed_on, 0, 7) : '' }}</span></div>
                 <p class="hc-hint">@if($several)<span dir="auto">{{ $l->partner }}</span> · @endif{{ __('distributions.kinds.'.$l->kind) }}@if($l->budget) · <span dir="auto">{{ $l->budget }}</span>@endif @if($l->next_slot) · {{ __('desk.next_slot') }} <span class="ltr">{{ substr($l->next_slot, 0, 10) }}</span>@endif</p>
                 @if($stage !== 'waiting')
                 <div class="hc-recv-track" role="progressbar" aria-valuemin="0" aria-valuemax="{{ $l->families }}" aria-valuenow="{{ $l->received }}" aria-label="{{ __('desk.received_progress') }}"><span style="inline-size:{{ $pct }}%"></span></div>

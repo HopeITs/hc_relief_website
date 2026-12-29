@@ -1,4 +1,4 @@
-/* R18: a partner's list. */
+/* R18 and R19: a partner's list, the hand-out and the scan of a card. */
 .pay-screen { min-width: 0; }
 .pay-block { margin-block: 16px; }
 .pay-title { margin: 0; font-size: 1.1rem; font-weight: 700; }
@@ -7,7 +7,48 @@
 .pay-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-block-end: 16px; }
 .pay-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .pay-bar .hc-field:first-child { flex: 1 1 220px; }
-.pay-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 16px 12px; }
+.pay-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; }
+.pay-bulk .hc-field { flex: 0 1 240px; }
 .pay-stack { display: grid; gap: 16px; min-width: 0; }
 .pay-who { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .pay-pad { width: 100%; height: 260px; border: 2px dashed var(--line-strong); border-radius: var(--radius-sm); background: var(--paper); cursor: crosshair; touch-action: none; }
+.pay-scanner { max-width: 560px; }
+.pay-bar .pay-search { flex: 1 1 220px; }
+.pay-camera { flex: 1 0 100%; min-width: 0; }
+.pay-camera video { display: block; width: 100%; max-width: 420px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm); background: var(--paper-ink); }
+.pay-scanned { flex: 1 0 100%; min-width: 0; }
+
+/* The whole row ticks its box. */
+.pay-tick { cursor: pointer; }
+.pay-tick .hc-lboard-pick input { inline-size: 24px; block-size: 24px; }
+.pay-tick:has(input:checked) > td { background: var(--surface-2); --muted: var(--muted-on-soft); }
+
+/* The one button of the hand-out stays in reach at the bottom, above the phone's own bar. */
+.pay-deliver { position: sticky; inset-block-end: 0; z-index: 20; display: flex; justify-content: center; margin-block-start: 12px; padding: 12px 16px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.pay-deliver .hc-btn { flex: 1 1 auto; max-width: 560px; min-height: 56px; font-size: 1.1rem; }
+@media (max-width: 767px) {
+    .pay-deliver { inset-block-end: var(--bottombar-h, 0px); margin-inline: -16px; padding: 10px 16px; border-inline: 0; border-radius: 0; }
+}
+
+/* Receiving mode: the progress, the search with the scan, and a short row per family. */
+.hc-recvmode :is(.hc-norecv, .hc-eyebrow) { display: none !important; }
+.hc-recvmode .pay-bar { position: sticky; inset-block-start: var(--header-h); z-index: 15; background: var(--surface); border-start-start-radius: var(--radius); border-start-end-radius: var(--radius); }
+.hc-recvmode .pay-bar .pay-search { flex: 1 1 0; }
+.hc-recvmode #payout-search, .hc-recvmode .pay-scan { min-height: 52px; }
+.hc-recvmode #payout-search { font-size: 1.15rem; }
+.hc-recvmode .hc-table.stack, .hc-recvmode .hc-table.stack tbody { display: block; width: 100%; padding: 0; }
+.hc-recvmode .hc-table.stack thead { display: none; }
+.hc-recvmode .hc-table.stack tbody tr { display: grid; grid-template: "pick code do" auto "pick name do" auto "pick amount amount" auto "pick state state" auto / 44px minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 12px 16px; border: 0; border-block-end: 1px solid var(--line); border-radius: 0; }
+.hc-recvmode .hc-table.stack tbody tr:has(> td[colspan]) { display: block; }
+.hc-recvmode .hc-table.stack tbody td { display: block; min-width: 0; padding: 0; border: 0; }
+.hc-recvmode .hc-table.stack tbody td[data-label]::before { content: none; }
+.hc-recvmode .pay-tick:has(input:checked) { background: var(--surface-2); }
+.hc-recvmode .hc-table.stack tbody td.pay-c-pick { grid-area: pick; }
+.hc-recvmode .hc-table.stack tbody td.pay-c-code { grid-area: code; font-size: 1.2rem; font-weight: 700; }
+.hc-recvmode .hc-table.stack tbody td.pay-c-name { grid-area: name; }
+.hc-recvmode .hc-table.stack tbody td.pay-c-members { display: none !important; }
+.hc-recvmode .hc-table.stack tbody td.pay-c-amount { grid-area: amount; justify-self: start; font-weight: 600; }
+.hc-recvmode .hc-table.stack tbody td.pay-c-state { grid-area: state; }
+.hc-recvmode .hc-table.stack tbody td.pay-c-state:has(.pay-waiting) { display: none !important; }
+.hc-recvmode .hc-table.stack tbody td.pay-c-do { grid-area: do; }
+.hc-recvmode .hc-table.stack tbody td.pay-c-do .hc-btn { min-height: 48px; }

@@ -2,7 +2,10 @@
 @php($ar = app()->getLocale() === 'ar')
 @php($partnerName = $ar ? $h->partner_ar : ($h->partner_en ?: $h->partner_ar))
 @php($isCash = $h->kind === 'cash')
-<div class="pay-screen" x-data="{ rm: localStorage.getItem('hcRecv') === '1' }" :class="{ 'hc-recvmode': rm }">
+@php($canBulk = $h->can_receive && $h->state !== 'draft')
+@php($canPick = $canBulk || $overview['can_generate'])
+{{-- On a phone a list that is being delivered opens in receiving mode; the button switches it off. --}}
+<div class="pay-screen" x-data="{ rm: @js($canBulk) && (localStorage.getItem('hcRecv') ?? (matchMedia('(max-width: 767px)').matches ? '1' : '0')) === '1' }" :class="{ 'hc-recvmode': rm }">
     @vite('resources/js/signature-pad.js')
     <x-orphans-notice :center="$centerId" />
     <header class="hc-page-head">
@@ -20,9 +23,9 @@
             </p>
         </div>
         <div class="dist-actions">
-            @if($h->can_receive && $h->state !== 'draft')<button type="button" class="hc-btn hc-btn-secondary" :aria-pressed="rm ? 'true' : 'false'" @click="rm = !rm; localStorage.setItem('hcRecv', rm ? '1' : '0'); if (rm) $nextTick(() => document.getElementById('payout-search')?.focus())">{{ __('payouts.receive_mode') }}</button>@endif
+            @if($canBulk)<button type="button" class="hc-btn hc-btn-secondary" :aria-pressed="rm ? 'true' : 'false'" @click="rm = !rm; localStorage.setItem('hcRecv', rm ? '1' : '0')">{{ __('payouts.receive_mode') }}</button>@endif
             @php($canSeeAll = app(\App\Services\AccountAccess::class)->check(auth()->user(), $centerId, 'distributions.view'))
-            <x-hc.button variant="secondary" icon="wallet" :href="$canSeeAll ? route('distributions.index', ['locale' => app()->getLocale(), 'center' => $centerId, 'distribution' => $h->distribution_id, 'stage' => 'lists']) : route('partner.home', ['locale' => app()->getLocale(), 'center' => $centerId])">{{ __($canSeeAll ? 'payouts.back_all' : 'partner_portal.title') }}</x-hc.button>
+            <x-hc.button class="hc-norecv" variant="secondary" icon="wallet" :href="$canSeeAll ? route('distributions.index', ['locale' => app()->getLocale(), 'center' => $centerId, 'distribution' => $h->distribution_id, 'stage' => 'lists']) : route('partner.home', ['locale' => app()->getLocale(), 'center' => $centerId])">{{ __($canSeeAll ? 'payouts.back_all' : 'partner_portal.title') }}</x-hc.button>
             @if($h->rows > 0)<x-hc.button variant="secondary" icon="printer" :href="route('payouts.print', ['locale' => app()->getLocale(), 'center' => $centerId, 'partner' => $partnerId])" target="_blank" rel="noopener">{{ __('payouts.print') }}</x-hc.button>@endif
             @if($overview['can_generate'])<x-hc.button wire:click="generate" icon="sync" wire:loading.attr="disabled">{{ __('payouts.generate') }}</x-hc.button>@endif
             @if($overview['can_approve'] && ($h->rows > 0 || $overview['open_event']))<x-hc.button wire:click="approveList" wire:confirm="{{ $overview['open_event'] ? __('payouts.confirm_open_event') : __($isCash ? 'payouts.confirm_approve' : 'payouts.confirm_approve_kind', ['count' => number_format($h->rows), 'total' => number_format((float) $h->total, 2)]) }}" icon="check" wire:loading.attr="disabled">{{ __('payouts.approve_list') }}</x-hc.button>@endif
@@ -36,7 +39,7 @@
     @if($overview['state'] === 'draft' && $h->rows > 0 && ! $overview['can_approve'])<div class="dist-notice"><x-hc.alert type="info">{{ __('payouts.waiting_approval') }}</x-hc.alert></div>@endif
     @if($h->state === 'approved' && $h->submitted_at && ! $h->can_receive)<div class="dist-notice"><x-hc.alert type="info">{{ __('payouts.submitted_note') }}</x-hc.alert></div>@endif
     @if($overview['can_unapprove'])
-    <x-hc.card class="pay-block" x-data="{ open: {{ $errors->has('undo_reason') ? 'true' : 'false' }} }">
+    <x-hc.card class="pay-block hc-norecv" x-data="{ open: {{ $errors->has('undo_reason') ? 'true' : 'false' }} }">
         <div class="pay-between">
             <div><strong>{{ __('payouts.unapprove_title') }}</strong><p class="hc-hint">{{ __('payouts.unapprove_hint') }}</p></div>
             <x-hc.button type="button" variant="secondary" icon="sync" x-show="!open" @click="open = true">{{ __('board.unapprove') }}</x-hc.button>
@@ -104,33 +107,37 @@
     @endif
 
     <x-hc.card flush>
-        <div class="hc-toolbar pay-bar">
-            <div class="hc-field"><label class="hc-label" for="payout-search">{{ __('payouts.search') }}</label>
+        <div class="hc-toolbar pay-bar" @if($canBulk) x-data="qrCamera('scanCard')" data-denied="{{ __('card.camera_denied') }}" data-none="{{ __('card.camera_none') }}" data-failed="{{ __('card.camera_failed') }}" @endif>
+            <div class="hc-field pay-search"><label class="hc-label" for="payout-search">{{ __('payouts.search') }}</label>
                 <input id="payout-search" type="search" class="hc-input" dir="auto" wire:model.live.debounce.400ms="search" maxlength="60" autocomplete="off"></div>
+            @if($canBulk)<button type="button" class="hc-btn hc-btn-secondary pay-scan" :aria-pressed="on ? 'true' : 'false'" @click="on ? stop() : start()"><x-hc.icon name="camera"/><span x-text="on ? @js(__('card.camera_off')) : @js(__('payouts.scan_card'))">{{ __('payouts.scan_card') }}</span></button>@endif
+            @if($canBulk)
+            <div class="pay-camera" x-show="on || error" x-cloak>
+                <p class="hc-hint" role="alert" x-show="error" x-text="error"></p>
+                <video x-ref="video" x-show="on" playsinline muted aria-label="{{ __('card.camera') }}"></video>
+            </div>
+            @if($scanned)<div class="pay-scanned"><x-payouts.scan-result :r="$scanned"/></div>@endif
+            @endif
+        </div>
+        <div class="hc-toolbar pay-bulk">
             <div class="hc-field"><label class="hc-label" for="payout-status">{{ __('payouts.status') }}</label>
                 <select id="payout-status" class="hc-select" wire:model.live="status">
                     <option value="">{{ __('payouts.all') }}</option><option value="received">{{ __('payouts.received') }}</option><option value="pending">{{ __('payouts.pending') }}</option>
                 </select></div>
+            @if($canBulk)
+            <x-hc.button type="button" variant="secondary" size="sm" icon="check" wire:click="selectAllPending" wire:loading.attr="disabled">{{ __('payouts.select_all') }}</x-hc.button>
+            {{-- Ticking stays in the browser (no request per tick); the list is sent with the next action. --}}
+            <span x-show="$wire.selected.length" x-cloak class="dist-actions">
+            <span class="hc-hint" role="status" x-text="@js(__('payouts.selected_count', ['n' => '#'])).replace('#', $wire.selected.length)"></span>
+            <x-hc.button type="button" variant="secondary" size="sm" icon="x" wire:click="clearSelection">{{ __('payouts.clear_selection') }}</x-hc.button>
+            </span>
+            @endif
         </div>
-        @php($canBulk = $h->can_receive && $h->state !== 'draft')
-        @php($canPick = $canBulk || $overview['can_generate'])
         @if($overview['can_generate'])
         <div class="hc-toolbar pay-bulk" x-show="$wire.selected.length" x-cloak>
             <span class="hc-hint" role="status" x-text="@js(__('payouts.selected_count', ['n' => '#'])).replace('#', $wire.selected.length)"></span>
             <x-hc.button type="button" variant="danger" size="sm" icon="trash" wire:click="removeSelected" wire:confirm="{{ __('payouts.confirm_remove_many') }}" wire:loading.attr="disabled">{{ __('payouts.remove_selected') }}</x-hc.button>
             <x-hc.button type="button" variant="secondary" size="sm" icon="x" wire:click="clearSelection">{{ __('payouts.clear_selection') }}</x-hc.button>
-        </div>
-        @endif
-        @if($canBulk)
-        <div class="hc-toolbar pay-bulk">
-            <x-hc.button type="button" size="sm" icon="check" wire:click="deliverAll" wire:loading.attr="disabled">{{ __('payouts.deliver_all') }}</x-hc.button>
-            <x-hc.button type="button" variant="secondary" size="sm" icon="check" wire:click="selectAllPending" wire:loading.attr="disabled">{{ __('payouts.select_all') }}</x-hc.button>
-            {{-- Ticking stays in the browser (no request per tick); the list is sent with the next action. --}}
-            <span x-show="$wire.selected.length" x-cloak class="dist-actions">
-            <span class="hc-hint" role="status" x-text="@js(__('payouts.selected_count', ['n' => '#'])).replace('#', $wire.selected.length)"></span>
-            <x-hc.button type="button" size="sm" icon="check" wire:click="openBulk" wire:loading.attr="disabled">{{ __('payouts.confirm_selected') }}</x-hc.button>
-            <x-hc.button type="button" variant="secondary" size="sm" icon="x" wire:click="clearSelection">{{ __('payouts.clear_selection') }}</x-hc.button>
-            </span>
         </div>
         @endif
         @php($canFamily = app(\App\Services\AccountAccess::class)->check(auth()->user(), $centerId, 'families.view'))
@@ -145,16 +152,18 @@
                 </tr></thead>
                 <tbody>
                 @forelse($rows as $row)
-                    <tr wire:key="pl-{{ $row->id }}">
-                        @if($canPick)<td class="full">@if(! $row->is_received && $row->family_id !== null && ($canBulk || ! $row->legacy_id))<label class="hc-lboard-pick"><input type="checkbox" wire:model="selected" value="{{ $row->family_id }}" aria-label="{{ __('payouts.select') }} {{ $row->code }}"></label>@endif</td>@endif
-                        <td data-label="{{ __('payouts.family') }}">@if($row->family_id === null || ! $canFamily)<span>{{ $row->code }}</span>@else<a class="ltr" href="{{ route('families.show', ['locale' => app()->getLocale(), 'center' => $centerId, 'family' => $row->family_id]) }}">{{ $row->code }}</a>@endif@if($row->legacy_id) <x-hc.badge>{{ __('payouts.archive_dup') }}</x-hc.badge>@endif</td>
-                        <td data-label="{{ __('payouts.receiver') }}" dir="auto">{{ $row->receiver ?: '—' }}</td>
-                        <td data-label="{{ __('payouts.members') }}">{{ $row->members_count }}</td>
-                        <td data-label="{{ __($isCash ? 'payouts.amount' : 'payouts.items') }}" @if($isCash) class="ltr" @endif>
+                    @php($tickable = $canPick && ! $row->is_received && $row->family_id !== null && ($canBulk || ! $row->legacy_id))
+                    {{-- The whole row ticks its box; the box itself stays for the keyboard and screen readers. --}}
+                    <tr wire:key="pl-{{ $row->id }}" @if($tickable) class="pay-tick" @click="if (! $event.target.closest('a, button, input, label') && ! getSelection().toString()) $el.querySelector('input[type=checkbox]').click()" @endif>
+                        @if($canPick)<td class="full pay-c-pick">@if($tickable)<label class="hc-lboard-pick"><input type="checkbox" wire:model="selected" value="{{ $row->family_id }}" aria-label="{{ __('payouts.select') }} {{ $row->code }}"></label>@endif</td>@endif
+                        <td class="pay-c-code" data-label="{{ __('payouts.family') }}">@if($row->family_id === null || ! $canFamily)<span>{{ $row->code }}</span>@else<a class="ltr" href="{{ route('families.show', ['locale' => app()->getLocale(), 'center' => $centerId, 'family' => $row->family_id]) }}">{{ $row->code }}</a>@endif@if($row->legacy_id) <x-hc.badge>{{ __('payouts.archive_dup') }}</x-hc.badge>@endif</td>
+                        <td class="pay-c-name" data-label="{{ __('payouts.receiver') }}" dir="auto">{{ $row->receiver ?: '—' }}</td>
+                        <td class="pay-c-members" data-label="{{ __('payouts.members') }}">{{ $row->members_count }}</td>
+                        <td data-label="{{ __($isCash ? 'payouts.amount' : 'payouts.items') }}" class="pay-c-amount @if($isCash) ltr @endif">
                             @if($isCash){{ $row->amount === null ? '—' : number_format((float) $row->amount, 2) }}
                             @else @include('payouts.lines', ['lines' => $row->lines]) @endif
                         </td>
-                        <td data-label="{{ __('payouts.status') }}">
+                        <td class="pay-c-state" data-label="{{ __('payouts.status') }}">
                             @if($row->is_received)
                                 <x-hc.badge tone="ok">{{ __('payouts.received') }}</x-hc.badge>
                                 <div class="hc-hint"><span class="ltr">{{ $row->received_at ? substr($row->received_at, 0, 10) : '' }}</span> {{ $row->receipt_method ? __('payouts.method_'.$row->receipt_method) : '' }}@if($row->received_by_name) · {{ $row->received_by_name }}@endif</div>
@@ -162,10 +171,10 @@
                                 @if($row->proxy_name)<div class="hc-hint" dir="auto">{{ \App\Services\Payouts\PayoutReceipts::proxyText($row) }}</div>@endif
                                 @if($row->manual_reason)<div class="hc-hint" dir="auto">{{ $row->manual_reason }}</div>@endif
                             @else
-                                <x-hc.badge tone="warn">{{ __('payouts.pending') }}</x-hc.badge>
+                                <x-hc.badge class="pay-waiting" tone="warn">{{ __('payouts.pending') }}</x-hc.badge>
                             @endif
                         </td>
-                        <td class="full">
+                        <td class="full pay-c-do">
                             @if($h->can_receive && !$row->is_received && $row->family_id !== null)<x-hc.button variant="secondary" size="sm" icon="check" wire:click="openReceive({{ $row->family_id }})" wire:loading.attr="disabled">{{ __('payouts.receive') }}</x-hc.button>@endif
                             @if(in_array($row->family_id, $undoable, true))<x-hc.button variant="secondary" size="sm" icon="sync" wire:click="openUndo({{ $row->family_id }})" wire:loading.attr="disabled">{{ __('payouts.undo') }}</x-hc.button>@endif
                             @if($overview['can_generate'] && !$row->legacy_id)<x-hc.button icon="trash" variant="danger" size="sm" wire:click="removeFamily({{ $row->family_id }})" wire:confirm="{{ __('payouts.confirm_remove') }}" wire:loading.attr="disabled">{{ __('payouts.remove') }}</x-hc.button>@endif
@@ -179,6 +188,13 @@
         </div>
         @if($rows->hasPages())<div class="dist-pages">{{ $rows->links() }}</div>@endif
     </x-hc.card>
+    @if($canBulk && $h->received < $h->rows)
+    {{-- The one button of the hand-out: it follows the ticks, and always asks for the date before it records. --}}
+    <div class="pay-deliver">
+        <x-hc.button type="button" icon="check" x-show="! $wire.selected.length" wire:click="deliverAll" wire:loading.attr="disabled">{{ __('payouts.deliver_rest') }}</x-hc.button>
+        <x-hc.button type="button" icon="check" x-show="$wire.selected.length" x-cloak wire:click="openBulk" wire:loading.attr="disabled"><span x-text="@js(__('payouts.deliver_selected', ['n' => '#'])).replace('#', $wire.selected.length)"></span></x-hc.button>
+    </div>
+    @endif
 
     @if($overview['can_late'])
     <x-hc.card class="pay-block">
@@ -208,7 +224,7 @@
     @endif
 
     @if($canAdminCost)
-    <x-hc.card class="pay-block">
+    <x-hc.card class="pay-block hc-norecv">
         <form wire:submit="saveAdminCost" class="dist-line">
             <x-hc.field :label="__('payouts.admin_cost')" for="admin-cost" :hint="__('payouts.admin_hint')">
                 <input id="admin-cost" class="hc-input ltr" inputmode="decimal" wire:model="adminCost" maxlength="18">

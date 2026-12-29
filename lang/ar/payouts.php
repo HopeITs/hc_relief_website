@@ -158,4 +158,5 @@ return [
     'proxy_relation_hint' => 'مثلاً: ابن، أخت، جار.',
     'proxy_by' => 'استلم بالنيابة: :name (:relation)',
     'receive_mode' => 'وضع الاستلام',
+    'deliver_rest' => 'تسليم كل الباقين', 'deliver_selected' => 'تسليم المحدد (:n)', 'scan_card' => 'مسح الكرت',
 ];

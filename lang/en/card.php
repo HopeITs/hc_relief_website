@@ -9,4 +9,5 @@ return [
     'received' => 'Receipt of :family (:receiver) recorded in :list.', 'already' => 'Family :family already received in :list.', 'none' => 'There is no open list to receive for this family.', 'unknown' => 'No family has this code.', 'choose' => 'Family :family has more than one open list; choose one:',
     'forbidden' => 'You may not record receipts for this family.', 'confirm' => 'Confirm receipt',
     'left_out' => 'Families without a card because they are inactive: :count.', 'too_many' => 'Select :max families at most for one print.',
+    'not_here' => 'Family :family is not on this list.', 'not_here_plain' => 'This family is not on this list.', 'last_scan' => 'Scan result', 'open_list' => 'Open the list',
 ];

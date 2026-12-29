@@ -11,6 +11,7 @@ use App\Services\Distributions\Contents\Entitlement;
 use App\Services\Distributions\Setup\PayoutScales;
 use App\Services\People\MemberCounts;
 use App\Support\DataScope;
+use App\Support\FamilyCodes;
 use App\Support\Text;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -384,7 +385,8 @@ final class PayoutLists
     /** The family id of a code in the center, for the screens where staff type it. */
     public function familyByCode(int $center, string $code): int
     {
-        $id = DB::table('families')->where('center_id', $center)->whereNull('deleted_at')->where('code', trim($code))->value('id');
+        // As it is stored, or as it is shown and printed, with the letter of its city.
+        $id = FamilyCodes::resolve($center, mb_substr($code, 0, 20));
         if ($id === null) {
             throw ValidationException::withMessages(['family_id' => __('payouts.errors.unknown_code')]);
         }

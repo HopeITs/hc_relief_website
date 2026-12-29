@@ -4,8 +4,10 @@ namespace App\Services\FamilyCards;
 
 use App\Models\Account;
 use App\Services\AccountAccess;
+use App\Services\Payouts\PartnerScope;
 use App\Services\Payouts\PayoutReceipts;
 use App\Support\FamilyCodes;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -19,7 +21,22 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  */
 final class QrReceipts
 {
-    public function __construct(private AccountAccess $access, private PayoutReceipts $receipts) {}
+    public function __construct(private AccountAccess $access, private PayoutReceipts $receipts, private PartnerScope $scope) {}
+
+    /**
+     * The staff of a partner scan for their own lists only: the others are not named to them, on the picker or after a scan.
+     *
+     * @param  iterable<int, int>  $centers
+     */
+    private function own(Builder $q, Account $actor, iterable $centers): Builder
+    {
+        return $q->where(function (Builder $w) use ($actor, $centers) {
+            $w->whereRaw('1 = 0');
+            foreach ($centers as $center) {
+                $w->orWhere(fn (Builder $c) => $c->where('dp.center_id', $center)->when($this->scope->restricted($actor, $center), fn (Builder $r) => $r->whereIn('pp.partner_id', $this->scope->partners($actor, $center) ?: [0])));
+            }
+        });
+    }
 
     /** The token inside a scanned link, or the text itself. */
     public static function payload(string $text): string
@@ -68,16 +85,18 @@ final class QrReceipts
     public function openLists(Account $actor): Collection
     {
         AccountAccess::forget();
+        $centers = $this->centers($actor);
+        $name = app()->getLocale() === 'ar' ? 'pa.name_ar' : "COALESCE(NULLIF(pa.name_en, ''), pa.name_ar)";
 
-        return DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->leftJoin('partners as pa', 'pa.id', '=', 'pp.partner_id')
-            ->whereIn('dp.center_id', $this->centers($actor)->all() ?: [0])->where('dp.list_approved', true)->where('dp.receipt_approved', false)->whereNull('dp.deleted_at')->whereNull('d.deleted_at')
+        return $this->own(DB::table('distribution_partners as dp'), $actor, $centers)->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->leftJoin('partners as pa', 'pa.id', '=', 'pp.partner_id')
+            ->where('dp.list_approved', true)->where('dp.receipt_approved', false)->whereNull('dp.deleted_at')->whereNull('d.deleted_at')
             ->where(fn ($q) => $q->whereNull('d.distributed_on')->orWhere('d.distributed_on', '>=', now()->subDays(90)->toDateString()))
             ->orderByRaw('COALESCE(d.distributed_on, d.created_at) DESC')->limit(60)
-            ->get(['dp.id', 'd.name', 'd.distributed_on', DB::raw('COALESCE(pa.name_ar, dp.title) as partner')]);
+            ->get(['dp.id', 'd.name', 'd.distributed_on', DB::raw('COALESCE('.$name.', dp.title) as partner')]);
     }
 
     /**
-     * @return array{status: string, code?: string, receiver?: string, list?: string, choices?: list<array{id: int, name: string}>, center?: int, family?: int, message?: string}
+     * @return array{status: string, code?: string, receiver?: string, list?: string, target?: int, choices?: list<array{id: int, name: string}>, center?: int, family?: int, message?: string}
      */
     public function scan(Account $actor, string $text, int $list = 0, bool $dry = false): array
     {
@@ -95,14 +114,17 @@ final class QrReceipts
             ->selectRaw("TRIM(CONCAT_WS(' ', p.first_name, p.father_name, p.last_name)) as n")->value('n');
         $base = ['code' => FamilyCodes::show($row->code, $row->city_id), 'receiver' => $receiver, 'center' => $center, 'family' => $family];
 
-        $rows = DB::table('payout_list_items as pl')->join('distribution_partners as dp', 'dp.id', '=', 'pl.distribution_partner_id')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')
+        $rows = $this->own(DB::table('payout_list_items as pl'), $actor, [$center])->join('distribution_partners as dp', 'dp.id', '=', 'pl.distribution_partner_id')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')
             ->where('pl.family_id', $family)->where('pl.center_id', $center)->whereNull('pl.deleted_at')->whereNull('dp.deleted_at')->whereNull('d.deleted_at')
             ->where('dp.list_approved', true)->where('dp.receipt_approved', false)
             ->get(['pl.is_received', 'dp.id as dp', 'd.name', 'd.distributed_on']);
+        if ($rows->isEmpty() && $this->scope->restricted($actor, $center)) {
+            return ['status' => 'none'];
+        }
         $narrowed = $this->narrow($rows, $list);
         $open = $narrowed->where('is_received', false)->values();
         if ($open->isEmpty()) {
-            return $base + ($narrowed->isEmpty() ? ['status' => 'none'] : ['status' => 'already', 'list' => (string) $narrowed->first()->name]);
+            return $base + ($narrowed->isEmpty() ? ['status' => 'none'] : ['status' => 'already', 'list' => (string) $narrowed->first()->name, 'target' => (int) $narrowed->first()->dp]);
         }
         if ($open->count() > 1) {
             return $base + ['status' => 'choose', 'choices' => $open->map(fn ($r) => ['id' => (int) $r->dp, 'name' => $r->name.($r->distributed_on ? ' · '.substr($r->distributed_on, 0, 7) : '')])->all()];
@@ -119,7 +141,7 @@ final class QrReceipts
             return $base + ['status' => $e->getStatusCode() === 403 ? 'forbidden' : 'none'];
         }
 
-        return $base + ['status' => 'received', 'list' => (string) $target->name];
+        return $base + ['status' => 'received', 'list' => (string) $target->name, 'target' => (int) $target->dp];
     }
 
     /** The chosen list, else lists with an appointment today, else this month's distributions, else everything open. */

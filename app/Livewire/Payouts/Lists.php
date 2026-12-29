@@ -5,6 +5,7 @@ namespace App\Livewire\Payouts;
 use App\Services\AccountAccess;
 use App\Services\Budgets\Budgets;
 use App\Services\Budgets\PartnerBalances;
+use App\Services\FamilyCards\QrReceipts;
 use App\Services\Payouts\DistributionBoard;
 use App\Services\Payouts\PayoutLists;
 use App\Services\Payouts\PayoutReceipts;
@@ -73,6 +74,10 @@ class Lists extends Component
 
     public string $adminCost = '';
 
+    /** What the last scanned card gave. */
+    #[Locked]
+    public ?array $scanned = null;
+
     public function mount(int $center, int $partner): void
     {
         $this->centerId = $center;
@@ -134,6 +139,34 @@ class Lists extends Component
         $family = $this->lists()->register(auth()->user(), $this->centerId, $this->partnerId, $this->code);
         $this->code = '';
         $this->openReceive($family);
+    }
+
+    /** A card in front of the camera: received on this list at once. At an open event the family is first added to the list. */
+    public function scanCard(string $text = ''): void
+    {
+        $header = $this->receipts()->header(auth()->user(), $this->centerId, $this->partnerId);
+        abort_unless($header->can_receive && $header->state !== 'draft', 403);
+        // A window is open on a family: the card still in front of the camera must not answer for it.
+        if ($this->receivingFamily !== null || $this->undoFamily !== null || $this->bulk) {
+            return;
+        }
+        $text = mb_substr(trim($text), 0, 300);
+        $scan = app(QrReceipts::class);
+        $this->scanned = $scan->scan(auth()->user(), $text, $this->partnerId);
+        if ($this->scanned['status'] !== 'none') {
+            return;
+        }
+        if ($header->audience === 'open_event' && ($this->scanned['center'] ?? 0) === $this->centerId) {
+            try {
+                $this->lists()->register(auth()->user(), $this->centerId, $this->partnerId, $this->scanned['code']);
+                $this->scanned = $scan->scan(auth()->user(), $text, $this->partnerId);
+            } catch (ValidationException $e) {
+                $this->scanned = ['status' => 'error', 'message' => (string) collect($e->errors())->flatten()->first()];
+            }
+
+            return;
+        }
+        $this->scanned = ['status' => 'not_here'] + $this->scanned;
     }
 
     public function saveAdminCost(): void

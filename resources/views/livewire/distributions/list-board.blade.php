@@ -15,7 +15,7 @@
     <p class="hc-lboard-budget"><span dir="auto">{{ __('distributions.fields.budget_id') }}: <a class="row-link" href="{{ route('budgets.index', ['locale' => app()->getLocale(), 'center' => $centerId, 'budget' => $budget['id']]) }}">{{ $budget['name'] }}</a></span>
         <span>{{ __('budgets.unallocated') }}: <strong class="ltr">{{ $money($budget['unallocated'] / 100) }}</strong> {{ __('budgets.currencies.'.$budget['currency']) }}</span></p>
     @endif
-    @if($waiting)<div style="margin-block-end:12px"><x-hc.alert type="info">{{ __('board.waiting') }}</x-hc.alert></div>@endif
+    @if($waiting)<div class="dist-notice"><x-hc.alert type="info">{{ __('board.waiting') }}</x-hc.alert></div>@endif
 
     <div class="hc-lboard-bar" wire:ignore.self>
         <span class="hc-hint" role="status" x-text="picked.length ? @js(__('board.picked')).replace(':n', picked.length) : @js(__('board.all_hint'))"></span>

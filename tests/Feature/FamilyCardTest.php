@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Payouts\Lists;
 use App\Livewire\Scan\Index;
 use App\Services\FamilyCards\FamilyCards;
 use App\Services\FamilyCards\QrReceipts;
@@ -141,6 +142,21 @@ class FamilyCardTest extends TestCase
         $this->assertSame('already', $scan->scan(auth()->user(), $token)['status']);
         $this->assertSame('unknown', $scan->scan(auth()->user(), 'nonsense')['status']);
         $this->assertSame('received', $scan->scan(auth()->user(), 'AA0002')['status'], 'a typed code works too');
+    }
+
+    public function test_a_card_at_an_open_event_adds_the_family_and_receives_it_and_the_shown_code_is_accepted(): void
+    {
+        $now = ['created_at' => now(), 'updated_at' => now()];
+        $scale = (int) DB::table('payout_scales')->insertGetId(['center_id' => $this->center, 'name' => 'سلّم'] + $now);
+        DB::table('payout_scale_steps')->insert(['payout_scale_id' => $scale, 'center_id' => $this->center, 'members_count' => 1, 'amount' => '10.00'] + $now);
+        $d = (int) DB::table('distributions')->insertGetId(['center_id' => $this->center, 'name' => 'مفتوح', 'kind' => 'cash', 'audience' => 'open_event', 'payout_scale_id' => $scale, 'distributed_on' => now()->toDateString()] + $now);
+        $list = (int) DB::table('distribution_partners')->insertGetId(['center_id' => $this->center, 'distribution_id' => $d, 'title' => 'الحضور', 'list_approved' => true] + $now);
+        $token = app(FamilyCards::class)->tokenFor(auth()->user(), $this->center, $this->family);
+        Livewire::test(Lists::class, ['center' => $this->center, 'partner' => $list])->call('scanCard', url('/ar/scan/'.$token))->assertSet('scanned.status', 'received')
+            ->call('scanCard', $token)->assertSet('scanned.status', 'already');
+        $this->assertSame([1], DB::table('payout_list_items')->where('distribution_partner_id', $list)->pluck('is_received')->map(fn ($v) => (int) $v)->all());
+        $this->assertFalse((bool) DB::table('payout_list_items')->where('distribution_partner_id', $this->list)->where('family_id', $this->family)->value('is_received'), 'the other open list is left alone');
+        Livewire::test(Lists::class, ['center' => $this->center, 'partner' => $list])->set('code', 'AA0002')->call('register')->assertHasNoErrors()->assertSet('receivingFamily', $this->other);
     }
 
     public function test_the_scan_page_confirms_a_link_and_a_viewer_cannot_record(): void

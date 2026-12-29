@@ -158,4 +158,5 @@ return [
     'proxy_relation_hint' => 'For example: son, sister, neighbour.',
     'proxy_by' => 'Collected by proxy: :name (:relation)',
     'receive_mode' => 'Receiving mode',
+    'deliver_rest' => 'Deliver to all remaining', 'deliver_selected' => 'Deliver to selected (:n)', 'scan_card' => 'Scan card',
 ];

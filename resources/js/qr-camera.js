@@ -1,8 +1,9 @@
 // Scan page: reads QR codes from the camera (laptop webcam or phone) and sends each one to the Livewire component.
 // Uses the browser's BarcodeDetector when it exists, otherwise the jsQR library on a canvas, so it also works on desktop Chrome/Firefox.
 // Loaded from app.js so window.qrCamera exists before Alpine starts, also after wire:navigate.
-window.qrCamera = () => ({
-    on: false, error: '', stream: null, timer: null, busy: false,
+// `method` is the component's action that takes the text of the card.
+window.qrCamera = (method = 'submit') => ({
+    last: '', seen: 0, on: false, error: '', stream: null, timer: null, busy: false,
     async start() {
         this.error = '';
         try {
@@ -34,11 +35,13 @@ window.qrCamera = () => ({
                     const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
                     value = jsQR(img.data, img.width, img.height)?.data || '';
                 }
-                if (!value) return;
-                // One scan, then a pause so the same card is not recorded twice while it is still in view.
+                // The same card is not sent again while it is still in view, so its answer stays on the screen.
+                if (!value) { if (Date.now() - this.seen > 2000) this.last = ''; return; }
+                this.seen = Date.now();
+                if (value === this.last) return;
+                this.last = value;
                 this.busy = true;
-                await this.$wire.submit(value);
-                setTimeout(() => { this.busy = false; }, 3000);
+                try { await this.$wire[method](value); } finally { setTimeout(() => { this.busy = false; this.seen = Date.now(); }, 800); }
             }, 350);
         } catch (e) {
             this.stop();
