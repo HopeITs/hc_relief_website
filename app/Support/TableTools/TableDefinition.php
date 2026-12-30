@@ -55,6 +55,17 @@ abstract class TableDefinition
         return null;
     }
 
+    /**
+     * The ids of one page, in order, when there is a cheaper way than sorting the whole list; null reads them from the list query.
+     *
+     * @param  list<int>  $centers
+     * @return list<int>|null
+     */
+    public function pageIds(TableState $state, array $centers, int $page, int $perPage): ?array
+    {
+        return null;
+    }
+
     /** @return list<Column> in display order */
     abstract public function columns(): array;
 

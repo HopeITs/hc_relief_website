@@ -72,8 +72,9 @@ final class SiteRestorer
                 $this->people[$name] = $this->load($name);
             }
             $this->ledger !== [] || $this->refuseTheSameDatabase();
+            $this->ledger !== [] || $this->dropMonthsKeptSince(isset($save['hashes']['report_months']) ? $this->load('report_months') : []);
             foreach (SiteTables::TABLES as $table => $spec) {
-                $this->table($table, $spec, $this->load($table));
+                $this->table($table, $spec, isset($save['hashes'][$table]) ? $this->load($table) : []); // a save made before the table existed
             }
             $this->finishLater();
             $this->familyExtras($this->load('family_extras'));
@@ -119,13 +120,19 @@ final class SiteRestorer
     private function refuseTheSameDatabase(): void
     {
         foreach (array_keys(SiteTables::TABLES) as $table) {
-            $new = array_filter($this->load($table), fn ($item) => $item['kind'] === 'new' && ($item['row']['created_at'] ?? null) !== null);
+            $new = array_filter(is_file("$this->folder/$table.json") ? $this->load($table) : [], fn ($item) => $item['kind'] === 'new' && ($item['row']['created_at'] ?? null) !== null);
             foreach (array_slice($new, 0, 5) as ['row' => $row]) {
                 if (DB::table($table)->where('id', $row['id'])->where('created_at', $row['created_at'])->where('created_by', $row['created_by'])->exists()) {
                     throw new \RuntimeException('This database still holds the saved rows: it has not been loaded again, so there is nothing to bring back.');
                 }
             }
         }
+    }
+
+    /** A month kept by itself between the reload and the restore was read from data the site had not been given back: the saved one is right. */
+    private function dropMonthsKeptSince(array $saved): void
+    {
+        DB::table('report_months')->whereIn('month', array_unique(array_map(fn ($item) => $item['row']['month'], $saved)))->delete();
     }
 
     // One table -----------------------------------------------------------------------------------------------------
@@ -267,6 +274,12 @@ final class SiteRestorer
                 continue;
             }
             $id = isset(SiteTables::TABLES[$to]) ? ($this->map[$to][$row[$column]] ?? null) : $this->person($to, (int) $row[$column]);
+            if ($id === null && in_array($column, $spec['loose'] ?? [], true)) {
+                $this->note("$table: its $to cannot be found here, the row is counted without it");
+                $row[$column] = null;
+
+                continue;
+            }
             if ($id === null) {
                 if ($tell) {
                     $code = $to === 'families' ? ' '.($this->people['families'][$row[$column]]['code'] ?? '?') : '';

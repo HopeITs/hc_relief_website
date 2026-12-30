@@ -46,6 +46,7 @@ final class DataScope
         'distribution_slots' => ['distribution_partner_id' => 'distribution_partners'],
         'distribution_marks' => ['distribution_id' => 'distributions', 'family_id' => 'families'],
         'distribution_targets' => ['distribution_id' => 'distributions', 'family_id' => 'families'],
+        'report_month_people' => ['family_id' => 'families'],
         'form_answers' => ['form_submission_id' => 'form_submissions'],
     ];
 

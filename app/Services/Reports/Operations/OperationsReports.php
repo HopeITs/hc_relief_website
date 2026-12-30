@@ -5,7 +5,10 @@ namespace App\Services\Reports\Operations;
 use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\Eligibility\EligibilityEvaluator;
+use App\Services\Reports\Months\Members;
+use App\Services\Reports\Months\ReportMoment;
 use App\Support\Filters\Multi;
+use App\Support\ReceiptDay;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -17,6 +20,8 @@ use Illuminate\Support\Facades\DB;
  *
  *  - ageGender: active members (current status "active member") by age range and sex. Age is the calendar-year difference with a minimum of
  *    1 (as the desktop did); a missing birth date or sex has its own column/row, so every table adds up to the member total.
+ *    It is read as of today, a chosen day or a kept month (R25); of a distribution, as of its own date.
+ *  - why, months: why two moments differ and the kept months; see Reports\Months.
  *  - compare: the families of a distribution against the previous distribution (the latest one dated before it): new, dropped and kept.
  *  - schedule: partner x distribution matrix of the first appointment of the year.
  *  - indicators: a fixed catalogue of counts (see INDICATORS); each number is one query with the stated definition.
@@ -25,7 +30,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class OperationsReports
 {
-    public const REPORTS = ['age_gender', 'distribution_age_gender', 'compare', 'schedule', 'indicators', 'productivity', 'received_families'];
+    public const REPORTS = ['age_gender', 'distribution_age_gender', 'compare', 'schedule', 'indicators', 'productivity', 'received_families', 'why', 'months'];
 
     public const INDICATORS = [
         'families' => ['families_total', 'families_active', 'families_inactive', 'families_shared_housing', 'families_visited', 'families_never_visited', 'families_inside_criteria'],
@@ -91,8 +96,44 @@ final class OperationsReports
         return $q;
     }
 
+    /** The day an age and gender report is read as of: the one asked for; for distributions the date of the latest of them; null is today. */
+    public function moment(int $center, array $f): ?ReportMoment
+    {
+        if (($f['moment'] ?? null) instanceof ReportMoment) {
+            return $f['moment']->key === 'today' ? null : $f['moment'];
+        }
+        $distributions = Multi::ids($f['distribution'] ?? null);
+        $day = $distributions === [] ? null : DB::table('distributions')->where('center_id', $center)->whereIn('id', $distributions)->max('distributed_on');
+
+        return $day === null ? null : ReportMoment::parse($center, substr((string) $day, 0, 10)); // a date still to come is read as today
+    }
+
+    /**
+     * The people behind a number of the age and gender report. $row is the place of the row in it, or 'all'.
+     *
+     * @return Collection<int, object> code, name, sex, birth_date, age
+     */
+    public function members(Account $actor, int $center, array $filters, string $row): Collection
+    {
+        $this->authorize($actor, $center);
+        $ranges = $this->ranges();
+        $place = function (?int $age) use ($ranges): int {
+            foreach ($ranges as $i => $r) {
+                if ($age !== null && $age >= $r->min_age && $age <= $r->max_age) {
+                    return $i;
+                }
+            }
+
+            return count($ranges);
+        };
+        $rows = Members::at($center, $this->moment($center, $filters) ?? ReportMoment::today(), $filters)->orderBy('m.family_id')->get()->unique('person_id')
+            ->filter(fn ($m) => $row === 'all' || (string) $place($m->age === null ? null : (int) $m->age) === $row);
+
+        return Members::named($rows->values());
+    }
+
     /** @return list<object> age ranges of the list (the N/A range is not a range) */
-    private function ranges(): array
+    public function ranges(): array
     {
         return DB::table('age_ranges')->where('is_active', true)->whereNotNull('min_age')->whereNotNull('max_age')->orderBy('sort_order')->orderBy('id')->get(['id', 'name_ar', 'name_en', 'min_age', 'max_age'])->all();
     }
@@ -110,7 +151,7 @@ final class OperationsReports
     }
 
     /**
-     * @param  array{scope?: string, program?: mixed, distribution?: mixed, partner?: mixed, city?: mixed}  $filters
+     * @param  array{scope?: string, program?: mixed, distribution?: mixed, partner?: mixed, city?: mixed, moment?: ?ReportMoment}  $filters
      * @return array{rows: list<array{label: string, male: int, female: int, unspecified: int, total: int}>, totals: array<string,int>, families: int}
      */
     public function ageGender(Account $actor, int $center, array $filters = []): array
@@ -118,7 +159,9 @@ final class OperationsReports
         $this->authorize($actor, $center);
         $ranges = $this->ranges();
         $ar = app()->getLocale() === 'ar';
-        $counts = $this->activeMembers($center, $filters);
+        $moment = $this->moment($center, $filters);
+        $counts = $moment === null ? $this->activeMembers($center, $filters)
+            : DB::query()->fromSub(Members::at($center, $moment, $filters), 'c')->selectRaw('c.age, c.sex, COUNT(DISTINCT c.person_id) n')->groupBy('c.age', 'c.sex')->get();
 
         $rows = [];
         foreach ($ranges as $r) {
@@ -146,7 +189,8 @@ final class OperationsReports
             }
         }
 
-        return ['rows' => array_values($rows), 'totals' => $totals, 'families' => (int) DB::query()->fromSub($this->families($center, $filters), 'c')->count()];
+        return ['rows' => array_values($rows), 'totals' => $totals, 'families' => $moment !== null && Multi::ids($filters['distribution'] ?? null) === [] ? (int) DB::query()->fromSub(Members::at($center, $moment, $filters), 'c')->distinct()->count('c.family_id')
+            : (int) DB::query()->fromSub($this->families($center, $filters), 'c')->count()];
     }
 
     // ---- distribution comparison ----------------------------------------------------------------------------------------
@@ -273,7 +317,7 @@ final class OperationsReports
         $this->authorize($actor, $center);
         $partners = Multi::ids($partner);
         $distributions = Multi::ids($distribution);
-        $day = 'COALESCE(DATE(pli.received_at), d.distributed_on)';
+        $day = ReceiptDay::sql();
         $rows = DB::table('payout_list_items as pli')->join('distribution_partners as dp', 'dp.id', '=', 'pli.distribution_partner_id')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')
             ->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->join('families as fa', 'fa.id', '=', 'pli.family_id')
             ->where('pli.center_id', $center)->where('pli.is_received', true)->whereNull('pli.deleted_at')->whereNull('dp.deleted_at')->whereNull('d.deleted_at')->whereNull('fa.deleted_at')

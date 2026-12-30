@@ -52,6 +52,10 @@ final class SiteTables
             'distribution_partner_id' => 'distribution_partners', 'complaint_id' => 'complaints', 'category_id' => 'attachment_categories'],
             'keys' => [['distribution_id', 'original_name', 'size_bytes']], 'files' => ['file_path']],
         'calendar_reminders' => ['all' => true, 'refs' => ['account_id' => 'accounts']],
+        // site: every row was made here, whoever it names. loose: a person not found again leaves the column empty, so the count of the month stays.
+        'report_months' => ['all' => true, 'site' => true, 'keys' => [['month', 'version']], 'unique' => [0]],
+        'report_month_people' => ['all' => true, 'site' => true, 'refs' => ['report_month_id' => 'report_months', 'person_id' => 'people', 'family_id' => 'families', 'partner_program_id' => 'partner_programs', 'city_id' => 'cities'],
+            'loose' => ['person_id', 'family_id', 'partner_program_id'], 'keys' => [['report_month_id', 'person_id', 'family_id']], 'unique' => [0]],
         // Without these an account limited to a governorate or a funder would see everything after the reload.
         'account_data_scopes' => ['all' => true, 'global' => true, 'refs' => ['account_id' => 'accounts', 'city_id' => 'cities', 'program_id' => 'programs'],
             'keys' => [['account_id', 'city_id'], ['account_id', 'program_id']], 'unique' => [0, 1]],

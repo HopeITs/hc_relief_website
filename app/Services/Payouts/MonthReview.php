@@ -5,6 +5,7 @@ namespace App\Services\Payouts;
 use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
+use App\Support\ReceiptDay;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -178,7 +179,8 @@ final class MonthReview
     {
         $of = fn (string $group) => $families->filter(fn ($f) => in_array($group, $f->groups, true));
         foreach ($of('entered')->keys()->chunk(1000) as $ids) {
-            $last = DB::table('payout_list_items')->whereIn('family_id', $ids->all())->where('is_received', true)->whereNull('deleted_at')->groupBy('family_id')->selectRaw('family_id, MAX(received_at) as at')->pluck('at', 'family_id');
+            $last = DB::table('payout_list_items as pli')->join('distribution_partners as dp', 'dp.id', '=', 'pli.distribution_partner_id')->whereIn('pli.family_id', $ids->all())->where('pli.is_received', true)->whereNull('pli.deleted_at')
+                ->groupBy('pli.family_id')->selectRaw('pli.family_id, MAX('.ReceiptDay::sql('pli', null).') as at')->pluck('at', 'family_id');
             foreach ($ids as $id) {
                 $families[$id]->why[] = ($at = $last->get($id)) === null ? ['first', []] : ['returned', ['month' => substr((string) $at, 0, 7)]];
             }

@@ -23,6 +23,7 @@
 .hc-report-card > header h2 { font-size: 1rem; }
 .hc-report-card > header p { margin-block-start: 2px; color: var(--muted); font-size: .83rem; }
 .hc-report-body { flex: 1; min-width: 0; max-height: 460px; overflow: auto; padding: 12px 18px 16px; }
+.hc-report-card.is-whole > .hc-report-body { max-height: none; }
 .hc-report-card > footer { padding: 8px 18px 12px; border-block-start: 1px solid var(--line); font-size: .78rem; }
 @media (max-width: 1279px) { .hc-report-card.span-4 { grid-column: span 6; } }
 @media (max-width: 767px) { .hc-report-grid > .hc-report-card { grid-column: 1 / -1; } }
