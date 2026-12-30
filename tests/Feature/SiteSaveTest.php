@@ -113,13 +113,6 @@ class SiteSaveTest extends TestCase
 
         $this->add('calendar_reminders', ['account_id' => $this->admin->id, 'title' => 'اجتماع الفريق', 'remind_on' => '2026-12-20', 'start_time' => '10:00', 'repeats' => 'weekly', 'audience' => 'team']);
         $this->add('calendar_reminders', ['account_id' => $this->admin->id, 'title' => 'محذوف', 'remind_on' => '2026-12-20', 'deleted_at' => now()]);
-        // A kept month: someone of the desktop data, and someone the reload will not have.
-        $month = $this->add('report_months', ['month' => '2026-11', 'version' => 1, 'as_of' => '2026-11-30', 'reason' => 'أصل'], false);
-        $person = (int) DB::table('people')->whereNotNull('legacy_id')->orderBy('id')->value('id');
-        $lost = $this->add('people', ['first_name' => 'غير موجود']);
-        foreach ([[$person, 40], [$lost, 9]] as [$who, $age]) {
-            DB::table('report_month_people')->insert(['report_month_id' => $month, 'center_id' => $this->center, 'person_id' => $who, 'family_id' => $this->family(1), 'age' => $age, 'sex' => 'male']);
-        }
         $limited = $this->account('hama', 'data_entry', $this->center);
         foreach ([['city_id' => $city], ['program_id' => (int) DB::table('programs')->orderBy('id')->value('id')]] as $limit) {
             DB::table('account_data_scopes')->insert($limit + ['account_id' => $limited->id, 'created_by' => $this->admin->id, 'created_at' => now(), 'updated_at' => now()]);
@@ -161,8 +154,6 @@ class SiteSaveTest extends TestCase
             'files' => $rows(DB::table('attachments as a')->join('distribution_partners as dp', 'dp.id', '=', 'a.distribution_partner_id')->select('a.original_name', 'a.file_path', 'dp.title')),
             'limits' => $rows(DB::table('account_data_scopes as s')->join('accounts as u', 'u.id', '=', 's.account_id')->leftJoin('cities as c', 'c.id', '=', 's.city_id')->leftJoin('programs as p', 'p.id', '=', 's.program_id')->select('u.username', 'c.code', 'p.name_ar')),
             'reminders' => $rows(DB::table('calendar_reminders as r')->join('accounts as u', 'u.id', '=', 'r.account_id')->select('u.username', 'r.title', 'r.remind_on', 'r.start_time', 'r.repeats', 'r.audience', 'r.deleted_at')),
-            'months' => $rows(DB::table('report_month_people as rp')->join('report_months as rm', 'rm.id', '=', 'rp.report_month_id')->join('families as fa', 'fa.id', '=', 'rp.family_id')
-                ->leftJoin('people as p', fn ($j) => $j->on('p.id', '=', 'rp.person_id')->whereNotNull('p.legacy_id'))->select('rm.month', 'rm.version', 'rm.as_of', 'rm.reason', 'fa.code', 'p.legacy_id', 'rp.age', 'rp.sex')),
             'follow-ups' => $rows(DB::table('complaints')->select('legacy_id', 'follow_up_on')),
             'cards' => $rows(DB::table('families')->select('code', 'qr_token')),
         ];
@@ -185,8 +176,6 @@ class SiteSaveTest extends TestCase
         $this->reload();
         $this->artisan('forms:standard', ['--by' => 'boss', '--center' => $this->center])->assertSuccessful();
         $this->assertNotEquals($before, $this->seen());
-        // Kept by itself before the restore, from data that is not complete yet: the saved month takes its place.
-        DB::table('report_months')->insert(['center_id' => $this->center, 'month' => '2026-11', 'version' => 1, 'as_of' => '2026-11-30', 'created_at' => now(), 'updated_at' => now()]);
 
         $this->restore(['--dry-run' => true])->assertSuccessful();
         $this->assertSame([0, 0, 0], [DB::table('budgets')->count(), DB::table('restored_site_rows')->count(), DB::table('form_submissions')->count()]);

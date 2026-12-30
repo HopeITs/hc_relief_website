@@ -3,7 +3,6 @@
 namespace App\Tables;
 
 use App\Support\FamilyCodes;
-use App\Support\ReceiptDay;
 use App\Support\TableTools\Column;
 use App\Support\TableTools\Filter;
 use App\Support\TableTools\TableDefinition;
@@ -60,8 +59,8 @@ final class ActiveFamiliesTable extends TableDefinition
             new Column('partner', 'desk.cols.partner', "COALESCE(NULLIF(pa.$name, ''), pa.name_ar)", sortable: true, searchable: true),
             new Column('activated', 'desk.cols.activated', 'e.activated_on', sortable: true),
             new Column('month', 'desk.cols.month', "DATE_FORMAT(e.activated_on, '%Y-%m')", sortable: true),
-            new Column('first_aid', 'desk.cols.first_aid', 'COALESCE(e.first_received_on, (SELECT MIN('.ReceiptDay::sql('pli', null).') '.self::RECEIVED.'))', sortable: true),
-            new Column('last_aid', 'desk.cols.last_aid', '(SELECT MAX('.ReceiptDay::sql('pli', null).') '.self::RECEIVED.')', sortable: true),
+            new Column('first_aid', 'desk.cols.first_aid', 'COALESCE(e.first_received_on, (SELECT MIN(DATE(pli.received_at)) '.self::RECEIVED.'))', sortable: true),
+            new Column('last_aid', 'desk.cols.last_aid', '(SELECT MAX(DATE(pli.received_at)) '.self::RECEIVED.')', sortable: true),
             new Column('aid_count', 'desk.cols.aid_count', '(SELECT COUNT(*) '.self::RECEIVED.')', sortable: true, numeric: true),
             new Column('aid_total', 'desk.cols.aid_total', '(SELECT COALESCE(SUM(pli.amount), 0) '.self::RECEIVED.')', sortable: true, numeric: true, capability: 'distributions.view'),
             new Column('center', 'family-ui.center', 'c.'.$name, sortable: true, visible: false),

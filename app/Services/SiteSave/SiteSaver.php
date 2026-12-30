@@ -70,7 +70,7 @@ final class SiteSaver
     {
         $shared = $spec['shared'] ?? false;
         $query = DB::table($table)->orderBy('id');
-        $legacy = ! $shared && ! ($spec['site'] ?? false) && ! in_array($table, ['forms', 'form_questions', 'form_submissions'], true);
+        $legacy = ! $shared && ! in_array($table, ['forms', 'form_questions', 'form_submissions'], true);
         if ($legacy && ! ($spec['all'] ?? false)) {
             $query->where(fn ($q) => $q->whereNull('legacy_id')->orWhereNotNull('updated_by'));
         }
@@ -80,7 +80,7 @@ final class SiteSaver
             $byStaff = ($row['created_by'] ?? null) !== null || ($row['updated_by'] ?? null) !== null;
             $kind = match (true) {
                 $shared => 'shared',
-                ($spec['global'] ?? false) || ($spec['site'] ?? false) => 'new',
+                $spec['global'] ?? false => 'new',
                 ($row['legacy_id'] ?? null) !== null => $row['updated_by'] === null ? 'known' : 'edited',
                 default => $byStaff ? 'new' : 'known',
             };

@@ -7,7 +7,6 @@ use App\Services\Eligibility\EligibilityEvaluator;
 use App\Services\Families\FamilyFlags;
 use App\Services\Reports\ReportCache;
 use App\Support\FamilyCodes;
-use App\Support\ReceiptDay;
 use App\Support\TableTools\Column;
 use App\Support\TableTools\Filter;
 use App\Support\TableTools\Group;
@@ -149,8 +148,8 @@ final class FamiliesTable extends TableDefinition
             new Column('partner', 'desk.cols.partner', "COALESCE(NULLIF(pa.$name, ''), pa.name_ar)", sortable: true, searchable: true),
             new Column('activated', 'desk.cols.activated', 'e.activated_on', sortable: true, visible: false),
             new Column('month', 'desk.cols.month', "DATE_FORMAT(e.activated_on, '%Y-%m')", sortable: true, visible: false),
-            new Column('first_aid', 'desk.cols.first_aid', 'COALESCE(e.first_received_on, (SELECT MIN('.ReceiptDay::sql('pli', null).') '.self::RECEIVED.'))', sortable: true, visible: false),
-            new Column('last_aid', 'desk.cols.last_aid', '(SELECT MAX('.ReceiptDay::sql('pli', null).') '.self::RECEIVED.')', sortable: true, visible: false),
+            new Column('first_aid', 'desk.cols.first_aid', 'COALESCE(e.first_received_on, (SELECT MIN(DATE(pli.received_at)) '.self::RECEIVED.'))', sortable: true, visible: false),
+            new Column('last_aid', 'desk.cols.last_aid', '(SELECT MAX(DATE(pli.received_at)) '.self::RECEIVED.')', sortable: true, visible: false),
             new Column('aid_count', 'desk.cols.aid_count', '(CASE WHEN e.id IS NULL THEN NULL ELSE (SELECT COUNT(*) '.$this->received().') END)', sortable: true, numeric: true, visible: false),
             new Column('aid_total', 'desk.cols.aid_total', '(CASE WHEN e.id IS NULL THEN NULL ELSE (SELECT COALESCE(SUM(pli.amount), 0) '.$this->received().') END)', sortable: true, numeric: true, capability: 'distributions.view', visible: false),
             new Column('members', 'family-ui.members', self::MEMBERS, sortable: true, numeric: true),

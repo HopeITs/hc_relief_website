@@ -5,9 +5,6 @@ namespace App\Services\Reports\Operations;
 use App\Models\Account;
 use App\Services\AccountAuditTrail;
 use App\Services\Exports\SpreadsheetWriter;
-use App\Services\Reports\Months\MonthChanges;
-use App\Services\Reports\Months\ReportMoment;
-use App\Services\Reports\Months\ReportMonths;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -16,7 +13,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 final class OperationsExport
 {
-    public function __construct(private OperationsReports $reports, private SpreadsheetWriter $writer, private AccountAuditTrail $audit, private MonthChanges $changes, private ReportMonths $months) {}
+    public function __construct(private OperationsReports $reports, private SpreadsheetWriter $writer, private AccountAuditTrail $audit) {}
 
     /** @return array{0: list<string>, 1: list<list<mixed>>} headings and rows */
     public function table(Account $actor, int $center, string $report, array $p): array
@@ -30,37 +27,9 @@ final class OperationsExport
             return $rows;
         };
 
-        $moment = function (string $key) use ($center, $p): ReportMoment {
-            $asked = is_string($p[$key] ?? null) && $p[$key] !== '' ? $p[$key] : 'today';
-
-            return ReportMoment::parse($center, $asked) ?? abort(404);
-        };
-        $age = fn (array $filters) => in_array($p['names'] ?? null, [null, ''], true) ? [$ageHeads, $ageRows($r->ageGender($actor, $center, $filters))]
-            : [[__('operations.family'), __('months.person'), __('months.sex'), __('months.birth_date'), __('months.age')],
-                $r->members($actor, $center, $filters, (string) $p['names'])->map(fn ($m) => [$m->code, $m->name, $m->sex === null ? '' : __('operations.'.$m->sex), $m->birth_date, $m->age])->all()];
-
         return match ($report) {
-            'age_gender' => $age(['scope' => $p['scope'] ?? 'all', 'program' => $p['program'] ?? null, 'city' => $p['city'] ?? null, 'moment' => $moment('moment')]),
-            'distribution_age_gender' => $age(['distribution' => $p['distribution'] ?? null, 'partner' => $p['partner'] ?? null]),
-            'why' => (function () use ($actor, $center, $p, $moment) {
-                [$from, $to] = [$moment('first'), $moment('second')];
-                $d = $this->changes->between($actor, $center, $from, $to, ['scope' => $p['scope'] ?? 'all', 'program' => $p['program'] ?? null, 'city' => $p['city'] ?? null]);
-                $reason = $d['reasons'][(string) ($p['names'] ?? '')] ?? null;
-                if ($reason !== null) {
-                    return [[__('months.reason_of_change'), __('operations.family'), __('months.person'), __('months.age_before'), __('months.age_after')],
-                        $this->changes->names($reason['rows'])->map(fn ($m) => [$reason['label'], $m->code, $m->name, $m->before, $m->after])->all()];
-                }
-                $rows = [[$from->label(), '', $d['from']], [$to->label(), '', $d['to']]];
-                foreach (['joined', 'left', 'same'] as $group) {
-                    foreach ($d['reasons'] as $x) {
-                        $x['group'] === $group && $rows[] = [__('months.groups.'.$group), $x['label'], ($group === 'left' ? -1 : 1) * count($x['rows'])];
-                    }
-                }
-
-                return [[__('months.kind'), __('months.reason_of_change'), __('operations.count')], $rows];
-            })(),
-            'months' => [[__('months.month'), __('months.version'), __('months.as_of_day'), __('months.people'), __('months.kept_on'), __('months.kept_by'), __('months.reason')],
-                $this->months->list($actor, $center)->map(fn ($m) => [$m->month, $m->version, $m->as_of, $m->people, substr((string) $m->created_at, 0, 10), $m->by ?? __('months.by_itself'), $m->reason])->all()],
+            'age_gender' => [$ageHeads, $ageRows($r->ageGender($actor, $center, ['scope' => $p['scope'] ?? 'all', 'program' => $p['program'] ?? null, 'city' => $p['city'] ?? null]))],
+            'distribution_age_gender' => [$ageHeads, $ageRows($r->ageGender($actor, $center, ['distribution' => $p['distribution'] ?? null, 'partner' => $p['partner'] ?? null]))],
             'compare' => (function () use ($r, $actor, $center, $p) {
                 $d = $r->compare($actor, $center, (int) ($p['distribution'] ?? 0), $p['partner'] ?? null);
                 $rows = [];

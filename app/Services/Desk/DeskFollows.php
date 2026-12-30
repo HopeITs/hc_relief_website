@@ -7,7 +7,6 @@ use App\Services\AccountAccess;
 use App\Services\Budgets\Budgets;
 use App\Services\Distributions\DistributionSteps;
 use App\Support\FamilyCodes;
-use App\Support\ReceiptDay;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -140,8 +139,7 @@ final class DeskFollows
                 $facts[] = ['next_visit', $day($visits('scheduled')->where('scheduled_on', '>=', now()->toDateString())->min('scheduled_on'))];
             }
             if ($can('distributions.view')) {
-                $facts[] = ['last_aid', $day(DB::table('payout_list_items as pli')->join('distribution_partners as dp', 'dp.id', '=', 'pli.distribution_partner_id')->where('pli.family_id', $id)->where('pli.center_id', $center)->whereNull('pli.deleted_at')
-                    ->where('pli.is_received', true)->selectRaw('MAX('.ReceiptDay::sql('pli', null).') as at')->value('at'))];
+                $facts[] = ['last_aid', $day(DB::table('payout_list_items')->where('family_id', $id)->where('center_id', $center)->whereNull('deleted_at')->where('is_received', true)->max('received_at'))];
             }
         } elseif ($letter === 'p') {
             $facts[] = ['active_families', number_format(DB::table('family_enrollments as e')->join('partner_programs as pp', 'pp.id', '=', 'e.partner_program_id')->join('families as f', 'f.id', '=', 'e.family_id')

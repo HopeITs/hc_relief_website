@@ -3,7 +3,7 @@
     $ar = app()->getLocale() === 'ar';
     $name = fn ($row) => $ar ? $row->name_ar : ($row->name_en ?: $row->name_ar);
     $reports = array_values(array_filter(\App\Services\Reports\Operations\OperationsReports::REPORTS, fn ($r) => $r !== 'productivity' || $canProductivity));
-    $params = ['locale' => app()->getLocale(), 'report' => $report, 'center' => $centerId, 'scope' => $scope, 'program' => $program, 'distribution' => $distribution, 'partner' => $partner, 'city' => $city, 'year' => $year, 'from' => $from, 'to' => $to, 'moment' => $moment === 'day' ? $day : $moment, 'first' => $first, 'second' => $second];
+    $params = ['locale' => app()->getLocale(), 'report' => $report, 'center' => $centerId, 'scope' => $scope, 'program' => $program, 'distribution' => $distribution, 'partner' => $partner, 'city' => $city, 'year' => $year, 'from' => $from, 'to' => $to];
     $ready = ! (in_array($report, ['distribution_age_gender', 'compare'], true) && $distribution === []);
 @endphp
 <div>
@@ -17,20 +17,8 @@
 
     <x-filters.deck :fields="$fields" :done="$askDone" :unknown="$askUnknown">
         @if($centers->count() > 1)<div class="hc-field"><label class="hc-label" for="op-center">{{ __('operations.center') }}</label><select id="op-center" class="hc-select" wire:model.live="centerId">@foreach($centers as $c)<option value="{{ $c->id }}">{{ $name($c) }}</option>@endforeach</select></div>@endif
-        @if(in_array($report, ['age_gender', 'why'], true))
-            <div class="hc-field"><label class="hc-label" for="op-scope">{{ __('operations.scope') }}</label><select id="op-scope" class="hc-select" wire:model.live="scope"><option value="all">{{ __('operations.scope_all') }}</option><option value="active">{{ __('operations.scope_active') }}</option></select></div>
-        @endif
         @if($report === 'age_gender')
-            <div class="hc-field"><label class="hc-label" for="op-moment">{{ __('months.read_as') }}</label><select id="op-moment" class="hc-select" wire:model.live="moment"><option value="today">{{ __('months.today') }}</option><option value="day">{{ __('months.choose_day') }}</option>
-                @php($listed = array_filter($choices, fn ($k) => str_starts_with($k, 'm:'), ARRAY_FILTER_USE_KEY))
-                @if($readAs?->month && ! isset($listed[$moment]))<option value="{{ $moment }}">{{ $readAs->label() }}</option>@endif
-                @foreach($listed as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach</select></div>
-            @if($moment === 'day')<div class="hc-field"><label class="hc-label" for="op-day">{{ __('months.day') }}</label><input id="op-day" class="hc-input" type="date" min="2021-01-01" max="{{ now()->toDateString() }}" wire:model.live="day"></div>@endif
-        @endif
-        @if($report === 'why')
-            @foreach(['first', 'second'] as $side => $which)<div class="hc-field" wire:key="why-{{ $which }}"><label class="hc-label" for="op-{{ $which }}">{{ __('months.'.$which) }}</label><select id="op-{{ $which }}" class="hc-select" wire:model.live="{{ $which }}"><option value="today">{{ __('months.today') }}</option>
-                @if($$which !== 'today' && ! isset($choices[$$which]))<option value="{{ $$which }}">{{ $moments[$side]->label() }}</option>@endif
-                @foreach($choices as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach</select></div>@endforeach
+            <div class="hc-field"><label class="hc-label" for="op-scope">{{ __('operations.scope') }}</label><select id="op-scope" class="hc-select" wire:model.live="scope"><option value="all">{{ __('operations.scope_all') }}</option><option value="active">{{ __('operations.scope_active') }}</option></select></div>
         @endif
         @if($report === 'compare')
             <div class="hc-field"><label class="hc-label" for="op-dist">{{ __('operations.distribution') }}</label><select id="op-dist" class="hc-select" wire:model.live="distribution.0"><option value="">{{ __('operations.choose') }}</option>@foreach($distributions as $d)<option value="{{ $d->id }}">{{ $d->name }}@if($d->distributed_on) — {{ substr($d->distributed_on, 0, 7) }}@endif</option>@endforeach</select></div>
@@ -46,9 +34,8 @@
         <x-hc.card><x-hc.empty :title="__('operations.pick_distribution')" icon="chart">{{ __('operations.pick_distribution_hint') }}</x-hc.empty></x-hc.card>
     @elseif(in_array($report, ['age_gender', 'distribution_age_gender'], true))
         @php($t = $data['totals'])
-        @if($readAs)<div style="margin-block-end:12px"><x-hc.alert type="info">{{ __($readAs->month ? 'months.note_kept' : ($report === 'age_gender' ? 'months.note_day' : 'months.note_distribution'), ['label' => $readAs->label()]) }}</x-hc.alert></div>@endif
         <div class="hc-tiles">
-            @foreach([__('operations.total') => $t['total'], __('operations.male') => $t['male'], __('operations.female') => $t['female'], __($readAs && $report === 'age_gender' ? 'months.families_with_people' : 'operations.families_covered') => $data['families']] as $label => $value)
+            @foreach([__('operations.total') => $t['total'], __('operations.male') => $t['male'], __('operations.female') => $t['female'], __('operations.families_covered') => $data['families']] as $label => $value)
                 <div class="hc-tile"><span>{{ $label }}</span><strong class="num ltr">{{ number_format($value) }}</strong></div>
             @endforeach
         </div>
@@ -56,19 +43,13 @@
             <x-reports.card :title="__('operations.reports.'.$report)" span="6">
                 <x-reports.bars :rows="array_map(fn ($r) => [$r['label'], $r['male'], $r['female']], $data['rows'])" :series="[__('operations.male'), __('operations.female')]" :caption="__('operations.reports.'.$report)"/>
             </x-reports.card>
-            <x-reports.card :title="__('operations.numbers')" span="6" class="is-whole" :note="__('operations.age_note', ['families' => number_format($data['families'])]).' '.__('months.press')">
+            <x-reports.card :title="__('operations.numbers')" span="6" :note="__('operations.age_note', ['families' => number_format($data['families'])])">
                 <div class="hc-table-wrap"><table class="hc-table"><caption class="sr-only">{{ __('operations.reports.'.$report) }}</caption>
-                    <thead><tr><th scope="col">{{ __('operations.age_range') }}</th><th scope="col" class="num">{{ __('operations.total') }}</th><th scope="col" class="num">{{ __('operations.male') }}</th><th scope="col" class="num">{{ __('operations.female') }}</th><th scope="col" class="num">{{ __('operations.unspecified') }}</th></tr></thead>
-                    <tbody>@foreach($data['rows'] as $row)<tr wire:key="ag-{{ $loop->index }}"><td><bdi>{{ $row['label'] }}</bdi></td><td class="num">@include('livewire.reports.operations.number', ['of' => (string) $loop->index, 'label' => $row['label'], 'n' => $row['total']])</td><td class="num">{{ number_format($row['male']) }}</td><td class="num">{{ number_format($row['female']) }}</td><td class="num">{{ number_format($row['unspecified']) }}</td></tr>@endforeach</tbody>
-                    <tfoot><tr><th scope="row">{{ __('operations.total') }}</th><th class="num">@include('livewire.reports.operations.number', ['of' => 'all', 'label' => __('operations.total'), 'n' => $t['total']])</th><th class="num">{{ number_format($t['male']) }}</th><th class="num">{{ number_format($t['female']) }}</th><th class="num">{{ number_format($t['unspecified']) }}</th></tr></tfoot></table></div>
+                    <thead><tr><th scope="col">{{ __('operations.age_range') }}</th><th scope="col" class="num">{{ __('operations.male') }}</th><th scope="col" class="num">{{ __('operations.female') }}</th><th scope="col" class="num">{{ __('operations.unspecified') }}</th><th scope="col" class="num">{{ __('operations.total') }}</th></tr></thead>
+                    <tbody>@foreach($data['rows'] as $row)<tr wire:key="ag-{{ $loop->index }}"><td>{{ $row['label'] }}</td><td class="num">{{ number_format($row['male']) }}</td><td class="num">{{ number_format($row['female']) }}</td><td class="num">{{ number_format($row['unspecified']) }}</td><td class="num"><strong>{{ number_format($row['total']) }}</strong></td></tr>@endforeach</tbody>
+                    <tfoot><tr><th scope="row">{{ __('operations.total') }}</th><th class="num">{{ number_format($t['male']) }}</th><th class="num">{{ number_format($t['female']) }}</th><th class="num">{{ number_format($t['unspecified']) }}</th><th class="num">{{ number_format($t['total']) }}</th></tr></tfoot></table></div>
             </x-reports.card>
         </div>
-        @if($people)@include('livewire.reports.operations.names', ['title' => $names === 'all' ? __('operations.total') : ($data['rows'][(int) $names]['label'] ?? '')])@endif
-    @elseif($report === 'why')
-        @include('livewire.reports.operations.why')
-        @if($people)@include('livewire.reports.operations.names', ['title' => $data['reasons'][$names]['label']])@endif
-    @elseif($report === 'months')
-        @include('livewire.reports.operations.months')
     @elseif($report === 'compare')
         <p style="margin-block-end:12px"><strong dir="auto">{{ $data['current']->name }}</strong> {{ substr((string) $data['current']->distributed_on, 0, 7) }} — {{ __('operations.previous') }}: <strong dir="auto">{{ $data['previous']?->name ?? __('operations.none') }}</strong> {{ substr((string) $data['previous']?->distributed_on, 0, 7) }}</p>
         <div class="hc-tiles">
