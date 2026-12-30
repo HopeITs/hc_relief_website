@@ -12,6 +12,7 @@
         </div>
         <div class="budget-actions">
             @if($budget && !$editing)
+                <livewire:desk.follow :record="'b:'.$budget->id" :center="$centerId" :key="'follow-b-'.$budget->id"/>
                 @if($canManage)<x-hc.button icon="plus" :href="route('distributions.index', ['locale' => app()->getLocale(), 'center' => $centerId, 'new' => 1, 'budget' => $budget->id])">{{ __('distributions.new_title') }}</x-hc.button>@endif
                 @if($canExport)
                     <x-hc.button variant="secondary" icon="download" :href="route('budgets.export', ['locale' => app()->getLocale(), 'center' => $centerId, 'budget' => $budget->id, 'format' => 'xlsx'])">{{ __('budgets.excel') }}</x-hc.button>

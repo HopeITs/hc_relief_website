@@ -26,7 +26,7 @@
                     <small>@if($t['sub']){{ $t['sub'] }}@endif @if($t['time'])<span class="ltr">{{ $t['time'] }}</span>@endif</small>
                 </span>
                 <span class="hc-task-when">
-                    @if($t['days'] !== null){{ $t['days'] === 0 ? __('desk.today') : __('desk.days', ['count' => $t['days']]) }}@elseif($t['date'])<span class="ltr">{{ $t['date'] }}</span>@endif
+                    @if($t['days'] !== null){{ trans_choice('ago.days', $t['days'], ['count' => $t['days']]) }}@elseif($t['date'])<span class="ltr">{{ $t['date'] }}</span>@endif
                 </span>
                 <span class="hc-task-go">{{ __('desk.action_'.$t['action']) }}</span>
             </a>

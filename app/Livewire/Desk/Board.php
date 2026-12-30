@@ -2,15 +2,18 @@
 
 namespace App\Livewire\Desk;
 
+use App\Services\Desk\DeskFollows;
+use App\Services\Desk\DeskStart;
 use App\Services\Desk\DeskWidgets;
+use App\Services\Entry\Drafts;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
- * "My desk": the home page. A fixed greeting line, then the widgets this account chose (or the defaults for its role) in its own order.
- * Every page and number of the program that the account can open is offered in the catalogue; adding, removing and moving only
- * changes the saved list (account_desk_layouts), never any data.
+ * "My desk": the home page. A greeting line and "start here" (R24), then the widgets this account chose (or the defaults for its role)
+ * in its own order and sizes. Every page and number of the program that the account can open is offered in the catalogue, and one record
+ * can be followed; adding, removing, moving and sizing only changes the saved layout (account_desk_layouts), never any data.
  */
 class Board extends Component
 {
@@ -53,18 +56,32 @@ class Board extends Component
 
     public function add(string $key): void
     {
-        $user = auth()->user();
-        abort_unless(isset($this->desk()->available($user, $this->centerId)[$key]), 422);
-        $layout = $this->desk()->layout($user, $this->centerId);
-        if (! in_array($key, $layout, true)) {
-            $this->desk()->save($user, $this->centerId, [...$layout, $key]);
-        }
+        $this->desk()->put(auth()->user(), $this->centerId, $key);
     }
 
     public function remove(string $key): void
     {
+        $this->desk()->take(auth()->user(), $this->centerId, $key);
+    }
+
+    public function resize(string $key): void
+    {
+        $this->desk()->resize(auth()->user(), $this->centerId, $key);
+        $this->dispatch('desk-kept', key: $key, step: 0);
+    }
+
+    /** Drops a dragged card on another one: it takes that place and the cards between them move over. */
+    public function place(string $key, string $target): void
+    {
         $user = auth()->user();
-        $this->desk()->save($user, $this->centerId, array_values(array_filter($this->desk()->layout($user, $this->centerId), fn ($k) => $k !== $key)));
+        $layout = $this->desk()->layout($user, $this->centerId);
+        [$from, $to] = [array_search($key, $layout, true), array_search($target, $layout, true)];
+        if ($from === false || $to === false || $from === $to) {
+            return;
+        }
+        array_splice($layout, $from, 1);
+        array_splice($layout, $to, 0, [$key]);
+        $this->desk()->save($user, $this->centerId, $layout);
     }
 
     public function move(string $key, int $step): void
@@ -78,6 +95,7 @@ class Board extends Component
         }
         [$layout[$i], $layout[$j]] = [$layout[$j], $layout[$i]];
         $this->desk()->save($user, $this->centerId, $layout);
+        $this->dispatch('desk-kept', key: $key, step: $j - $i);
     }
 
     public function resetLayout(): void
@@ -90,8 +108,9 @@ class Board extends Component
     {
         $user = auth()->user();
         $desk = $this->desk();
-        $available = $desk->available($user, $this->centerId);
         $layout = $desk->layout($user, $this->centerId);
+        $available = $desk->usable($user, $this->centerId, $layout);
+        $follows = app(DeskFollows::class);
         $widgets = [];
         foreach ($layout as $key) {
             $meta = $available[$key];
@@ -103,6 +122,11 @@ class Board extends Component
                 'week' => $desk->week($user, $this->centerId),
                 'activity' => $desk->activity($user, $this->centerId),
                 'partner_lists' => $desk->partnerLists($user, $this->centerId),
+                'partner_share' => $desk->partnerShare($user, $this->centerId),
+                'budgets' => $desk->budgets($user, $this->centerId),
+                'forms' => $desk->forms($user, $this->centerId),
+                'drafts' => app(Drafts::class)->of($user, $this->centerId),
+                'follow' => $follows->data($user, $this->centerId, $key),
                 default => null,
             };
             $widgets[] = ['key' => $key, 'meta' => $meta, 'data' => $data];
@@ -115,7 +139,13 @@ class Board extends Component
             }
         }
 
+        $start = app(DeskStart::class);
+
         return view('livewire.desk.board', [
+            'start' => $start->tasks($desk->tasks($user, $this->centerId)),
+            'dates' => $start->dates($user, $this->centerId),
+            'canFollow' => $follows->may($user, $this->centerId),
+            'found' => $this->picking ? array_filter(array_map(fn ($rows) => array_diff_key($rows, array_flip($layout)), $follows->search($user, $this->centerId, $this->find))) : [],
             'widgets' => $widgets,
             'catalogue' => $catalogue,
             'buckets' => $desk->buckets($user, $this->centerId),

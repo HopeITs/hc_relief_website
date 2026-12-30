@@ -12,6 +12,7 @@
             <h1>{{ $open ? ($editing ? $editing->name : __('distributions.new_title')) : __('distributions.title') }}</h1><p>{{ __($open ? ($editing ? ($onLists ? 'distributions.lists_stage_intro' : 'distributions.editing_intro') : 'distributions.editor_intro') : 'distributions.intro') }}</p>
         </div>
         <div class="dist-actions">
+            @if($open && $editing)<livewire:desk.follow :record="'d:'.$editing->id" :center="$centerId" :key="'follow-d-'.$editing->id"/>@endif
             @if($editing && $editing->kind === 'in_kind')<x-hc.button variant="secondary" icon="clipboard" :href="route('distributions.needs', ['locale' => app()->getLocale(), 'center' => $centerId, 'distribution' => $editing->id])">{{ __('distributions.needs') }}</x-hc.button>@endif
             @if($canManage && !$open)<x-hc.button wire:click="create" icon="plus" wire:loading.attr="disabled">{{ __('distributions.new_title') }}</x-hc.button>@endif
         </div>

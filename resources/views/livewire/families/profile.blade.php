@@ -22,6 +22,7 @@
         <div class="family-actions">
             <x-hc.button icon="back" variant="secondary" :href="route('families.index', ['locale' => $locale])">{{ __('family-ui.back') }}</x-hc.button>
             @if($can['card'])<x-hc.button icon="printer" variant="secondary" :href="route('families.card', ['locale' => $locale, 'center' => $centerId, 'family' => $familyId])" target="_blank">{{ __('family-ui.qr_card') }}</x-hc.button>@endif
+            <livewire:desk.follow :record="'f:'.$familyId" :center="$centerId" :key="'follow-f-'.$familyId"/>
             <x-hc.record-export type="family" :center="$centerId" :id="$familyId"/>
             <x-attachments.button owner="family" :id="$familyId" :center="$centerId" :count="$attachmentCount" :name="$family['code']" size="" />
             @if($can['fill'])<x-hc.button icon="clipboard" wire:click="startSurvey" wire:loading.attr="disabled">{{ __('survey.fill_today') }}</x-hc.button>@endif

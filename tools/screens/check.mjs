@@ -224,6 +224,8 @@ const openers = (frame) => `(() => {
     if (all) window.__openers.set('selectAllPending + openBulk', all);
     const add = [...document.querySelectorAll('[wire\\\\:click="startAdding"]')].find((e) => e.checkVisibility());
     if (add) for (const kind of ['slot', 'visit', 'reminder']) window.__openers.set('startAdding + ' + kind, add);
+    const edit = [...document.querySelectorAll('.hc-board [wire\\\\:click="toggleEdit"]')].find((e) => e.checkVisibility());
+    if (edit) window.__openers.set('toggleEdit + openPicker', edit);
     return [...window.__openers.keys()];
 })()`;
 
@@ -261,6 +263,7 @@ async function visit(tab, base, job) {
             await tab.quiet();
             if (key.includes('openBulk')) { await tab.run(`document.querySelector('[wire\\\\:click="openBulk"]')?.click()`); await sleep(120); await tab.quiet(); }
             if (key.startsWith('startAdding + ')) { await tab.run(`[...document.querySelectorAll('.is-kinds button')].find((b) => b.getAttribute('wire:click').includes('${key.slice(14)}'))?.click()`); await sleep(120); await tab.quiet(); }
+            if (key === 'toggleEdit + openPicker') { await tab.run(`document.querySelector('[wire\\\\:click="openPicker"]')?.click()`); await sleep(120); await tab.quiet(); await tab.run(`((i) => { if (i) { i.value = 'تجريبية'; i.dispatchEvent(new Event('input', { bubbles: true })); } })(document.querySelector('.hc-picker input'))`); await sleep(600); await tab.quiet(); }
             await sleep(80);
             const dialog = await tab.run(`window.__audit({ dialogOnly: true }).dialog`).catch(() => null);
             pressed.push({ page, role, lang, key, there, dialog, left: (await tab.run('location.href')).split('?')[0] !== before.split('?')[0] });

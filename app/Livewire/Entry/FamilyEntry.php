@@ -7,6 +7,7 @@ namespace App\Livewire\Entry;
 use App\Livewire\Concerns\GuidedForm;
 use App\Services\AccountAccess;
 use App\Services\Entry\DesktopRules;
+use App\Services\Entry\Drafts;
 use App\Services\Families\FamilyAccess;
 use App\Services\Families\FamilyData;
 use App\Services\Families\FamilyService;
@@ -174,7 +175,7 @@ class FamilyEntry extends Component
     private function keepDraft(): void
     {
         $this->guardContacts();
-        Cache::put($this->draftKey(), $this->only(self::DRAFT) + ['visit_id' => $this->visitId, 'at' => now()->format('Y-m-d H:i')], now()->addDays(7));
+        Drafts::put((int) auth()->id(), $this->draftKey(), $this->only(self::DRAFT) + ['visit_id' => $this->visitId, 'at' => now()->format('Y-m-d H:i')], ['kind' => 'entry', 'center' => $this->centerId, 'family' => $this->familyId]);
     }
 
     private function restore(array $draft): void
@@ -217,7 +218,7 @@ class FamilyEntry extends Component
 
     public function discardDraft(): void
     {
-        Cache::forget($this->draftKey());
+        Drafts::forget((int) auth()->id(), $this->draftKey());
         $this->blank();
     }
 
@@ -497,7 +498,7 @@ class FamilyEntry extends Component
             $this->showErrors(array_keys($e->errors()));
             throw $e;
         }
-        Cache::forget($this->draftKey());
+        Drafts::forget((int) auth()->id(), $this->draftKey());
         session()->flash('family_saved', __($this->recording() ? 'entry.saved_visit' : 'entry.saved'));
         $this->redirectRoute('families.show', ['locale' => app()->getLocale(), 'center' => $this->centerId, 'family' => $id]);
     }

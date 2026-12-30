@@ -43,6 +43,7 @@
 | `2026_12_28_000002_create_restored_site_rows` | جدول جديد `restored_site_rows`: ما أعاده `site:restore`، كي لا يتكرر صف ولا يُمسح تعديل لاحق. يبدأ فارغاً مع كل قاعدة جديدة |
 | `2026_12_28_000001_add_forms_and_budget_city` | إضافي فقط: جداول `forms` و`form_questions` و`form_submissions` و`form_answers`، وعمود `budgets.city_id` (NULL = كل المدن). لا مقابل لها في المكتبي (القسم 9) |
 | `2026_12_28_000003_add_pinned_pages` | فرع `redesign`، إضافي فقط: عمود `account_desk_layouts.pinned_pages`، و`widgets` يقبل NULL. تفضيل خاص بالموقع، يضيع عند تحميل جديد كترتيب «مكتبي» |
+| `2026_12_30_000003_add_card_sizes` | فرع `redesign`، إضافي فقط: عمود `account_desk_layouts.card_sizes` (حجم كل بطاقة). السجلات المتابَعة مفاتيح في `widgets` مثل `f:12`. تفضيل خاص بالموقع يضيع عند تحميل جديد كترتيب «مكتبي»، ويجب ألا يُنقل لأن الأرقام تتغير |
 | `2026_12_28_000004_create_account_data_scopes` | فرع `redesign`، جدول جديد: محافظات وممولو كل حساب محصور. بلا سطر = كل البيانات. لا مقابل له في المكتبي (القسم 10) |
 
 ## 2. قواعد التحميل (لا تتغير لكن لا تُنسى)

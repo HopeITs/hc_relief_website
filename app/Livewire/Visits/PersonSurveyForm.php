@@ -4,6 +4,7 @@ namespace App\Livewire\Visits;
 
 use App\Livewire\Concerns\KeepsOthersEdits;
 use App\Services\AccountAccess;
+use App\Services\Entry\Drafts;
 use App\Services\Visits\FamilySurvey;
 use App\Services\Visits\PersonSurvey;
 use App\Services\Visits\VisitService;
@@ -124,12 +125,13 @@ class PersonSurveyForm extends Component
             return;
         }
         $this->dirty = true;
-        Cache::put($this->draftKey(), ['form' => $this->form, 'seen' => $this->seen, 'copied_from' => $this->copiedFrom, 'at' => now()->format('Y-m-d H:i')], now()->addDays(7));
+        Drafts::put((int) auth()->id(), $this->draftKey(), ['form' => $this->form, 'seen' => $this->seen, 'copied_from' => $this->copiedFrom, 'at' => now()->format('Y-m-d H:i')],
+            ['kind' => 'person', 'center' => $this->centerId, 'visit' => $this->visitId, 'person' => $this->personId]);
     }
 
     public function discardDraft(): void
     {
-        Cache::forget($this->draftKey());
+        Drafts::forget((int) auth()->id(), $this->draftKey());
         $this->open();
     }
 
@@ -183,7 +185,7 @@ class PersonSurveyForm extends Component
 
             return;
         }
-        Cache::forget($this->draftKey());
+        Drafts::forget((int) auth()->id(), $this->draftKey());
         $this->open();
         session()->flash('survey_status', $changed ? __('survey.saved') : __('survey.nothing'));
     }

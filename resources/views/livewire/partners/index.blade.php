@@ -12,6 +12,7 @@
         @if($editing)
         <div class="dist-actions">
             @if($canLists)<x-hc.button variant="secondary" icon="clipboard" :href="route('distribution-lists.index', $at + ['partner' => $editing->id])">{{ __('distributions.lists_title') }}</x-hc.button>@endif
+            <livewire:desk.follow :record="'p:'.$editing->id" :center="$centerId" :key="'follow-p-'.$editing->id"/>
             <x-attachments.button owner="partner" :id="$editing->id" :center="$centerId" :count="$attachmentCounts[$editing->id] ?? 0" :name="$name($editing)" size=""/>
         </div>
         @endif

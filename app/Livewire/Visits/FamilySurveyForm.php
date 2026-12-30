@@ -3,6 +3,7 @@
 namespace App\Livewire\Visits;
 
 use App\Livewire\Concerns\KeepsOthersEdits;
+use App\Services\Entry\Drafts;
 use App\Services\Visits\FamilySurvey;
 use App\Services\Visits\VisitService;
 use Illuminate\Support\Facades\Cache;
@@ -96,12 +97,13 @@ class FamilySurveyForm extends Component
             $this->form = app(FamilySurvey::class)->forHomeType($this->centerId, $this->form, $key, (string) $value);
         }
         $this->dirty = true;
-        Cache::put($this->draftKey(), ['form' => $this->form, 'seen' => $this->seen, 'copied_from' => $this->copiedFrom, 'at' => now()->format('Y-m-d H:i')], now()->addDays(7));
+        Drafts::put((int) auth()->id(), $this->draftKey(), ['form' => $this->form, 'seen' => $this->seen, 'copied_from' => $this->copiedFrom, 'at' => now()->format('Y-m-d H:i')],
+            ['kind' => 'survey', 'center' => $this->centerId, 'visit' => $this->visitId]);
     }
 
     public function discardDraft(): void
     {
-        Cache::forget($this->draftKey());
+        Drafts::forget((int) auth()->id(), $this->draftKey());
         $this->form = $this->seen = $this->storedForm();
         $this->copiedFrom = $this->draftAt = null;
         $this->dirty = false;
@@ -165,7 +167,7 @@ class FamilySurveyForm extends Component
 
             return;
         }
-        Cache::forget($this->draftKey());
+        Drafts::forget((int) auth()->id(), $this->draftKey());
         $this->form = $this->seen = $this->storedForm();
         $this->copiedFrom = $this->draftAt = null;
         $this->dirty = false;
