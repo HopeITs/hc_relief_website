@@ -1,12 +1,13 @@
 // Hope Relief service worker. Makes the site installable and keeps it always current:
 // pages and data always come from the server (never cached, so no private data is stored on the device);
 // only the versioned build files (/build/, fonts, brand images) are kept so the shell loads fast.
+// Other offline parts of the site keep their own caches, so only this worker's own old ones are removed.
 const ASSETS = 'hc-assets-v1';
 const OFFLINE = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hope Relief</title><body style="font-family:sans-serif;text-align:center;padding:3rem 1rem"><h2>لا يوجد اتصال بالإنترنت</h2><p>No internet connection. Reconnect and try again.</p><button onclick="location.reload()" style="padding:.7rem 1.4rem;font-size:1rem">إعادة المحاولة / Retry</button></body>';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== ASSETS).map((k) => caches.delete(k)))).then(() => self.clients.claim())
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('hc-assets-') && k !== ASSETS).map((k) => caches.delete(k)))).then(() => self.clients.claim())
 ));
 
 self.addEventListener('fetch', (e) => {
