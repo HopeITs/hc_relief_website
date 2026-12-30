@@ -1,4 +1,4 @@
-/* R23: one calendar. A kind is told by its icon and name; the edge of a chip only helps. */
+/* R23: one calendar. A kind is told by its icon and name. */
 .cal-screen { min-width: 0; }
 .cal-said { margin-block-end: 16px; }
 .cal-reminders { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: start; margin-block-end: 16px; }
@@ -34,13 +34,12 @@
 .cal-date:hover { background: var(--surface-2); }
 .cal-day.is-today .cal-date { background: var(--brand-fill); color: var(--brand-ink); }
 .cal-count { display: none; font-size: .75rem; border-radius: 999px; padding: 0 6px; background: var(--ink); color: var(--surface); }
-.cal-chip { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 2px 6px; border: 1px solid var(--field-border); border-inline-start-width: 3px; border-radius: 4px; background: var(--surface); color: var(--ink); font-size: .8rem; text-align: start; white-space: nowrap; overflow: hidden; cursor: pointer; }
+.cal-chip { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 2px 6px; border: 1px solid var(--field-border); border-radius: 4px; background: var(--surface); color: var(--ink); font-size: .8rem; text-align: start; white-space: nowrap; overflow: hidden; cursor: pointer; }
 .cal-chip:hover { background: var(--surface-2); }
 .cal-chip svg { flex: none; }
 .cal-chip-title { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 [dir="rtl"] .cal-chip-title, [dir="rtl"] .cal-chip small, [dir="rtl"] .cal-row strong { text-align: right; }
-.cal-chip.k-slot { border-inline-start-color: var(--brand); }
-.cal-chip.k-visit { border-inline-start-color: var(--ink); }
+.cal-chip.k-slot > svg { color: var(--brand); }
 .cal-chip.k-deadline { border-style: dashed; }
 .cal-chip.is-full { flex-wrap: wrap; white-space: normal; gap: 4px 8px; padding: 8px 10px; font-size: .88rem; }
 .cal-chip.is-full .cal-chip-title { flex: 1 1 100%; font-weight: 700; overflow-wrap: anywhere; }
