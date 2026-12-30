@@ -40,7 +40,7 @@ const pages = (s) => ({
     'complaints.index': '/complaints', 'complaints.create': `/complaints/create/${s.center}/${s.family}`, 'complaints.report': '/complaints/report',
     'complaints.show': `/complaints/${s.center}/${s.complaint}`, 'complaints.show#closed': `/complaints/${s.center}/${s.closedComplaint}`, 'criteria.index': '/criteria',
     'distribution-lists.index': '/distribution-lists', 'distributions.index': '/distributions', 'distributions.index#one': `/distributions?center=${s.center}&distribution=${s.pendingDistribution}`,
-    'distributions.index#draft': `/distributions?center=${s.center}&distribution=${s.draftDistribution}`, 'distributions.calendar': '/distributions/calendar',
+    'distributions.index#draft': `/distributions?center=${s.center}&distribution=${s.draftDistribution}`, 'distributions.calendar': '/distributions/calendar', 'distributions.calendar#week': '/distributions/calendar?view=week', 'distributions.calendar#list': '/distributions/calendar?view=agenda',
     'distributions.catalogue': '/distributions/catalogue', 'distributions.orphans': '/distributions/orphans', 'distributions.scales': '/distributions/scales',
     'distributions.needs': `/distributions/${s.center}/needs/${s.needsDistribution}`, 'payouts.show': `/distributions/${s.center}/${s.pendingList}`,
     'payouts.show#draft': `/distributions/${s.center}/${s.draftList}`, 'payouts.show#closed': `/distributions/${s.center}/${s.closedList}`,
@@ -222,6 +222,8 @@ const openers = (frame) => `(() => {
     }
     const all = [...document.querySelectorAll('[wire\\\\:click="selectAllPending"]')].find((e) => e.checkVisibility());
     if (all) window.__openers.set('selectAllPending + openBulk', all);
+    const add = [...document.querySelectorAll('[wire\\\\:click="startAdding"]')].find((e) => e.checkVisibility());
+    if (add) for (const kind of ['slot', 'visit', 'reminder']) window.__openers.set('startAdding + ' + kind, add);
     return [...window.__openers.keys()];
 })()`;
 
@@ -258,6 +260,7 @@ async function visit(tab, base, job) {
             await sleep(120);
             await tab.quiet();
             if (key.includes('openBulk')) { await tab.run(`document.querySelector('[wire\\\\:click="openBulk"]')?.click()`); await sleep(120); await tab.quiet(); }
+            if (key.startsWith('startAdding + ')) { await tab.run(`[...document.querySelectorAll('.is-kinds button')].find((b) => b.getAttribute('wire:click').includes('${key.slice(14)}'))?.click()`); await sleep(120); await tab.quiet(); }
             await sleep(80);
             const dialog = await tab.run(`window.__audit({ dialogOnly: true }).dialog`).catch(() => null);
             pressed.push({ page, role, lang, key, there, dialog, left: (await tab.run('location.href')).split('?')[0] !== before.split('?')[0] });

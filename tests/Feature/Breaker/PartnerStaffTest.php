@@ -117,7 +117,7 @@ class PartnerStaffTest extends BreakerCase
         $this->actingAs($this->staff)->get("/ar/distributions/{$this->center}/{$this->partner2}/print")->assertForbidden();
         $this->actingAs($this->staff)->get('/ar/distributions')->assertForbidden();
         $this->actingAs($this->staff)->get('/ar/families')->assertForbidden();
-        foreach (['reports/finance', 'reports', 'people', 'visits', 'partners', 'balances', 'budgets', 'complaints', 'distributions/calendar', 'distributions/scales', 'distributions/catalogue', 'admin/accounts', 'admin/audit', 'search'] as $path) {
+        foreach (['reports/finance', 'reports', 'people', 'visits', 'partners', 'balances', 'budgets', 'complaints', 'distributions/scales', 'distributions/catalogue', 'admin/accounts', 'admin/audit', 'search'] as $path) {
             $status = $this->actingAs($this->staff)->get('/ar/'.$path)->getStatusCode();
             $this->assertContains($status, [403, 404], $path.' answered '.$status);
         }

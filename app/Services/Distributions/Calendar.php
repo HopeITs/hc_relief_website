@@ -5,6 +5,7 @@ namespace App\Services\Distributions;
 use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\AccountAuditTrail;
+use App\Services\Payouts\PartnerScope;
 use App\Services\Transfer\Transforms;
 use App\Support\Filters\Multi;
 use Illuminate\Database\Query\Builder;
@@ -15,6 +16,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * The distribution calendar: appointments are `distribution_slots` rows (one per partner list and time).
  * Reading needs distributions.view; every change distributions.manage, checked in the given center on each call.
+ * A partner's own staff (payouts.partner) read the appointments of their partners only.
  * The reminders are computed when a page opens: there is no scheduler and nothing is sent.
  */
 final class Calendar
@@ -29,12 +31,24 @@ final class Calendar
 
     public const OVERDUE_WINDOW_DAYS = 60;
 
-    public function __construct(private AccountAccess $access, private AccountAuditTrail $audit) {}
+    public function __construct(private AccountAccess $access, private AccountAuditTrail $audit, private PartnerScope $scope) {}
 
     public function authorize(Account $actor, int $center, string $capability = 'distributions.view'): void
     {
         AccountAccess::forget();
         abort_unless($this->access->check($actor, $center, $capability), 403);
+    }
+
+    /** The appointments this account may read. */
+    private function readable(Account $actor, int $center): Builder
+    {
+        AccountAccess::forget();
+        if ($this->access->check($actor, $center, 'distributions.view')) {
+            return $this->base($center);
+        }
+        abort_unless($this->access->check($actor, $center, 'payouts.partner'), 403);
+
+        return $this->base($center)->whereIn('pa.id', $this->scope->partners($actor, $center));
     }
 
     private function base(int $center): Builder
@@ -52,11 +66,9 @@ final class Calendar
     /** @param array{program?: mixed, partner?: mixed, distribution?: mixed} $filters */
     public function slots(Account $actor, int $center, string $from, string $to, array $filters = []): Collection
     {
-        $this->authorize($actor, $center);
-
         [$programs, $partners, $distributions] = array_map(fn (string $key) => Multi::ids($filters[$key] ?? null), ['program', 'partner', 'distribution']);
 
-        return $this->rows($this->base($center)->whereBetween('s.slot_date', [$from, $to])
+        return $this->rows($this->readable($actor, $center)->whereBetween('s.slot_date', [$from, $to])
             ->when($programs !== [], fn (Builder $q) => $q->whereIn('pr.id', $programs))
             ->when($partners !== [], fn (Builder $q) => $q->whereIn('pa.id', $partners))
             ->when($distributions !== [], fn (Builder $q) => $q->whereIn('d.id', $distributions)));
@@ -64,8 +76,7 @@ final class Calendar
 
     public function slot(Account $actor, int $center, int $id): object
     {
-        $this->authorize($actor, $center);
-        $row = $this->rows($this->base($center)->where('s.id', $id))->first();
+        $row = $this->rows($this->readable($actor, $center)->where('s.id', $id))->first();
         abort_if($row === null, 404);
 
         return $row;
@@ -109,6 +120,21 @@ final class Calendar
             ->sortByDesc('slot_date')->unique('distribution_partner_id')->values();
 
         return ['upcoming' => $upcoming, 'unapproved' => $unapproved, 'overdue' => $overdue];
+    }
+
+    /** Lists that have families, are still open and have no date at all, from distributions of the last OVERDUE_WINDOW_DAYS on. */
+    public function undated(Account $actor, int $center): Collection
+    {
+        $this->authorize($actor, $center);
+
+        return DB::table('distribution_partners as dp')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')
+            ->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->leftJoin('partners as pa', 'pa.id', '=', 'pp.partner_id')
+            ->where('dp.center_id', $center)->whereNull('dp.deleted_at')->whereNull('d.deleted_at')->where('dp.receipt_approved', false)
+            ->whereRaw('COALESCE(d.distributed_on, d.created_at) >= ?', [now()->subDays(self::OVERDUE_WINDOW_DAYS)->toDateString()])
+            ->whereExists(fn ($e) => $e->selectRaw('1')->from('payout_list_items as pl')->whereColumn('pl.distribution_partner_id', 'dp.id')->whereNull('pl.deleted_at'))
+            ->whereNotExists(fn ($e) => $e->selectRaw('1')->from('distribution_slots as s')->whereColumn('s.distribution_partner_id', 'dp.id')->whereNull('s.deleted_at')->whereNull('s.cancelled_at'))
+            ->orderByDesc('d.distributed_on')->orderBy('dp.id')
+            ->selectRaw('dp.id, d.id as distribution_id, d.name as distribution, COALESCE(pa.name_ar, dp.title) as name_ar, COALESCE(pa.name_en, dp.title) as name_en')->get();
     }
 
     /** Lists with something to do or coming up, across the account's centers: the sidebar counter. */

@@ -164,7 +164,7 @@ class DistributionCalendarTest extends TestCase
         $viewer = $this->account('eye', 'viewer', $this->center);
         $id = $this->slot($this->partnerList($this->distribution(), 'كنيسة'), '2026-12-14');
 
-        $this->actingAs($viewer)->get('/ar/distributions/calendar')->assertOk()->assertSee('كنيسة')->assertSee('تقويم التوزيع');
+        $this->actingAs($viewer)->get('/ar/distributions/calendar')->assertOk()->assertSee('كنيسة')->assertSee(__('calendar.title'));
         $this->actingAs($viewer)->get('/en/distributions/calendar?view=agenda')->assertOk()->assertSee('كنيسة');
         $this->actingAs($viewer)->get('/ar')->assertOk()->assertSee(__('desk.w.week'));
 

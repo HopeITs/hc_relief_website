@@ -45,7 +45,7 @@ nav[role="navigation"] :is(a, button, span[aria-disabled] > span, span[aria-curr
     .hc-field:has(> input[type="checkbox"]) { justify-items: start; }
     details > summary { min-height: 44px; align-content: center; }
     nav[role="navigation"] :is(a, button, span[aria-disabled] > span, span[aria-current] > span) { min-width: 44px; min-height: 44px; }
-    .cal-date, .cal-chip, .cal-has button { min-height: 44px; }
+    .cal-date, .cal-chip, .cal-more, .cal-has button { min-height: 44px; }
 }
 input[type="checkbox"], input[type="radio"] { inline-size: 20px; block-size: 20px; flex: none; accent-color: var(--brand-fill); }
 

@@ -588,6 +588,7 @@ h3 { font-size: 1rem; font-weight: 700; }
 @import './modules/distributions.css';
 @import './modules/payouts.css';
 @import './modules/partners.css';
+@import './modules/calendar.css';
 @import './modules/elements.css';
 @import './modules/lists.css';
 

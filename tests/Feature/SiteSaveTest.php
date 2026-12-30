@@ -111,6 +111,8 @@ class SiteSaveTest extends TestCase
         DB::table('families')->where('legacy_id', 1)->update(['qr_token' => 'printed-card']);
         DB::table('complaints')->where('legacy_id', 9)->update(['follow_up_on' => '2027-01-10']);
 
+        $this->add('calendar_reminders', ['account_id' => $this->admin->id, 'title' => 'اجتماع الفريق', 'remind_on' => '2026-12-20', 'start_time' => '10:00', 'repeats' => 'weekly', 'audience' => 'team']);
+        $this->add('calendar_reminders', ['account_id' => $this->admin->id, 'title' => 'محذوف', 'remind_on' => '2026-12-20', 'deleted_at' => now()]);
         $limited = $this->account('hama', 'data_entry', $this->center);
         foreach ([['city_id' => $city], ['program_id' => (int) DB::table('programs')->orderBy('id')->value('id')]] as $limit) {
             DB::table('account_data_scopes')->insert($limit + ['account_id' => $limited->id, 'created_by' => $this->admin->id, 'created_at' => now(), 'updated_at' => now()]);
@@ -151,6 +153,7 @@ class SiteSaveTest extends TestCase
             'marks' => $rows(DB::table('distribution_marks as k')->join('families as fa', 'fa.id', '=', 'k.family_id')->join('distribution_partners as dp', 'dp.id', '=', 'k.distribution_partner_id')->select('fa.code', 'dp.title', 'k.mark', 'k.seen_as')),
             'files' => $rows(DB::table('attachments as a')->join('distribution_partners as dp', 'dp.id', '=', 'a.distribution_partner_id')->select('a.original_name', 'a.file_path', 'dp.title')),
             'limits' => $rows(DB::table('account_data_scopes as s')->join('accounts as u', 'u.id', '=', 's.account_id')->leftJoin('cities as c', 'c.id', '=', 's.city_id')->leftJoin('programs as p', 'p.id', '=', 's.program_id')->select('u.username', 'c.code', 'p.name_ar')),
+            'reminders' => $rows(DB::table('calendar_reminders as r')->join('accounts as u', 'u.id', '=', 'r.account_id')->select('u.username', 'r.title', 'r.remind_on', 'r.start_time', 'r.repeats', 'r.audience', 'r.deleted_at')),
             'follow-ups' => $rows(DB::table('complaints')->select('legacy_id', 'follow_up_on')),
             'cards' => $rows(DB::table('families')->select('code', 'qr_token')),
         ];

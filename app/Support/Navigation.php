@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The menu (R06), in the order of the work. An item shows when the account holds its capability in at least one center.
+ * 'any' => true: for every account that works in a center.
  * 'list' => false: the page is reached from the page it belongs to, so it stands on "All pages" and in the search, not in the menu.
  * 'on': the other addresses that belong to the item, so the menu still shows where the reader is.
  */
@@ -19,7 +20,7 @@ final class Navigation
             ['key' => 'home', 'icon' => 'home', 'route' => 'home', 'capability' => null],
             // The partner's own staff only: administrators hold the capability too, but have the full pages.
             ['key' => 'partner_home', 'icon' => 'wallet', 'route' => 'partner.home', 'capability' => 'payouts.partner', 'not' => 'distributions.view'],
-            ['key' => 'distribution_calendar', 'icon' => 'calendar', 'route' => 'distributions.calendar', 'capability' => 'distributions.view'],
+            ['key' => 'distribution_calendar', 'icon' => 'calendar', 'route' => 'distributions.calendar', 'capability' => null, 'any' => true],
         ],
         'families' => [
             ['key' => 'families', 'icon' => 'home-heart', 'route' => 'families.index', 'capability' => 'families.view', 'on' => ['families.active', 'families.show', 'families.create', 'entry.family', 'families.edit']],
@@ -74,6 +75,9 @@ final class Navigation
         foreach (self::GROUPS as $group => $items) {
             foreach ($items as $item) {
                 if ($item['capability'] !== null && ! $holds($item['capability']) && ! (isset($item['or']) && $holds($item['or']))) {
+                    continue;
+                }
+                if (($item['any'] ?? false) && $access->anyCenters($account)->isEmpty()) {
                     continue;
                 }
                 if (isset($item['not']) && $holds($item['not'])) {

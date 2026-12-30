@@ -6,7 +6,7 @@ return [
     'pinned_pages' => 'صفحاتي المثبّتة', 'pin' => 'تثبيت', 'pinned' => 'مثبّتة', 'unpin' => 'إلغاء التثبيت',
     'all_pages_intro' => 'كل ما يسمح به حسابك، بترتيب العمل. ثبّت ما تستعمله كل يوم ليظهر أعلى القائمة.',
     'short_distribution_lists' => 'القوائم', 'short_scan' => 'مسح الكرت', 'short_partner_home' => 'توزيعاتي',
-    'about_home' => 'مهامك وأرقامك اليوم', 'about_partner_home' => 'حصة شريكك وقوائم التسليم', 'about_distribution_calendar' => 'مواعيد التوزيع لكل الشركاء',
+    'about_home' => 'مهامك وأرقامك اليوم', 'about_partner_home' => 'حصة شريكك وقوائم التسليم', 'about_distribution_calendar' => 'التوزيع والزيارات والمتابعات والتذكيرات',
     'about_families' => 'كل العائلات مع البحث والفلاتر', 'about_people' => 'كل فرد وملفه وعائلته', 'about_visits' => 'المنجزة والمجدولة', 'about_forms' => 'الاستمارات وأجوبتها، وبناء استمارة جديدة', 'about_complaints' => 'ما وصل من العائلات ومن يتابعه', 'about_family_map' => 'توزّع العائلات على المناطق', 'about_micro_check' => 'هل الشخص مسجّل في برنامج المشاريع الصغيرة؟',
     'about_distributions' => 'الجارية والمنتهية، من الإعداد إلى الإغلاق', 'about_distribution_lists' => 'كل قائمة ومرحلتها', 'about_scan' => 'تسليم سريع برمز الكرت', 'about_receipts' => 'كل ما استلمته العائلات', 'about_partners' => 'الكنائس والجمعيات وعائلاتها', 'about_orphans' => 'استلامات قديمة لا تُعرف عائلتها', 'about_balances' => 'رصيد كل شريك وإقفال السنة',
     'about_funders' => 'كل ممول مع ميزانياته وشركائه', 'about_budgets' => 'ما خُصّص وما سُلّم وما بقي', 'about_finance_report' => 'حسب الممول والشريك والسنة',
