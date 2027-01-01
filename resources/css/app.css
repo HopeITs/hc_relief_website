@@ -591,6 +591,7 @@ h3 { font-size: 1rem; font-weight: 700; }
 @import './modules/calendar.css';
 @import './modules/elements.css';
 @import './modules/lists.css';
+@import './modules/guide.css';
 
 /* My desk: card arranging and the waiting list. */
 .hc-desk-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block-end: 8px; }

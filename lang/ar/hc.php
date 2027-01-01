@@ -11,7 +11,7 @@ return [
     'about_distributions' => 'الجارية والمنتهية، من الإعداد إلى الإغلاق', 'about_distribution_lists' => 'كل قائمة ومرحلتها', 'about_scan' => 'تسليم سريع برمز الكرت', 'about_receipts' => 'كل ما استلمته العائلات', 'about_partners' => 'الكنائس والجمعيات وعائلاتها', 'about_orphans' => 'استلامات قديمة لا تُعرف عائلتها', 'about_balances' => 'رصيد كل شريك وإقفال السنة',
     'about_funders' => 'كل ممول مع ميزانياته وشركائه', 'about_budgets' => 'ما خُصّص وما سُلّم وما بقي', 'about_finance_report' => 'حسب الممول والشريك والسنة',
     'about_reports' => 'العمر والجنس، المقارنة، جدول العمل، العائلات المستلمة', 'about_indicators' => 'كل التوزّعات والإحصاءات', 'about_complaints_report' => 'الشكاوى حسب النوع والحالة والمدة', 'about_team_output' => 'ما سجّله كل شخص',
-    'about_accounts' => 'من يدخل وماذا يفعل', 'about_criteria' => 'شروط الاستحقاق لكل سنة', 'about_payout_scales' => 'المبلغ حسب عدد الأفراد، ومحتوى كل سلة، والمواد', 'about_catalogue' => 'محتوى كل سلة والمواد', 'about_lookups' => 'كل قائمة تختار منها الاستمارات: مناطق، سكن، أمراض', 'about_attachments' => 'البحث في كل الملفات المرفوعة', 'about_audit' => 'من غيّر ماذا ومتى', 'about_help' => 'أهم ما تغيّر، وبريد الدعم',
+    'about_accounts' => 'من يدخل وماذا يفعل', 'about_criteria' => 'شروط الاستحقاق لكل سنة', 'about_payout_scales' => 'المبلغ حسب عدد الأفراد، ومحتوى كل سلة، والمواد', 'about_catalogue' => 'محتوى كل سلة والمواد', 'about_lookups' => 'كل قائمة تختار منها الاستمارات: مناطق، سكن، أمراض', 'about_attachments' => 'البحث في كل الملفات المرفوعة', 'about_audit' => 'من غيّر ماذا ومتى', 'about_help' => 'المكتبي والموقع بالرسم، وما الجديد، والدعم',
     'brand' => 'Hope Relief', 'brand_short' => 'Hope Relief', 'organization' => 'مركز الرجاء', 'skip' => 'انتقل إلى المحتوى', 'menu' => 'القائمة', 'close_menu' => 'إغلاق القائمة',
     'collapse_menu' => 'طيّ القائمة', 'expand_menu' => 'توسيع القائمة',
     'navigation' => 'التنقل الرئيسي', 'bottom_navigation' => 'التنقل السريع', 'bottom_more' => 'المزيد',
@@ -27,7 +27,7 @@ return [
     'nav_home' => 'مكتبي', 'nav_forms' => 'الاستمارات', 'nav_families' => 'العائلات', 'nav_active_families' => 'العائلات الفعّالة', 'nav_people' => 'الأفراد', 'nav_visits' => 'الزيارات',
     'nav_partner_home' => 'ميزانيتي وتوزيعاتي', 'nav_scan' => 'مسح كرت الاستلام', 'nav_orphans' => 'صرفيات بلا عائلة', 'nav_distribution_lists' => 'قوائم الشركاء', 'nav_distribution_calendar' => 'التقويم', 'nav_partners' => 'الشركاء', 'nav_distributions' => 'التوزيعات', 'nav_balances' => 'أرصدة الشركاء', 'nav_budgets' => 'الميزانيات', 'nav_finance_report' => 'التقرير المالي', 'nav_payout_scales' => 'السلالم والسلال', 'nav_catalogue' => 'السلال والمواد',
     'nav_attachments' => 'كل المرفقات', 'nav_complaints' => 'الشكاوى', 'nav_criteria' => 'المعايير', 'nav_reports' => 'التقارير', 'nav_search' => 'البحث',
-    'nav_accounts' => 'الحسابات والأدوار', 'nav_lookups' => 'القوائم المساعدة', 'nav_audit' => 'سجل الأحداث', 'nav_help' => 'ما الجديد',
+    'nav_accounts' => 'الحسابات والأدوار', 'nav_lookups' => 'القوائم المساعدة', 'nav_audit' => 'سجل الأحداث', 'nav_help' => 'الدليل',
 
     // login
     'login_title' => 'تسجيل الدخول', 'login_heading' => 'نظام الإغاثة',

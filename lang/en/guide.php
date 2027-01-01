@@ -1,0 +1,56 @@
+<?php
+
+// "Guide" (resources/views/help.blade.php): the desktop and the site side by side. What each account sees is in app/Support/Guide.php, the drawings in components/guide/pic.
+return [
+    'title' => 'From the desktop to the site', 'lead' => 'The same work, in clearer steps and from any device.',
+    'old' => 'Desktop', 'now' => 'Site',
+    'tasks_title' => 'Your everyday work',
+    'tasks' => [
+        'find' => ['Find a family', ['TOOLS, then Search', 'Choose what to search for', 'Set the filters'], ['Type the code or a name in the search at the top', 'Open its file: everything is on one page']],
+        'visit' => ['Enter a visit', ['Open the family', 'Press "Add visit"', 'Fill the form, then SAVE'], ['"New visit", then the family code', '"Record a visit that took place"', 'Fill the form, then "Save all"']],
+        'distribution' => ['Prepare a distribution', ['Add Distribution: name, donor, segments', 'Partner - Distribution: choose the partner', 'Approve each partner\'s list on its own'], ['"New distribution": the budget, then who receives', '"Refresh names"', '"Approve list" for all partners at once (administrator or finance)']],
+        'receipt' => ['Hand out aid', ['Open the partner\'s list', 'Tick "received" for the family', 'SAVE'], ['Open the list on a phone or computer', 'Tick who received, then "Deliver to selected"', 'Or "Scan card" with the camera']],
+        'complaint' => ['Record a complaint', ['Open the family', 'Choose "complaint" and write a note'], ['"New complaint", then the family code', 'Write it, then "Save complaint"', 'Assign it and set a follow-up date']],
+        'report' => ['Get a report', ['REPORTS, then the report', 'Choose the year or distribution', 'Excel'], ['"Reports", then the report', 'Set the filters', 'Download it as Excel or PDF']],
+    ],
+    'new_title' => 'Completely new', 'new_lead' => 'The desktop did not have these.',
+    'new' => [
+        'device' => ['Any device', 'Phone, tablet or computer, with nothing to install.'],
+        'ask' => ['Search in your words', 'For example "women over 60" in "People".'],
+        'sign' => ['Sign on the screen', 'Or scan the family card with the camera.'],
+        'in_kind' => ['Goods, not only cash', 'Baskets and items, by family size.'],
+        'calendar' => ['One calendar', 'Distributions, visits, follow-ups and reminders.'],
+        'budgets' => ['Budgets', 'Set aside, handed out, and left.'],
+        'files' => ['Attachments', 'PDF files and pictures on families, visits and complaints.'],
+        'draft' => ['Automatic draft', 'What you type in the form stays until you save it.'],
+        'forms' => ['Extra forms', 'Relief, medical or coupon, from the family file.'],
+    ],
+    'wider_title' => 'Was there, now does more', 'wider_lead' => 'The first line is how it was, the next is how it is now.',
+    'wider' => [
+        'family' => ['The family file', 'Separate windows for people and history', 'One page with every section'],
+        'complaints' => ['Complaints', 'A mark and a note on the family', 'A person, a follow-up date and a decision'],
+        'stats' => ['Statistics', 'Charts', 'Each family counts once, so a figure may differ'],
+        'export' => ['Export', 'Excel', 'Excel or PDF, for the whole list or what you tick'],
+        'roles' => ['Permissions', 'Hid some menus', 'Each account sees only what concerns it'],
+        'language' => ['Language', 'English menus, Arabic forms', 'The whole site in Arabic or in English'],
+    ],
+    'both' => 'In both:', 'both_list' => ['Excel', 'Charts', 'Family map', 'Event log'],
+    'where_title' => 'Where is my screen now?', 'where_lead' => 'Type its desktop name, and press to open it.',
+    'where_label' => 'Name of the desktop screen', 'where_hint' => 'For example: Add Family or comparison', 'where_none' => 'No screen has this name. Try the search at the top of the page.',
+    'backup' => 'Backup and Restore are not on the site: backups are made on the server.',
+    'notes' => [
+        'Add Family' => 'The family, its people and its visit on one page', 'Family Marks' => 'Inside the old visit, to read only', 'Add Partner' => 'A file for each partner',
+        'Add Distribution' => 'The budget first, then four stages', 'Distribution Schedule' => 'The work schedule; dates are in "Calendar"', 'Partner - Distribution' => 'Every list and its stage',
+        'Search Families' => 'Filters and columns on the list itself', 'Search Members' => 'Filters and columns on the list itself', 'Search Visits' => 'Done and scheduled together', 'Search Partners' => 'Search on the same page', 'Search Distributions' => 'Running first, then finished',
+        'Statistics' => 'All statistics on one page', 'Log' => 'With the old log, to read', 'Categories' => 'Every list, visitors too', 'User' => 'An account and role for each person', 'Users Statistic' => 'What each person recorded',
+        'Show Map' => 'With search and filters', 'Segments Groups' => 'With the baskets and items', 'Financial' => 'By donor, partner and year',
+        'Members By Age-Gender' => 'People by age and gender', 'Distributions By Age-Gender' => 'A distribution by age and gender', 'Distributions Comparison' => 'New, stopped and continuing families',
+    ],
+    'places_title' => 'Four places to remember',
+    'places' => [
+        'today' => ['My desk', 'What waits for you now.'],
+        'search' => ['Search at the top', 'A family, a person or a page.'],
+        'pages' => ['All pages', 'Pin what you use every day.'],
+        'install' => ['On your phone', 'Account menu, then "Install the app".'],
+    ],
+];

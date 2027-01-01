@@ -7,6 +7,6 @@ return [
     // The complaints number printed on the family cards (phone and WhatsApp).
     'card_phone' => env('F2F_CARD_PHONE', '+963 993 310 230'),
 
-    // T36: bump when lang/*/whatsnew.php gains something staff should be told about once.
-    'whats_new_version' => '2026-12',
+    // T36: bump when the guide (lang/*/guide.php) gains something staff should be told about once.
+    'whats_new_version' => '2027-01',
 ];
