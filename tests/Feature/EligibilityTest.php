@@ -30,6 +30,7 @@ class EligibilityTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->travelTo('2026-12-15 10:00:00'); // the criteria and the dates below are of 2026
         $this->center = $this->seedBase();
         $this->seed(EligibilityCriteriaSeeder::class);
     }
@@ -283,11 +284,11 @@ class EligibilityTest extends TestCase
         Livewire::actingAs($admin)->test(Families::class)->set('filters.eligibility', 'c'.$elderly)->assertSee('IN001')->assertDontSee('OUT01');
     }
 
-    public function test_an_age_counts_full_years_only(): void
+    public function test_an_age_is_counted_by_the_year_of_birth_so_nobody_comes_of_age_in_the_middle_of_a_year(): void
     {
         $f = $this->family('AGE01', '2000-02-29');
         $age = fn (string $day) => app(EligibilityFacts::class)->forFamilies($this->center, [$f], Carbon::parse($day.' 23:00'))[$f]['head_age'];
-        $this->assertSame([25, 26, 27, 28], [$age('2026-02-28'), $age('2026-03-01'), $age('2027-12-31'), $age('2028-02-29')]);
+        $this->assertSame([26, 26, 26, 27, 27], [$age('2026-01-01'), $age('2026-02-28'), $age('2026-12-31'), $age('2027-01-01'), $age('2027-12-31')]);
     }
 
     public function test_the_screen_creates_a_criterion_and_explains_a_family(): void

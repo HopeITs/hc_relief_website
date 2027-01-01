@@ -2,6 +2,7 @@
 
 namespace App\Services\People;
 
+use App\Support\Age;
 use App\Support\FamilyCodes;
 use App\Support\TableTools\Column;
 use App\Support\TableTools\Filter;
@@ -69,7 +70,7 @@ final class PeopleTable extends TableDefinition
             new Column('status', 'people.fields.person_status_id', 'ps.name_ar', sortable: true,
                 value: fn ($row) => PersonLabels::status($row->status, $row->status_en)),
             new Column('sex', 'people.fields.sex', 'p.sex', sortable: true, value: fn ($row) => $row->sex === null ? null : __('people.sex.'.$row->sex)),
-            new Column('age', 'people.fields.age', 'TIMESTAMPDIFF(YEAR, p.birth_date, CURDATE())', sortable: true, numeric: true),
+            new Column('age', 'people.fields.age', Age::sql(), sortable: true, numeric: true),
             new Column('birth_date', 'people.fields.birth_date', 'p.birth_date', sortable: true, visible: false),
             new Column('national_number', 'people.fields.national_number', 'p.national_number', searchable: true, capability: 'contacts.view', visible: false),
             new Column('receiver', 'people.fields.is_receiver', 'm.is_receiver', sortable: true, value: fn ($row) => $row->receiver === null ? null : (bool) $row->receiver),
@@ -87,7 +88,7 @@ final class PeopleTable extends TableDefinition
             new Filter('sex', 'people.fields.sex', fn () => ['male' => __('people.sex.male'), 'female' => __('people.sex.female')],
                 fn (Builder $q, string $v) => $q->where('p.sex', $v)),
             new Filter('age', 'people.fields.age', fn () => ['0-5' => '0 – 5', '6-11' => '6 – 11', '12-17' => '12 – 17', '18-59' => '18 – 59', '60-130' => '60+'],
-                fn (Builder $q, string $v) => $q->whereRaw('TIMESTAMPDIFF(YEAR, p.birth_date, CURDATE()) BETWEEN ? AND ?', array_map('intval', explode('-', $v)))),
+                fn (Builder $q, string $v) => $q->whereRaw(Age::sql().' BETWEEN ? AND ?', array_map('intval', explode('-', $v)))),
             new Filter('receiver', 'people.fields.is_receiver', fn () => ['yes' => __('tables.yes'), 'no' => __('tables.no')],
                 fn (Builder $q, string $v) => $q->where('m.is_receiver', $v === 'yes')),
             new Filter('nationality', 'people.fields.nationality_id', $lookup('nationalities'), fn (Builder $q, string $v) => $q->where('p.nationality_id', (int) $v)),
@@ -102,7 +103,7 @@ final class PeopleTable extends TableDefinition
 
     public function groups(): array
     {
-        $age = 'TIMESTAMPDIFF(YEAR, p.birth_date, CURDATE())';
+        $age = Age::sql();
 
         return [
             new Group('status', 's.person_status_id'),

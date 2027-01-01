@@ -28,6 +28,7 @@ class PartnerBalancesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->travelTo('2026-12-15 10:00:00'); // the criteria and the dates below are of 2026
         $this->center = $this->seedBase();
         $this->admin = $this->account('boss', 'administrator', $this->center);
         $this->partner = (int) DB::table('partners')->insertGetId(['center_id' => $this->center, 'name_ar' => 'كنيسة الأمل', 'partner_group_id' => DB::table('partner_groups')->value('id'), 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);

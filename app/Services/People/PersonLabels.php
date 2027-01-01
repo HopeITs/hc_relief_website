@@ -2,7 +2,7 @@
 
 namespace App\Services\People;
 
-use Illuminate\Support\Carbon;
+use App\Support\Age;
 
 /**
  * Display rules carried over from the desktop and the team's change list (owner, 2026-12-08):
@@ -65,6 +65,6 @@ final class PersonLabels
 
     public static function age(?string $birthDate): ?int
     {
-        return $birthDate === null ? null : Carbon::parse($birthDate)->age;
+        return Age::in((int) now()->year, $birthDate);
     }
 }

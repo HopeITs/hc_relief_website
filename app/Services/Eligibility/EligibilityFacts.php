@@ -2,6 +2,7 @@
 
 namespace App\Services\Eligibility;
 
+use App\Support\Age;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -74,7 +75,6 @@ final class EligibilityFacts
         $visitIds = array_map(fn ($v) => (int) $v->id, array_values($visits));
         $h = $this->household($center, $visitIds);
 
-        $day = (int) $on->format('Ymd');
         $out = [];
         foreach ($ids as $fid) {
             $head = $heads[$fid] ?? null;
@@ -83,7 +83,7 @@ final class EligibilityFacts
             $out[$fid] = [
                 'visit_id' => $vid,
                 'head_person_id' => $head['person'] ?? null,
-                'head_age' => $head && $head['birth'] ? intdiv($day - (int) str_replace('-', '', substr((string) $head['birth'], 0, 10)), 10000) : null,
+                'head_age' => Age::in((int) $on->year, $head['birth'] ?? null),
                 'head_sex' => $head['sex'] ?? null,
                 'head_marital' => $head && isset($marital[$head['person']]) ? (int) $marital[$head['person']] : null,
                 'members_count' => $counts[$fid] ?? 0,

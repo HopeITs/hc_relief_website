@@ -374,7 +374,7 @@ async function main() {
     const servers = [];
     let browser;
     try {
-        for (let i = 0; i < Math.min(WORKERS, jobs.length); i++) servers.push(spawn('php', ['-S', `127.0.0.1:${PORT + i}`, join(ROOT, 'vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php')], { cwd: join(ROOT, 'public'), stdio: 'ignore' }));
+        for (let i = 0; i < Math.min(WORKERS, jobs.length); i++) servers.push(spawn('php', ['-d', `opcache.cache_id=screens${PORT}`, '-S', `127.0.0.1:${PORT + i}`, join(ROOT, 'vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php')], { cwd: join(ROOT, 'public'), stdio: 'ignore' }));
         browser = await Browser.open();
         const tabs = await Promise.all(servers.map(() => browser.tab()));
         await sleep(800);

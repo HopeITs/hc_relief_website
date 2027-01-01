@@ -27,6 +27,7 @@ class OperationsReportsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->travelTo('2026-12-15 10:00:00'); // the criteria and the dates below are of 2026
         $this->center = $this->seedBase();
         $this->admin = $this->account('ops', 'administrator', $this->center);
         $this->program = (int) DB::table('programs')->where('code', 'CP')->value('id');

@@ -4,6 +4,7 @@ namespace App\Services\Reports\Statistics;
 
 use App\Models\Account;
 use App\Services\AccountAccess;
+use App\Support\Age;
 use App\Support\Filters\Multi;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -190,7 +191,7 @@ final class StatisticsReports
             abort_if($ranges->isEmpty(), 404);
             $q->where(function ($w) use ($ranges) {
                 foreach ($ranges as $range) {
-                    $w->orWhereRaw('YEAR(CURDATE()) - YEAR(p.birth_date) BETWEEN ? AND ?', [(int) $range->min_age, (int) ($range->max_age ?? 200)]);
+                    $w->orWhereRaw(Age::sql().' BETWEEN ? AND ?', [(int) $range->min_age, (int) ($range->max_age ?? 200)]);
                 }
             });
         }
@@ -205,7 +206,7 @@ final class StatisticsReports
             $q->where('sh.status_year', '<=', (int) $this->f['year_to']);
         }
 
-        return $q->groupBy('p.id', 'p.sex', 'p.birth_date')->selectRaw('p.id as pid, p.sex, YEAR(CURDATE()) - YEAR(p.birth_date) as age,
+        return $q->groupBy('p.id', 'p.sex', 'p.birth_date')->selectRaw('p.id as pid, p.sex, '.Age::sql().' as age,
             MAX(CASE WHEN ps.is_active_member IS NULL OR ps.is_active_member = 1 THEN 1 ELSE 0 END) as active,
             MAX(sh.person_status_id) as status_id, MAX(sh.status_year) as status_year, MAX(sh.residence_id) as residence_id');
     }

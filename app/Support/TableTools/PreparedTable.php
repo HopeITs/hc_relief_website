@@ -56,7 +56,8 @@ final class PreparedTable
         $id = $this->definition->idColumn();
         $hint = $this->definition->joinHint($this->state);
         $total = $this->count();
-        $ids = $total === 0 ? [] : $this->query()->select(DB::raw(trim($hint.' '.$id).' AS id'))->forPage($page, $perPage)->pluck('id')->all();
+        $cheaper = $total === 0 || $this->state->only !== null ? null : $this->definition->pageIds($this->state, $this->centers, $page, $perPage);
+        $ids = $total === 0 ? [] : $cheaper ?? $this->query()->select(DB::raw(trim($hint.' '.$id).' AS id'))->forPage($page, $perPage)->pluck('id')->all();
         $rows = $ids === [] ? collect() : $this->query()->whereIn($id, $ids)->get();
 
         return new LengthAwarePaginator($rows, $total, $perPage, $page, ['path' => Paginator::resolveCurrentPath(), 'pageName' => 'page']);

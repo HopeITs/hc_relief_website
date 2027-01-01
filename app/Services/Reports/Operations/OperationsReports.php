@@ -5,7 +5,9 @@ namespace App\Services\Reports\Operations;
 use App\Models\Account;
 use App\Services\AccountAccess;
 use App\Services\Eligibility\EligibilityEvaluator;
+use App\Support\Age;
 use App\Support\Filters\Multi;
+use App\Support\ReceiptDay;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -104,7 +106,7 @@ final class OperationsReports
             ->leftJoin('person_status_history as sh', fn ($j) => $j->on('sh.person_id', '=', 'fm.person_id')->on('sh.family_id', '=', 'fm.family_id')->where('sh.is_current', true)->whereNull('sh.deleted_at'))
             ->leftJoin('person_statuses as ps', 'ps.id', '=', 'sh.person_status_id')
             ->where('fm.center_id', $center)->whereNull('fm.left_on')->whereNull('fm.deleted_at')->whereNull('p.deleted_at')->where(fn ($w) => $w->whereNull('ps.is_active_member')->orWhere('ps.is_active_member', true))
-            ->selectRaw('p.id as pid, p.sex, CASE WHEN p.birth_date IS NULL THEN NULL ELSE GREATEST(YEAR(CURDATE()) - YEAR(p.birth_date), 1) END as age')->distinct();
+            ->selectRaw('p.id as pid, p.sex, CASE WHEN p.birth_date IS NULL THEN NULL ELSE GREATEST('.Age::sql().', 1) END as age')->distinct();
 
         return DB::query()->fromSub($people, 'm')->selectRaw('m.age, m.sex, COUNT(*) n')->groupBy('m.age', 'm.sex')->get();
     }
@@ -273,7 +275,7 @@ final class OperationsReports
         $this->authorize($actor, $center);
         $partners = Multi::ids($partner);
         $distributions = Multi::ids($distribution);
-        $day = 'COALESCE(DATE(pli.received_at), d.distributed_on)';
+        $day = ReceiptDay::sql();
         $rows = DB::table('payout_list_items as pli')->join('distribution_partners as dp', 'dp.id', '=', 'pli.distribution_partner_id')->join('distributions as d', 'd.id', '=', 'dp.distribution_id')
             ->leftJoin('partner_programs as pp', 'pp.id', '=', 'dp.partner_program_id')->join('families as fa', 'fa.id', '=', 'pli.family_id')
             ->where('pli.center_id', $center)->where('pli.is_received', true)->whereNull('pli.deleted_at')->whereNull('dp.deleted_at')->whereNull('d.deleted_at')->whereNull('fa.deleted_at')

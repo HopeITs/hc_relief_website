@@ -31,6 +31,7 @@ class ComplaintsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->travelTo('2026-12-15 10:00:00'); // the criteria and the dates below are of 2026
         $this->center = $this->seedBase();
         $this->admin = $this->account('boss', 'administrator', $this->center);
         $this->family = $this->family('K1', 80);
